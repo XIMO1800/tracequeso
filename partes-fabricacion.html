@@ -1069,7 +1069,7 @@ input[type="email"] {
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0">
     <div style="background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:20px;font-size:0.7rem;font-weight:700;white-space:nowrap" id="hdr-fecha">—</div>
-    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.516</div>
+    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.517</div>
   </div>
 </div>
 <div class="nav-tabs">
@@ -2815,6 +2815,8 @@ function _cerrarParteActivoConfirmar(id){
   // qué comparar y el aviso callaba: el 14/11 se cargaron 1.040 g de DELIGHT a
   // un lote al que le quedaban 650 g sin que saltara nada. Ahora, si el stock no
   // se ha traído en esta sesión, se pide primero y el cierre sigue al llegar.
+  var _esRevC = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);   // (v2.6.517) versión de Calidad: sin stock
+  if(_esRevC){ _cerrarParteTrasLote(p, id); return; }
   if(!STOCK_FRESCO && !p._stockComprobando){
     p._stockComprobando = true;
     toast('Comprobando el stock antes de cerrar…');
@@ -2828,11 +2830,12 @@ function _cerrarParteActivoConfirmar(id){
   _cerrarParteTrasLote(p, id);
 }
 function _cerrarParteTrasLote(p, id){
-  if(!STOCK_FRESCO){
+  var _esRevT = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);   // (v2.6.517)
+  if(!_esRevT && !STOCK_FRESCO){
     if(!confirm('⚠️ NO SE HA PODIDO COMPROBAR EL STOCK\n\nNo ha llegado de Google (¿sin cobertura?), así que no se sabe si hay bastante de cada producto.\n\n¿Cerrar el parte de todos modos?')) return;
   }
   // Aviso si algún ingrediente deja el stock en negativo (no bloquea, solo avisa)
-  var avisoStock = _avisoStockInsuficiente(p);
+  var avisoStock = _esRevT ? '' : _avisoStockInsuficiente(p);
   if(avisoStock && !confirm(avisoStock)) return;
   // Aviso de coherencia de formatos entre prensado/desmoldeo/salado/piezas (no bloquea)
   var avisoFmt = _avisoCoherenciaFormatos(p);
@@ -4312,7 +4315,7 @@ function _cuajadaDelParte(d, p){
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// (v2.6.516) ¿SE EQUIVOCÓ EL QUESERO DE CUBA FÍSICA? (Joaquín, 18/11)
+// (v2.6.517) ¿SE EQUIVOCÓ EL QUESERO DE CUBA FÍSICA? (Joaquín, 18/11)
 // La 4ª cuba del 18/11 decía «física 3» y en el archivo de la 3 no había nada a
 // esa hora; en el de la 2 sí. Joaquín lo vio mirando a mano los otros archivos.
 // Ahora lo hace la app: si el parte no cuadra con su cuba (o no hay archivo), se
@@ -6239,6 +6242,7 @@ function _ultimoLoteCO2Usado(){
 // ══════════════════════════════════════════════════════════════════════════
 var CO2_LITROS_BOTELLA = 17800;   // 35 kg (albarán Air Liquide) × ~509 L/kg
 function _cerrarBotellaCO2Anterior(loteNuevo){
+  try{ var _pa=PARTES.find(function(x){ return x.id===CUBA_ACTIVA_ID; }); if(_pa && (_pa.version==='revisado' || String(_pa.id||'').indexOf('PR-')===0)) return; }catch(_){}   // (v2.6.517) versión de Calidad: sin stock
   if(!STOCK_REMOTO || !STOCK_REMOTO.stock || !STOCK_REMOTO.stock.length) return;
   var conLote = PARTES.filter(function(p){
     return p && p.co2 && p.co2.aplicado !== false && String(p.co2.lote||'').trim() && p.id !== CUBA_ACTIVA_ID;
@@ -6261,7 +6265,7 @@ function _cerrarBotellaCO2Anterior(loteNuevo){
   if(!confirm('Has cambiado de botella de CO2.\n\nEl lote anterior ('+ant+') figura todavía con '+fmt(queda)+' L.\n\n'
       +'¿Se ha terminado? Si dices que sí, se pone a cero lo que le queda (queda anotado como ajuste).')) return;
   var llenas = 0;
-  // (v2.6.516) Se pregunta también cuando lo que queda es UNA botella justa: el
+  // (v2.6.517) Se pregunta también cuando lo que queda es UNA botella justa: el
   // 27/11 el lote ES615192623053000 figuraba con 17.800 L (una botella entera sin
   // empezar), no se preguntó y se puso a cero una botella que estaba llena.
   if(queda >= CO2_LITROS_BOTELLA*0.9){
@@ -8947,6 +8951,7 @@ function renderPartes(){
     } else {
       // Oficial: SOLO las revisadas FIRMADAS. Si un día no tiene revisada firmada, no se
       // muestra nada (queda en blanco hasta que Calidad firme el visto bueno).
+      if(p.reactivadoEnHoy===true && !p.cerrado) return false;   // (v2.6.517) en Hoy mientras se corrige
       return _esRevisadaOficial(p);
     }
   });
@@ -10106,9 +10111,11 @@ function editarParteCompleto(id, soloLectura){
     var _hoyISO_v = new Date().toISOString().slice(0,10);
     var _esHoy_v = p.fecha===_hoyISO_v || (p.fecha && String(p.fecha).indexOf(_hoyISO_v)>=0);
     var _esRev_v = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);
-    var _puedeReactivar = !_esRev_v && (_esHoy_v || esCalidadOAdmin());
+    // (v2.6.517) La versión de Calidad también se puede reactivar (Joaquín, 28/11): se
+    // reactiva la versión desde la que se pulsa. Ver reactivarParteHoy.
+    var _puedeReactivar = _esRev_v ? esCalidadOAdmin() : (_esHoy_v || esCalidadOAdmin());
     if(_puedeReactivar){
-      var _txtBtn = _esHoy_v ? '↩️ Reactivar parte (volver a Hoy)' : '↩️ Reactivar parte de '+(p.fecha||'')+' (volver a Hoy)';
+      var _txtBtn = _esRev_v ? '↩️ Reactivar la versión de Calidad (volver a Hoy)' : (_esHoy_v ? '↩️ Reactivar parte (volver a Hoy)' : '↩️ Reactivar parte de '+(p.fecha||'')+' (volver a Hoy)');
       h += '<button class="btn" style="width:100%;margin-top:8px;background:#fff;border:1.5px solid var(--brand);color:var(--brand);font-weight:700" onclick="reactivarParteHoy(\''+p.id+'\')">'+_txtBtn+'</button>';
     }
   } else {
@@ -11445,8 +11452,27 @@ function reactivarParteHoy(id){
   var hoyISO = new Date().toISOString().slice(0,10);
   var esHoy = p.fecha===hoyISO || (p.fecha && String(p.fecha).indexOf(hoyISO)>=0);
   var esRev = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);
-  // Nunca sobre una versión revisada.
-  if(esRev){ toast('No se puede reactivar una versión revisada','warn'); return; }
+  // (v2.6.517) CADA VERSIÓN SE REACTIVA POR SU LADO (Joaquín, 28/11).
+  //  · Desde el ORIGINAL → se reactiva el original (como siempre: devuelve el stock
+  //    y al cerrar lo vuelve a descontar).
+  //  · Desde la versión de CALIDAD → se reactiva esa versión. El original no se toca,
+  //    y el stock tampoco: ni se devuelve al reactivar ni se descuenta al cerrar (el
+  //    servidor ya no descuenta nunca por un PR-). Solo Calidad/Admin.
+  if(esRev){
+    if(!esCalidadOAdmin()){ toast('Solo Calidad puede reactivar su versión','warn'); return; }
+    if(!confirm('¿Reactivar la VERSIÓN DE CALIDAD del parte del '+(p.fecha||'')+' y traerla a HOY?\n\nLo que cambies se guarda solo en la versión de Calidad: el original no se toca y el stock tampoco.')) return;
+    p.cerrado = false;
+    if(!esHoy){ p.reactivadoEnHoy = true; }
+    persistir();
+    try{ enviarParteSheets(p); }catch(e){}   // sin _REACTIVAR: no devuelve stock
+    cerrarModal();
+    CUBA_ACTIVA_ID = id;
+    try{ switchTab('hoy'); }catch(e){}
+    try{ renderPestanasCubas(); }catch(e){}
+    try{ cargarFormularioEnPanel(p); }catch(e){}
+    toast('↩️ Versión de Calidad reactivada · está en Hoy');
+    return;
+  }
   // Partes de DÍAS ANTERIORES: solo Calidad/Joaquín-Admin.
   if(!esHoy && !esCalidadOAdmin()){ toast('Solo Calidad puede reactivar partes de días anteriores','warn'); return; }
   var msg = esHoy
@@ -12411,6 +12437,7 @@ var STOCK_EN_DUDA = false;
 var STOCK_FRESCO = false;   // (v2.6.513) true cuando el stock ha llegado de Google en esta sesión
 
 function enviarReactivacionSheets(parte){
+  if(parte && (parte.version==='revisado' || String(parte.id||'').indexOf('PR-')===0)){ enviarParteSheets(parte); return; }   // (v2.6.517) la versión de Calidad no devuelve stock
   var payload=Object.assign({},parte,{_SHEET:'PARTES', _UPDATE:true, _REACTIVAR:true, ID: parte.id});
   STOCK_EN_DUDA = true;
   // (v2.6.366) RECARGAR EL STOCK DESPUÉS DE REACTIVAR.
