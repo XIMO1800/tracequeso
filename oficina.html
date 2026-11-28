@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v121';
+var VER = 'v122';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -1001,7 +1001,11 @@ function abrirFicha(r){
   }
   function _esFondoCb(x){ return /FONDO/.test(tipoBobina(x)); }
   h+='<div class="ficha">';
-  Object.keys(r).forEach(function(k){
+  // (v122) Bobinas en orden: proveedor de tapa, su lote, proveedor de fondo, su lote
+  // (Joaquín, 28/11). Van juntas donde salía la primera de las cuatro.
+  var _BOB=['PROVEEDOR BOBINA TAPA','REFERENCIA BOBINA TAPA','PROVEEDOR BOBINA FONDO','REFERENCIA BOBINA FONDO'], _ks=[], _bobPuesta=false;
+  Object.keys(r).forEach(function(k){ if(_BOB.indexOf(k)<0){ _ks.push(k); return; } if(!_bobPuesta){ _bobPuesta=true; _BOB.forEach(function(b){ if(b in r) _ks.push(b); }); } });
+  _ks.forEach(function(k){
     if(k.indexOf('__')===0) return;
     var v=r[k]; if(v===''||v==null) return;
     if(/^SALA/.test(k)) v=sl(v)+(sl(v)!==String(v)?'  ('+v+')':'');
