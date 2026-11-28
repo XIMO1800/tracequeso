@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v124';
+var VER = 'v125';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4434,7 +4434,7 @@ function ubTabMover(){
     return h+'</select></label>';
   }
   var nSel=Object.keys(UBM.sel).length;
-  var h='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)"><b>Pincha un palé</b> y luego un <b>hueco libre (+)</b> para moverlo, o <b>arrástralo</b> con el ratón. Pincha un palé y luego <b>otro palé</b> para <b>intercambiarlos</b>. Pinchando el número de un pie (P1, P2…) se selecciona el pie entero. Lo de abajo puede ser la misma fila, para cambiar de pie.</div>';
+  var h='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)"><b>Pincha un palé</b> y luego un <b>hueco libre (+)</b> para moverlo, o <b>arrástralo</b> con el ratón. Pincha un palé y luego <b>otro palé</b> para <b>intercambiarlos</b>. Pinchando el número de un pie (P1, P2…) se selecciona el pie entero; luego, pinchando el número de un pie <b>abajo</b>, se lleva ahí tal cual. Lo de abajo puede ser la misma fila, para cambiar de pie.</div>';
   h+='<div class="card" style="padding:10px 16px"><h3 style="margin:0 0 6px">⬆ Fila de origen</h3><div class="filt" style="margin:0 0 6px">'+selZF('o',UBM.zo,UBM.fo)
     +'<button class="btn" id="mv-todo-o">Seleccionar la fila entera</button><button class="btn" id="mv-swap">⇅ Cambiar origen y destino</button></div><div id="mv-gro"></div></div>';
   h+='<div class="card" style="padding:10px 16px;margin-top:10px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
@@ -4467,7 +4467,14 @@ function ubTabMover(){
     });
     // Pinchar el número de un pie selecciona todo el pie
     var ths=cont.querySelectorAll('table.ub-fila tr:first-child th'), orden=ubOrdenPies(z), pas=UB_ZONAS[z].pasillo, k0=(pas==='izq'?2:1);
+    var esDest=(cont.id==='mv-grd');
     orden.forEach(function(p,i){ var th=ths[k0+i]; if(!th) return; th.style.cursor='pointer'; th.title='Seleccionar el pie '+p;
+      // (v125) Joaquín, 28/11: con palés seleccionados, pinchar el número de un pie
+      // en la fila de DESTINO los lleva a ese pie, en el mismo orden (el de abajo
+      // sigue abajo), encima de lo que ya tenga. Sirve para pasar un pie entero
+      // (P3 → P1) dentro de la misma fila o a otra.
+      if(esDest && Object.keys(UBM.sel).length){ th.title='Llevar aquí (pie '+p+') los seleccionados'; th.style.background='#f3d9d9'; th.style.borderRadius='6px';
+        th.onclick=function(){ alPie(z,f,p); }; return; }
       th.onclick=function(){ var l=ubVigentes().filter(function(u){ return u.zona===z && u.fila===f && u.pie===p; }); var todos=l.every(function(u){ return UBM.sel[u.id]; });
         l.forEach(function(u){ if(todos) delete UBM.sel[u.id]; else UBM.sel[u.id]=true; }); ubTabMover(); }; });
   }
@@ -4500,6 +4507,16 @@ function ubTabMover(){
         UBM.ultimo=antes; UBM.sel={}; window._mvSwapListo=false;
         ubTabMover(); msg('✓ Movido'+(lista.length>1?'s '+lista.length+' palés':' '+lista[0].id+' a '+ubCod(lista[0].zona,lista[0].fila,lista[0].pie,lista[0].altura)), true);
       }).catch(function(){ msg('Sin conexión: no se ha guardado.'); });
+  }
+  function alPie(z,f,p){
+    var sel=ubVigentes().filter(function(u){ return UBM.sel[u.id]; }).sort(function(a,b){ return (a.zona+a.fila+'|'+a.pie).localeCompare(b.zona+b.fila+'|'+b.pie) || (b.altura-a.altura); });
+    if(!sel.length) return;
+    var hay=ubVigentes().filter(function(u){ return u.zona===z && u.fila===f && u.pie===p && !UBM.sel[u.id]; });
+    var max=ubMax(z,f,p), libres=max-hay.length;
+    if(sel.length>libres){ msg('En el pie '+p+' caben '+Math.max(0,libres)+' palé'+(libres===1?'':'s')+' más y has seleccionado '+sel.length+'.'); return; }
+    var ocup={}; hay.forEach(function(u){ ocup[u.altura]=1; });
+    var alts=[]; for(var a=4;a>4-max;a--) if(!ocup[a]) alts.push(a);   // de abajo arriba
+    mover(sel.map(function(u,i){ return {id:u.id, zona:z, fila:f, pie:p, altura:alts[i]}; }));
   }
   function huecosLibres(z,f){   // del fondo al pasillo y de abajo arriba
     var ocup={}; ubVigentes().forEach(function(u){ if(u.zona===z && u.fila===f && !UBM.sel[u.id]) ocup[u.pie+'|'+u.altura]=1; });
