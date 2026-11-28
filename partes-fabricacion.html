@@ -1069,7 +1069,7 @@ input[type="email"] {
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0">
     <div style="background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:20px;font-size:0.7rem;font-weight:700;white-space:nowrap" id="hdr-fecha">—</div>
-    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.517</div>
+    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.518</div>
   </div>
 </div>
 <div class="nav-tabs">
@@ -2789,6 +2789,43 @@ function _faltaCubaFisica(id){
   return true;
 }
 
+// ══════════════════════════════════════════════════════════════════════════
+// (v2.6.518) RANGOS DE CALIDAD PARA EL MANCHEGO D.O. (Joaquín, 28/11)
+// ──────────────────────────────────────────────────────────────────────────
+// En la VERSIÓN DE CALIDAD de un parte D.O. PAST. o D.O. CRUDA, al cerrarla, al
+// guardarla o al firmarla se comprueba:
+//   · Temperatura de cuajado: de 28 a menos de 32 ºC (32 ya es aviso).
+//   · Tiempo de cuajado (de echar el cuajo al corte): de 30 a 36 min.
+//   · Agitación (total en minutos): de 20 a 45 min.
+// Fuera de rango NO bloquea: sale un aviso y, si se confirma, se sigue.
+// Un dato vacío no avisa aquí (de eso ya se encarga la comprobación de datos).
+// ══════════════════════════════════════════════════════════════════════════
+function _esVersionCalidad(p){ return !!p && (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0); }
+function _rcNum(v){ var n=parseFloat(String(v==null?'':v).replace(',','.')); return isNaN(n)?null:n; }
+function _rcMin(a,b){
+  var rA=/^(\d{1,2}):(\d{2})/.exec(String(a||'')), rB=/^(\d{1,2}):(\d{2})/.exec(String(b||''));
+  if(!rA||!rB) return null; var d=(+rB[1]*60+ +rB[2])-(+rA[1]*60+ +rA[2]); if(d<0) d+=1440; return d;
+}
+function _fueraRangoDO(p){
+  if(!p) return [];
+  var t=String(p.tipo||'').trim().toUpperCase();
+  if(t!=='D.O. PAST.' && t!=='D.O. CRUDA') return [];
+  var c=p.coag||{}, d=p.desuerado||{}, out=[];
+  var temp=_rcNum(c.temp!=null&&c.temp!==''?c.temp:p.coag_temp);
+  if(temp!==null && (temp<28 || temp>=32)) out.push('Temperatura de cuajado: '+String(temp).replace('.',',')+' ºC (debe estar entre 28 y menos de 32 ºC)');
+  var tc=_rcNum(c.total!=null&&c.total!==''?c.total:p.coag_total); if(tc===null) tc=_rcMin(c.hadicion||p.coag_hadicion, c.hc||p.coag_hc);
+  if(tc!==null && (tc<30 || tc>36)) out.push('Tiempo de cuajado (cuajo → corte): '+tc+' min (debe estar entre 30 y 36 min)');
+  var ag=_rcNum(d.agit_total); if(ag===null) ag=_rcMin(d.agit_hi, d.agit_hf);
+  if(ag!==null && (ag<20 || ag>45)) out.push('Agitación: '+ag+' min (debe estar entre 20 y 45 min)');
+  return out;
+}
+// true = seguir; false = el usuario prefiere volver a corregir.
+function _avisoRangosDO(p, accion){
+  var f=_fueraRangoDO(p); if(!f.length) return true;
+  return confirm('⚠️ FUERA DE RANGO (parte '+(p.tipo||'')+' · cuba '+(p.cuba||'')+')\n\n• '+f.join('\n• ')
+    +'\n\nPuede ser correcto, pero revísalo.\n\n¿'+accion+' igualmente?');
+}
+
 function _cerrarParteActivoConfirmar(id){
   if(_faltaCubaFisica(id)) return;
   if(!confirm('¿Cerrar este parte? Pasará al historial.')) return;
@@ -2815,8 +2852,8 @@ function _cerrarParteActivoConfirmar(id){
   // qué comparar y el aviso callaba: el 14/11 se cargaron 1.040 g de DELIGHT a
   // un lote al que le quedaban 650 g sin que saltara nada. Ahora, si el stock no
   // se ha traído en esta sesión, se pide primero y el cierre sigue al llegar.
-  var _esRevC = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);   // (v2.6.517) versión de Calidad: sin stock
-  if(_esRevC){ _cerrarParteTrasLote(p, id); return; }
+  var _esRevC = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);   // (v2.6.518) versión de Calidad: sin stock
+  if(_esRevC){ if(!_avisoRangosDO(p,'Cerrar')) return; _cerrarParteTrasLote(p, id); return; }   // (v2.6.518) rangos D.O.
   if(!STOCK_FRESCO && !p._stockComprobando){
     p._stockComprobando = true;
     toast('Comprobando el stock antes de cerrar…');
@@ -2830,7 +2867,7 @@ function _cerrarParteActivoConfirmar(id){
   _cerrarParteTrasLote(p, id);
 }
 function _cerrarParteTrasLote(p, id){
-  var _esRevT = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);   // (v2.6.517)
+  var _esRevT = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);   // (v2.6.518)
   if(!_esRevT && !STOCK_FRESCO){
     if(!confirm('⚠️ NO SE HA PODIDO COMPROBAR EL STOCK\n\nNo ha llegado de Google (¿sin cobertura?), así que no se sabe si hay bastante de cada producto.\n\n¿Cerrar el parte de todos modos?')) return;
   }
@@ -4315,7 +4352,7 @@ function _cuajadaDelParte(d, p){
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// (v2.6.517) ¿SE EQUIVOCÓ EL QUESERO DE CUBA FÍSICA? (Joaquín, 18/11)
+// (v2.6.518) ¿SE EQUIVOCÓ EL QUESERO DE CUBA FÍSICA? (Joaquín, 18/11)
 // La 4ª cuba del 18/11 decía «física 3» y en el archivo de la 3 no había nada a
 // esa hora; en el de la 2 sí. Joaquín lo vio mirando a mano los otros archivos.
 // Ahora lo hace la app: si el parte no cuadra con su cuba (o no hay archivo), se
@@ -6242,7 +6279,7 @@ function _ultimoLoteCO2Usado(){
 // ══════════════════════════════════════════════════════════════════════════
 var CO2_LITROS_BOTELLA = 17800;   // 35 kg (albarán Air Liquide) × ~509 L/kg
 function _cerrarBotellaCO2Anterior(loteNuevo){
-  try{ var _pa=PARTES.find(function(x){ return x.id===CUBA_ACTIVA_ID; }); if(_pa && (_pa.version==='revisado' || String(_pa.id||'').indexOf('PR-')===0)) return; }catch(_){}   // (v2.6.517) versión de Calidad: sin stock
+  try{ var _pa=PARTES.find(function(x){ return x.id===CUBA_ACTIVA_ID; }); if(_pa && (_pa.version==='revisado' || String(_pa.id||'').indexOf('PR-')===0)) return; }catch(_){}   // (v2.6.518) versión de Calidad: sin stock
   if(!STOCK_REMOTO || !STOCK_REMOTO.stock || !STOCK_REMOTO.stock.length) return;
   var conLote = PARTES.filter(function(p){
     return p && p.co2 && p.co2.aplicado !== false && String(p.co2.lote||'').trim() && p.id !== CUBA_ACTIVA_ID;
@@ -6265,7 +6302,7 @@ function _cerrarBotellaCO2Anterior(loteNuevo){
   if(!confirm('Has cambiado de botella de CO2.\n\nEl lote anterior ('+ant+') figura todavía con '+fmt(queda)+' L.\n\n'
       +'¿Se ha terminado? Si dices que sí, se pone a cero lo que le queda (queda anotado como ajuste).')) return;
   var llenas = 0;
-  // (v2.6.517) Se pregunta también cuando lo que queda es UNA botella justa: el
+  // (v2.6.518) Se pregunta también cuando lo que queda es UNA botella justa: el
   // 27/11 el lote ES615192623053000 figuraba con 17.800 L (una botella entera sin
   // empezar), no se preguntó y se puso a cero una botella que estaba llena.
   if(queda >= CO2_LITROS_BOTELLA*0.9){
@@ -8951,7 +8988,7 @@ function renderPartes(){
     } else {
       // Oficial: SOLO las revisadas FIRMADAS. Si un día no tiene revisada firmada, no se
       // muestra nada (queda en blanco hasta que Calidad firme el visto bueno).
-      if(p.reactivadoEnHoy===true && !p.cerrado) return false;   // (v2.6.517) en Hoy mientras se corrige
+      if(p.reactivadoEnHoy===true && !p.cerrado) return false;   // (v2.6.518) en Hoy mientras se corrige
       return _esRevisadaOficial(p);
     }
   });
@@ -10111,7 +10148,7 @@ function editarParteCompleto(id, soloLectura){
     var _hoyISO_v = new Date().toISOString().slice(0,10);
     var _esHoy_v = p.fecha===_hoyISO_v || (p.fecha && String(p.fecha).indexOf(_hoyISO_v)>=0);
     var _esRev_v = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);
-    // (v2.6.517) La versión de Calidad también se puede reactivar (Joaquín, 28/11): se
+    // (v2.6.518) La versión de Calidad también se puede reactivar (Joaquín, 28/11): se
     // reactiva la versión desde la que se pulsa. Ver reactivarParteHoy.
     var _puedeReactivar = _esRev_v ? esCalidadOAdmin() : (_esHoy_v || esCalidadOAdmin());
     if(_puedeReactivar){
@@ -11283,6 +11320,9 @@ function guardarParteEditado(id){
   var _adminEditaOriginal = !_esRevision && (p.cerrado === true) && esAdminPuro() && !esCalidadSinAdmin();
   var _esOriginalCerrado = !_esRevision && (p.cerrado === true) && !_adminEditaOriginal;
 
+  // (v2.6.518) La versión de Calidad (la que ya lo es o la que se va a crear) debe
+  // cumplir los rangos del manchego D.O.; si no, se avisa antes de guardar.
+  if((_esRevision || _esOriginalCerrado) && !_avisoRangosDO(p,'Guardar')) return;
   if(_adminEditaOriginal){
     // Segundo aviso de confirmación al guardar sobre el original (acción sensible).
     if(!confirm('⚠️ Vas a guardar los cambios sobre el ORIGINAL del parte ('+(p.fecha||'')+').\n\nEsto modifica el registro original, NO crea una revisión de Calidad.\n\n¿Confirmas que es una corrección real del parte?')){
@@ -11452,7 +11492,7 @@ function reactivarParteHoy(id){
   var hoyISO = new Date().toISOString().slice(0,10);
   var esHoy = p.fecha===hoyISO || (p.fecha && String(p.fecha).indexOf(hoyISO)>=0);
   var esRev = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);
-  // (v2.6.517) CADA VERSIÓN SE REACTIVA POR SU LADO (Joaquín, 28/11).
+  // (v2.6.518) CADA VERSIÓN SE REACTIVA POR SU LADO (Joaquín, 28/11).
   //  · Desde el ORIGINAL → se reactiva el original (como siempre: devuelve el stock
   //    y al cerrar lo vuelve a descontar).
   //  · Desde la versión de CALIDAD → se reactiva esa versión. El original no se toca,
@@ -12163,6 +12203,7 @@ function confirmarFirma(){
       toast('Hay datos incompletos — revisa el aviso','warn');
       return;
     }
+    if(!_avisoRangosDO(_datosParaRevisar,'Firmar')) return;   // (v2.6.518) rangos D.O.
     // Si este parte YA tiene una revisada, firmamos ESA, sin crear otra.
     // Si no existe, creamos la revisada como copia de los datos editados (o del original).
     var _revPrevia = PARTES.find(function(x){
@@ -12437,7 +12478,7 @@ var STOCK_EN_DUDA = false;
 var STOCK_FRESCO = false;   // (v2.6.513) true cuando el stock ha llegado de Google en esta sesión
 
 function enviarReactivacionSheets(parte){
-  if(parte && (parte.version==='revisado' || String(parte.id||'').indexOf('PR-')===0)){ enviarParteSheets(parte); return; }   // (v2.6.517) la versión de Calidad no devuelve stock
+  if(parte && (parte.version==='revisado' || String(parte.id||'').indexOf('PR-')===0)){ enviarParteSheets(parte); return; }   // (v2.6.518) la versión de Calidad no devuelve stock
   var payload=Object.assign({},parte,{_SHEET:'PARTES', _UPDATE:true, _REACTIVAR:true, ID: parte.id});
   STOCK_EN_DUDA = true;
   // (v2.6.366) RECARGAR EL STOCK DESPUÉS DE REACTIVAR.
