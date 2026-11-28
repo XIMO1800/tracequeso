@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v127';
+var VER = 'v128';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4376,17 +4376,34 @@ function ubPoner(id, z, f, p, a, forzar, hecho){
     }).catch(function(){ alert('Sin conexión: no se ha guardado.'); });
 }
 // Formulario común: zona, fila y la fila con sus huecos. dest = contenedor.
+// (v128) UN PALÉ SOLO SE UBICA EN LA CÁMARA DONDE ESTÁ SEGÚN LOS REGISTROS (Joaquín,
+// 28/11: se pudo ubicar en CM1 un palé que estaba en Cámara Frío). Si está en otra
+// sala, primero hay que registrar el movimiento (botón que lleva a Entrada registro
+// con el palé y el origen puestos). Sin ningún registro de sala, se deja elegir.
+function ubIrMovimiento(id, desde){
+  PP.sec='MOVIMIENTO'; PP.prod=''; PP.lote=''; PP.dest=null; PP.orig=(desde&&desde!=='9.VENTA')?desde:''; PP.op=''; PP.obs=''; PP.hecho=null; PP.busca=[];
+  PP.pales=[{pid:id, na:0}];
+  try{ $('panel').hidden=true; $('velo').hidden=true; }catch(_){}
+  ir('papel',{desde:1});
+}
 function ubFormPoner(dest, id, alHacer){
   var u=ubDePale(id), e=ubEstados()[ubKey(id)], sala=(e&&e.sala)||'';
-  var zDef=u?u.zona:(Object.keys(UB_ZONAS).filter(function(z){ return UB_ZONAS[z].sala===sala; })[0]||UBF.zona||'CF1');
+  if(e && e.salio){ dest.innerHTML='<p style="color:var(--bad);font-size:15px;margin:6px 0">Según los registros este palé <b>ya salió</b> (venta o selección): no se puede ubicar.</p>'; return; }
+  if(sala && !UB_PLANOS[sala]){
+    dest.innerHTML='<p style="color:var(--bad);font-size:15px;margin:6px 0">Según los registros este palé está en <b>'+esc(sl(sala))+'</b>. Para ubicarlo en una cámara, primero registra el movimiento.</p><button class="btn pri" id="up-mov">Registrar el movimiento</button>';
+    dest.querySelector('#up-mov').onclick=function(){ ubIrMovimiento(id, sala); }; return;
+  }
+  var _zonasOk=Object.keys(UB_ZONAS).filter(function(z){ return !sala || UB_ZONAS[z].sala===sala; });
+  var zDef=(u&&_zonasOk.indexOf(u.zona)>=0)?u.zona:(_zonasOk.filter(function(z){ return UB_ZONAS[z].sala===sala; })[0]||(_zonasOk.indexOf(UBF.zona)>=0?UBF.zona:_zonasOk[0]));
   var fDef=u?u.fila:'';
   function opF(z){ var h='<option value="">— fila —</option>'; for(var f=17;f>=1;f--){ if(!ubCapFila(z,f)) continue; var n=ubVigentes().filter(function(x){ return x.zona===z && x.fila===f; }).length; h+='<option value="'+f+'"'+(String(f)===String(fDef)?' selected':'')+'>F'+pad(f)+(n?' · '+n+' de '+ubCapFila(z,f):' · libre')+'</option>'; } return h; }
-  dest.innerHTML='<div class="filt" style="margin:6px 0"><label>Zona<select class="up-z">'+Object.keys(UB_ZONAS).map(function(z){ return '<option'+(z===zDef?' selected':'')+'>'+z+'</option>'; }).join('')+'</select></label>'
+  dest.innerHTML=(sala?'<p style="font-size:14px;margin:4px 0">Según los registros está en <b>'+esc(sl(sala))+'</b>: solo se puede ubicar ahí. Si lo han llevado a otra cámara, <a href="#" id="up-mov">registra el movimiento</a>.</p>':'')
+    +'<div class="filt" style="margin:6px 0"><label>Zona<select class="up-z">'+_zonasOk.map(function(z){ return '<option'+(z===zDef?' selected':'')+'>'+z+'</option>'; }).join('')+'</select></label>'
     +'<label>Fila<select class="up-f">'+opF(zDef)+'</select></label>'
-    +Object.keys(UB_ESP).map(function(z){ return '<button class="btn up-esp" data-esp="'+z+'" style="align-self:flex-end">'+UB_ESP[z].ico+' Poner en '+UB_ESP[z].nom+' · '+UB_ESP[z].cam+'</button>'; }).join('')+'</div>'
-    +(sala && !UB_PLANOS[sala]?'<p style="color:var(--bad);font-size:14px;margin:4px 0">Según los registros este palé está en '+esc(sl(sala)||'—')+'. Si está en una cámara, falta registrar el movimiento.</p>':'')
+    +Object.keys(UB_ESP).filter(function(z){ return !sala || UB_ESP[z].sala===sala; }).map(function(z){ return '<button class="btn up-esp" data-esp="'+z+'" style="align-self:flex-end">'+UB_ESP[z].ico+' Poner en '+UB_ESP[z].nom+' · '+UB_ESP[z].cam+'</button>'; }).join('')+'</div>'
     +'<div class="up-rej"></div><p style="font-size:13px;color:var(--muted);margin:4px 0">Pincha el hueco libre (+) donde está el palé.</p>';
   var zs=dest.querySelector('.up-z'), fs=dest.querySelector('.up-f'), rj=dest.querySelector('.up-rej');
+  var _um=dest.querySelector('#up-mov'); if(_um) _um.onclick=function(ev){ ev.preventDefault(); ubIrMovimiento(id, sala); };
   function pintar(){ var z=zs.value, f=+fs.value; rj.innerHTML=(z&&f)?ubFilaHTML(z,f,id,id):'';
     rj.querySelectorAll('[data-poner]').forEach(function(td){ td.onclick=function(){ var pa=td.getAttribute('data-poner').split('|'), cod=ubCod(z,f,+pa[0],+pa[1]);
       if(!confirm('¿Poner el palé '+id+' en '+cod+'?')) return;
@@ -4445,8 +4462,10 @@ function ubTabRecolocar(){
 var UBM={zo:'', fo:0, zd:'', fd:0, sel:{}, ultimo:null};
 function ubTabMover(){
   if(!UBM.zo){ UBM.zo=UB_ZONAS[UBF.zona]?UBF.zona:'CF1'; UBM.zd=UBM.zo; }
+  // (v128) Mover entre filas es dentro de la MISMA cámara: llevarlo a otra es un movimiento.
+  if(!UB_ZONAS[UBM.zd] || UB_ZONAS[UBM.zd].sala!==UB_ZONAS[UBM.zo].sala){ UBM.zd=UBM.zo; UBM.fd=0; }
   function selZF(pre, z, f){
-    var h='<label>Zona<select id="mv-'+pre+'z">'+Object.keys(UB_ZONAS).map(function(k){ return '<option'+(k===z?' selected':'')+'>'+k+'</option>'; }).join('')+'</select></label>';
+    var h='<label>Zona<select id="mv-'+pre+'z">'+Object.keys(UB_ZONAS).filter(function(k){ return pre==='o' || UB_ZONAS[k].sala===UB_ZONAS[UBM.zo].sala; }).map(function(k){ return '<option'+(k===z?' selected':'')+'>'+k+'</option>'; }).join('')+'</select></label>';
     h+='<label>Fila<select id="mv-'+pre+'f"><option value="">— fila —</option>';
     for(var x=17;x>=1;x--){ if(!ubCapFila(z,x)) continue; var n=ubVigentes().filter(function(u){ return u.zona===z && u.fila===x; }).length;
       h+='<option value="'+x+'"'+(x===f?' selected':'')+'>F'+pad(x)+(n?' · '+n+' de '+ubCapFila(z,x):' · libre')+'</option>'; }
@@ -4550,7 +4569,7 @@ function ubTabMover(){
   $('mv-of').onchange=function(){ UBM.fo=+this.value; ubTabMover(); };
   $('mv-dz').onchange=function(){ UBM.zd=this.value; UBM.fd=0; ubTabMover(); };
   $('mv-df').onchange=function(){ UBM.fd=+this.value; ubTabMover(); };
-  $('mv-swap').onclick=function(){ var z=UBM.zo, f=UBM.fo; UBM.zo=UBM.zd; UBM.fo=UBM.fd; UBM.zd=z; UBM.fd=f; ubTabMover(); };
+  $('mv-swap').onclick=function(){ if(UB_ZONAS[UBM.zd].sala!==UB_ZONAS[UBM.zo].sala) return; var z=UBM.zo, f=UBM.fo; UBM.zo=UBM.zd; UBM.fo=UBM.fd; UBM.zd=z; UBM.fd=f; ubTabMover(); };
   $('mv-todo-o').onclick=function(){ if(!UBM.fo) return; ubVigentes().forEach(function(u){ if(u.zona===UBM.zo && u.fila===UBM.fo) UBM.sel[u.id]=true; }); ubTabMover(); };
   $('mv-nada').onclick=function(){ UBM.sel={}; window._mvSwapListo=false; ubTabMover(); };
   $('mv-tal').onclick=function(){
