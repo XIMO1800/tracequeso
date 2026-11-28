@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v126';
+var VER = 'v127';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -3144,7 +3144,7 @@ function vistaCerrados(){
 // descuenta stock y no toca el lote activo de los móviles. Queda marcado en
 // observaciones quién lo pasó.
 // ═══════════════════════════════════════════════════════════════════════════
-var PP={sec:'1ª CAPA', fecha:'', hora:'', op:'', prod:'', lote:'', dest:null, obs:'', pales:[], ops:null, opsErr:'', busca:[], guardando:false, hecho:null};
+var PP={sec:'1ª CAPA', fecha:'', hora:'', op:'', prod:'', lote:'', dest:null, orig:'', obs:'', pales:[], ops:null, opsErr:'', busca:[], guardando:false, hecho:null};
 var PP_SECS=[
   // (v116) Mismo orden que el móvil (Joaquín, 28/11)
   {id:'1ª CAPA', t:'1ª capa', perm:'capa1', prod:'CAPA1', dest:'2.GOLPE FRIO'},
@@ -3279,7 +3279,12 @@ function vistaPapel(){
       +'</div>';
   }
   if(d.dest!==undefined){
-    h+='<div class="filt"><label '+lab+'>'+(d.id==='MOVIMIENTO'?'Llevado a':'Sala destino')+'<select id="pp-dest" '+inp.replace('min-width:180px','min-width:240px')+'><option value="">— Elige —</option>'
+    // (v125) En Movimiento se pregunta también DE DÓNDE viene (Joaquín, 28/11), para no
+    // equivocarse. Se propone la sala en la que estaba el palé ese día según los registros.
+    if(d.id==='MOVIMIENTO' && !PP.orig && PP.pales.length){ var _t0=ppTiempo(); if(_t0) PP.orig=ppSalaEn(PP.pales[0].pid, _t0.getTime())||''; }
+    h+='<div class="filt">'+(d.id==='MOVIMIENTO'?('<label '+lab+'>Viene de<select id="pp-orig" '+inp.replace('min-width:180px','min-width:240px')+'><option value="">— Elige —</option>'
+      +Object.keys(SLBL).filter(function(k){ return k!=='9.VENTA'; }).map(function(k){ return '<option value="'+esc(k)+'"'+(PP.orig===k?' selected':'')+'>'+esc(SLBL[k])+'</option>'; }).join('')+'</select></label>'):'')
+      +'<label '+lab+'>'+(d.id==='MOVIMIENTO'?'Llevado a':'Sala destino')+'<select id="pp-dest" '+inp.replace('min-width:180px','min-width:240px')+'><option value="">— Elige —</option>'
       +Object.keys(SLBL).map(function(k){ return '<option value="'+esc(k)+'"'+(PP.dest===k?' selected':'')+'>'+esc(SLBL[k])+'</option>'; }).join('')+'</select></label></div>';
   }
   // Palés
@@ -3305,6 +3310,7 @@ function vistaPapel(){
   if($('pp-prod')) $('pp-prod').onchange=function(){ PP.prod=this.value; PP.lote=''; vistaPapel(); };
   if($('pp-lote')) $('pp-lote').onchange=function(){ PP.lote=this.value; };
   if($('pp-dest')) $('pp-dest').onchange=function(){ PP.dest=this.value; };
+  if($('pp-orig')) $('pp-orig').onchange=function(){ PP.orig=this.value; };
   $('pp-obs').oninput=function(){ PP.obs=this.value; };
   function buscar(){
     var q=String($('pp-q').value||'').replace(/\s/g,''); if(q.length<5){ $('pp-err').textContent='Pon al menos 5 cifras del palé.'; return; }
@@ -3317,7 +3323,7 @@ function vistaPapel(){
   function ppAdd(p){ PP.busca=[]; if(!PP.pales.some(function(x){ return x.pid===p; })) PP.pales.push({pid:p, na:0}); vistaPapel(); try{ $('pp-q').focus(); }catch(e){} }
   $('pp-buscar').onclick=buscar; $('pp-q').onkeydown=function(e){ if(e.key==='Enter') buscar(); };
   $('pp-root').onclick=function(ev){
-    var sb=ev.target.closest('[data-sec]'); if(sb){ var ns=sb.getAttribute('data-sec'); if(ns!==PP.sec){ PP.sec=ns; PP.prod=''; PP.lote=''; PP.dest=null; PP.op=''; } vistaPapel(); return; }
+    var sb=ev.target.closest('[data-sec]'); if(sb){ var ns=sb.getAttribute('data-sec'); if(ns!==PP.sec){ PP.sec=ns; PP.prod=''; PP.lote=''; PP.dest=null; PP.orig=''; PP.op=''; } vistaPapel(); return; }
     var a=ev.target.closest('[data-add]'); if(a){ ppAdd(PP.busca[+a.getAttribute('data-add')]); return; }
     var q=ev.target.closest('[data-quita]'); if(q){ PP.pales.splice(+q.getAttribute('data-quita'),1); vistaPapel(); }
   };
@@ -3334,8 +3340,20 @@ function ppGuardar(){
   if(d.prod && !PP.prod){ err.textContent='Elige el producto.'; return; }
   if(d.prod && !PP.lote){ err.textContent='Elige el lote.'; return; }
   if(d.dest!==undefined && !PP.dest){ err.textContent=(d.id==='MOVIMIENTO'?'Elige a dónde se llevó.':'Elige la sala destino.'); return; }
-  if(!PP.pales.length){ err.textContent='Añade al menos un palé.'; return; }
+  // (v125) Palé escrito en la casilla pero sin pulsar «Buscar»: se busca aquí. Si es
+  // uno solo, se añade y se sigue; si hay varios, hay que elegirlo.
+  if(!PP.pales.length){
+    var _q=String(($('pp-q')||{}).value||'').replace(/\s/g,''), _set={};
+    if(_q.length>=5){ ROWS.forEach(function(r){ var p=pidDe(r); if(p && p.replace(/\s/g,'').indexOf(_q)>=0) _set[p]=1; }); }
+    var _l=_q.length>=5?tzUnicos(Object.keys(_set)):[];
+    if(_l.length===1){ PP.pales.push({pid:_l[0], na:0}); if(d.id==='MOVIMIENTO' && !PP.orig) PP.orig=ppSalaEn(_l[0], t.getTime())||''; vistaPapel(); err=$('pp-err'); if(d.id==='MOVIMIENTO' && !PP.orig){ err.textContent='Elige de dónde viene.'; return; } }
+    else { err.textContent=_q.length>=5?(_l.length?'Hay varios palés con '+_q+': pulsa «Buscar» y elige el bueno.':'No hay ningún palé con '+_q+'.'):'Añade al menos un palé (escribe el número y pulsa «Buscar»).'; return; }
+  }
   if(d.id==='MOVIMIENTO'){
+    if(!PP.orig){ err.textContent='Elige de dónde viene.'; return; }
+    if(PP.orig===PP.dest){ err.textContent='«Viene de» y «Llevado a» son la misma sala.'; return; }
+    var _otra=PP.pales.filter(function(x){ var sa=ppSalaEn(x.pid, t.getTime()); return sa && sa!=='9.VENTA' && sa!==PP.orig; });
+    if(_otra.length && !confirm('Según los registros, ese día '+_otra.map(function(x){ return x.pid.split('*')[0]+' estaba en '+sl(ppSalaEn(x.pid, t.getTime())); }).join(', ')+', no en '+sl(PP.orig)+'.\n\n¿Guardar igualmente como que viene de '+sl(PP.orig)+'?')) return;
     var mal=PP.pales.filter(function(x){ return ppSalaEn(x.pid, t.getTime())===PP.dest; });
     if(mal.length){ err.textContent='Ese día '+mal.map(function(x){ return x.pid.split('*')[0]; }).join(', ')+' ya estaba en '+sl(PP.dest)+'.'; return; }
   }
@@ -3351,7 +3369,7 @@ function ppGuardar(){
     else if(d.id==='1ª CAPA'){ r['PRODUCTO']=PP.prod; r['LOTE PRODUCTO']=PP.lote; r['SALA ORIGEN']=sala||'1.SALADERO'; r['SALA DESTINO']=PP.dest; r['Nº PIEZAS NO APTAS']=String(x.na||0); }
     else if(d.id==='2ª CAPA'){ r['PRODUCTO']=PP.prod; r['LOTE PRODUCTO']=PP.lote; r['SALA ORIGEN']=sala; r['SALA DESTINO']=sala; }
     else if(d.id==='VOLTEO'){ r['SALA VOLTEO']=sala; r['SALA ORIGEN']=sala; r['SALA DESTINO']=sala; }
-    else if(d.id==='MOVIMIENTO'){ r['SALA ORIGEN']=sala; r['SALA DESTINO']=PP.dest; }
+    else if(d.id==='MOVIMIENTO'){ r['SALA ORIGEN']=PP.orig||sala; r['SALA DESTINO']=PP.dest; }
     return r;
   });
   PP.guardando=true; vistaPapel();
