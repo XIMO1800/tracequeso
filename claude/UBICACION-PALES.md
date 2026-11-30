@@ -134,3 +134,11 @@ Lista «Bajas de las últimas 24 h» (oficina v130):
 - 16:13:53: 8 BAJAS con la sesión U1796051419519 (envío de la fila; fallo arreglado en API 38 a las 16:27).
 - 26176 y el resto de 26178 no tienen ninguna BAJA: nunca llegaron al servidor en esa fila → no hay nada que recuperar; hay que escanearlos.
 Arreglo v691 (móvil) y v131 (oficina): solo se fuerza sin preguntar si el aparato **sabe** que el ocupante ya salió de la cámara (está en su lista y no vigente). Si no lo tiene en la lista o lo tiene en otro hueco, recarga las ubicaciones y pregunta con dos botones, avisando de que el móvil no estaba al día.
+
+### 30/11 · Oficina v132 · Colocar desde el Cuadre los palés sin ubicar
+Joaquín: no se puede hacer desmontar otra vez la fila al operario; los movimientos están bien, lo que falta son las ubicaciones.
+En Cuadre → «En cámara sin ubicar»:
+- Botones «Todos» / «Entraron hoy» (por la hora en que entró en la cámara según los registros).
+- Caja «Colocar en una fila»: zona + fila con su rejilla. Se pincha un palé de la lista (la fila se marca) y luego un hueco «+»: se guarda al momento (`poner`, sin preguntar) y queda elegido el siguiente. El ID de la lista abre la ficha.
+- «⬇ Poner los N en Zx-Fyy por orden de llegada»: todos los pendientes de la lista a los huecos libres, del fondo al pasillo y de abajo arriba, el que entró primero al fondo (como «Llevar abajo… desde el fondo» de Mover entre filas). Una sola acción `mover` (todo o nada), con «Sí, ponerlos / No» en línea.
+Uso previsto CF2-F10: primero llevar los palés viejos a su sitio con «Mover entre filas»; luego «Entraron hoy» y poner los 22 por orden de llegada.

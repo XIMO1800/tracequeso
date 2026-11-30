@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v131';
+var VER = 'v132';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4321,11 +4321,16 @@ function ubTabCuadre(){
   var l;
   if(ver==='sin'){
     l=c.sin;
-    if(!l.length) h+='<div class="vacio">Todos los palés que el stock pone en esta cámara están ubicados. 👍</div>';
+    // (v132) «Entraron hoy»: para colocar de una vez lo que se ha movido hoy (30/11, CF2-F10)
+    var _h0=new Date(); _h0.setHours(0,0,0,0); var nHoy=l.filter(function(e){ return e.tSala>=_h0.getTime(); }).length;
+    if(UBF.cuHoy) l=l.filter(function(e){ return e.tSala>=_h0.getTime(); });
+    if(c.sin.length) h+='<div class="chips" id="cu-hoy" style="margin:-4px 0 8px"><button data-h="0" class="'+(UBF.cuHoy?'':'on')+'">Todos ('+c.sin.length+')</button><button data-h="1" class="'+(UBF.cuHoy?'on':'')+'">Entraron hoy ('+nHoy+')</button></div>';
+    if(l.length && ubPermitido()) h+='<div class="card" id="cu-col" style="padding:10px 16px;margin-bottom:10px"></div>';
+    if(!l.length) h+='<div class="vacio">'+(UBF.cuHoy?'Hoy no ha entrado ninguno sin ubicar. 👍':'Todos los palés que el stock pone en esta cámara están ubicados. 👍')+'</div>';
     else { var pz=0; l.forEach(function(e){ pz+=e.pz; });
       h+='<p style="font-size:14px;color:var(--muted);margin:0 0 6px">'+l.length+' palés · '+fmtN(pz)+' piezas · del que lleva más tiempo en la cámara al último que entró.</p>'
         +'<div class="tbl-wrap"><table id="cu-t"><thead><tr><th>Palé</th><th>Tipo · variedad · formato</th><th>Lote</th><th style="text-align:right">Pzas</th><th>Fabricado</th><th>En la cámara desde</th>'+(ubPermitido()?'<th></th>':'')+'</tr></thead><tbody>'
-        +l.map(function(e,k){ var i=parsearId(e.id); return '<tr data-k="'+k+'"><td class="mono">'+esc(e.id)+'</td><td><i class="ub-dot" style="background:'+ubCol(i.tipo)+'"></i>'+esc(clavePalet(e.id))+'</td><td class="mono">'+esc(i.loteCorto||i.lote)+'</td><td class="num">'+fmtN(e.pz)+'</td><td>'+dmy(fechaFabKey(e.id))+'</td><td>'+(e.tSala>0?fDia(new Date(e.tSala)):'')+'</td>'+(ubPermitido()?'<td><button class="btn" data-ubicar="'+k+'">📍 Ubicar</button></td>':'')+'</tr>'; }).join('')+'</tbody></table></div>';
+        +l.map(function(e,k){ var i=parsearId(e.id); return '<tr data-k="'+k+'"'+(ubPermitido()?' style="cursor:pointer" title="Pincha para elegirlo y luego pincha su hueco arriba"':'')+'><td class="mono"><a href="#" data-ficha="'+k+'">'+esc(e.id)+'</a></td><td><i class="ub-dot" style="background:'+ubCol(i.tipo)+'"></i>'+esc(clavePalet(e.id))+'</td><td class="mono">'+esc(i.loteCorto||i.lote)+'</td><td class="num">'+fmtN(e.pz)+'</td><td>'+dmy(fechaFabKey(e.id))+'</td><td>'+(e.tSala>0?fDia(new Date(e.tSala)):'')+'</td>'+(ubPermitido()?'<td><button class="btn" data-ubicar="'+k+'">📍 Ubicar</button></td>':'')+'</tr>'; }).join('')+'</tbody></table></div>';
     }
   } else {
     l=c.caducadas;
@@ -4366,7 +4371,65 @@ function ubTabCuadre(){
         ubTabCuadre();
       }).catch(function(){ alert('Sin conexión: no se ha hecho.'); bt.disabled=false; });
   };
-  if($('cu-t')) $('cu-t').querySelector('tbody').onclick=function(ev){ var b=ev.target.closest('[data-ubicar]'); if(b){ ubPanelPoner(l[+b.getAttribute('data-ubicar')].id); return; } var tr=ev.target.closest('tr'); if(!tr) return; var x=l[+tr.getAttribute('data-k')]; verPale(x.u?ubIdReg(x.u.id):x.id); };
+  if($('cu-hoy')) $('cu-hoy').onclick=function(ev){ var b=ev.target.closest('[data-h]'); if(!b) return; UBF.cuHoy=b.getAttribute('data-h')==='1'; ubGuardarF(); ubTabCuadre(); };
+  var _col=(ver==='sin' && $('cu-col'))?ubCuColocar(l):null;
+  if($('cu-t')) $('cu-t').querySelector('tbody').onclick=function(ev){ var b=ev.target.closest('[data-ubicar]'); if(b){ ubPanelPoner(l[+b.getAttribute('data-ubicar')].id); return; }
+    var fi=ev.target.closest('[data-ficha]'); var tr=ev.target.closest('tr'); if(!tr) return; var x=l[+tr.getAttribute('data-k')];
+    if(fi){ ev.preventDefault(); verPale(x.u?ubIdReg(x.u.id):x.id); return; }
+    if(_col){ _col.elegir(+tr.getAttribute('data-k')); return; }
+    verPale(x.u?ubIdReg(x.u.id):x.id); };
+}
+// (v132) COLOCAR SEGUIDOS (Joaquín, 30/11): a Paco se le borraron las ubicaciones de la
+// fila CF2-F10 y los movimientos sí estaban. En vez de hacerle desmontar la fila, desde
+// aquí se elige la fila, se pincha un palé de la lista y luego su hueco (+): se guarda al
+// momento, sin preguntar, y queda elegido el siguiente de la lista.
+function ubCuColocar(l){
+  var box=$('cu-col'), sala=UBF.sala, zonas=Object.keys(UB_ZONAS).filter(function(z){ return UB_ZONAS[z].sala===sala; });
+  var z=(zonas.indexOf(UBF.cuZ)>=0)?UBF.cuZ:zonas[0], f=+UBF.cuF||0, hechos={}, sel=-1;
+  function opF(){ var h='<option value="">— fila —</option>'; for(var ff=17;ff>=1;ff--){ if(!ubCapFila(z,ff)) continue; var n=ubVigentes().filter(function(x){ return x.zona===z && x.fila===ff; }).length; h+='<option value="'+ff+'"'+(ff===f?' selected':'')+'>F'+pad(ff)+(n?' · '+n+' de '+ubCapFila(z,ff):' · libre')+'</option>'; } return h; }
+  function marcar(){ var tb=$('cu-t'); if(!tb) return; tb.querySelectorAll('tbody tr').forEach(function(tr){ var k=+tr.getAttribute('data-k'); tr.classList.toggle('sel', k===sel); tr.style.opacity=hechos[k]?'.35':''; }); }
+  function sigue(desde){ for(var k=desde;k<l.length;k++) if(!hechos[k]) return k; for(k=0;k<desde;k++) if(!hechos[k]) return k; return -1; }
+  // Huecos libres del fondo al pasillo y de abajo arriba; los de la lista por orden de llegada
+  // (el más antiguo al fondo), como los fue metiendo la toro.
+  function _plan(){
+    var ocup={}; ubVigentes().forEach(function(u){ if(u.zona===z && u.fila===f) ocup[u.pie+'|'+u.altura]=1; });
+    var hu=[]; ubOrdenPies(z).slice().sort(function(a,b){ return b-a; }).forEach(function(p){ var mx=ubMax(z,f,p); for(var a=4;a>4-mx;a--) if(!ocup[p+'|'+a]) hu.push({p:p,a:a}); });
+    var pend=[]; l.forEach(function(e,k){ if(!hechos[k]) pend.push({id:e.id, k:k}); });
+    return pend.slice(0,hu.length).map(function(x,i){ return {id:x.id, k:x.k, p:hu[i].p, a:hu[i].a}; });
+  }
+  function _todos(){
+    var pl=_plan(), nPend=l.filter(function(e,k){ return !hechos[k]; }).length; if(!nPend) return '';
+    if(!pl.length) return '<div style="margin:4px 0;color:var(--bad)">En '+ubCod(z,f)+' no queda ningún hueco libre.</div>';
+    return '<div style="margin:4px 0 8px"><button class="btn pri" id="cc-todos">⬇ Poner '+(pl.length<nPend?pl.length+' de los '+nPend:'los '+nPend)+' en '+ubCod(z,f)+' por orden de llegada</button>'
+      +'<span id="cc-si" hidden><span style="font-size:14px;margin-right:8px">El primero que entró va al fondo abajo (<b class="mono">P'+pl[0].p+'-A'+pl[0].a+'</b>), el último a <b class="mono">P'+pl[pl.length-1].p+'-A'+pl[pl.length-1].a+'</b>.</span><button class="btn pri" id="cc-ya">Sí, ponerlos</button> <button class="btn" id="cc-no">No</button></span></div>';
+  }
+  function pintar(){
+    var id=sel>=0?l[sel].id:'';
+    box.innerHTML='<b>Colocar en una fila</b> <small style="color:var(--muted)">Pincha un palé de la lista y luego su hueco (+). Se guarda al momento.</small>'
+      +'<div class="filt" style="margin:6px 0"><label>Zona<select id="cc-z">'+zonas.map(function(x){ return '<option'+(x===z?' selected':'')+'>'+x+'</option>'; }).join('')+'</select></label><label>Fila<select id="cc-f">'+opF()+'</select></label></div>'
+      +'<div style="font-size:15px;margin:2px 0 4px">'+(id?'Elegido: <b class="mono">'+esc(id)+'</b> · '+esc(clavePalet(id))+' ('+fmtN(l[sel].pz)+')':'<span style="color:var(--muted)">Ningún palé elegido</span>')+'</div>'
+      +(f?_todos():'')
+      +'<div id="cc-rej">'+(f?ubFilaHTML(z,f,null,id||null):'')+'</div>';
+    $('cc-z').onchange=function(){ z=this.value; f=0; UBF.cuZ=z; UBF.cuF=0; ubGuardarF(); pintar(); };
+    $('cc-f').onchange=function(){ f=+this.value||0; UBF.cuF=f; ubGuardarF(); pintar(); };
+    ubEnlFila($('cc-rej'));
+    if($('cc-todos')) $('cc-todos').onclick=function(){ $('cc-si').hidden=false; this.hidden=true; };
+    if($('cc-no')) $('cc-no').onclick=function(){ pintar(); };
+    if($('cc-ya')) $('cc-ya').onclick=function(){ var pl=_plan(); if(!pl.length) return; this.disabled=true; this.textContent='Guardando…';
+      fetch(API_URL,{method:'POST', body:JSON.stringify({_SHEET:'UBICACION', accion:'mover', pales:pl.map(function(x){ return {id:x.id, zona:z, fila:f, pie:x.p, altura:x.a}; }), _QUIEN:(CU&&CU.n)||'', sesion:'OFCOL'+Date.now()})})
+        .then(function(r){ return r.json(); }).then(function(j){
+          if(j && j.ocupados){ alert('No se ha puesto ninguno: estos huecos los tiene otro palé → '+j.ocupados.map(function(o){ return o.codigo; }).join(', ')+'. Pulsa Recargar arriba.'); pintar(); return; }
+          if(!(j && j.ok)){ alert('No se ha guardado: '+((j&&j.error)||'inténtalo otra vez')); pintar(); return; }
+          pl.forEach(function(x){ var kk=ubKey(x.id); UB.lista=UB.lista.filter(function(u){ return ubKey(u.id)!==kk; }); UB.lista.push({id:x.id, codigo:ubCod(z,f,x.p,x.a), zona:z, fila:f, pie:x.p, altura:x.a, fecha:Date.now(), quien:(CU&&CU.n)||''}); hechos[x.k]=1; });
+          sel=sigue(0); marcar(); pintar();
+        }).catch(function(){ alert('Sin conexión: no se ha guardado.'); pintar(); }); };
+    $('cc-rej').querySelectorAll('[data-poner]').forEach(function(td){ td.onclick=function(){
+      if(sel<0) return; var k=sel, pa=td.getAttribute('data-poner').split('|'); td.textContent='…';
+      ubPoner(l[k].id, z, f, +pa[0], +pa[1], false, function(){ hechos[k]=1; sel=sigue(k+1); marcar(); pintar(); }); }; });
+    marcar();
+  }
+  pintar();
+  return { elegir:function(k){ if(hechos[k]) return; sel=(sel===k)?-1:k; pintar(); } };
 }
 
 // ── (v44) DAR UNA UBICACIÓN / RECOLOCAR DESDE LA OFICINA ──
