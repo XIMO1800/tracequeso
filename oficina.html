@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v128';
+var VER = 'v129';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4336,7 +4336,21 @@ function ubTabCuadre(){
       +'<div class="tbl-wrap"><table id="cu-t"><thead><tr><th>Palé</th><th>Ubicado en</th><th>Ubicado</th><th>Según los registros, ahora</th><th>Desde</th></tr></thead><tbody>'
       +l.map(function(x,k){ var e=x.e; return '<tr data-k="'+k+'"><td class="mono">'+esc(x.u.id)+'</td><td class="mono"><b>'+esc(x.u.codigo||ubCod(x.u.zona,x.u.fila,x.u.pie,x.u.altura))+'</b></td><td>'+(x.u.fecha?fDia(new Date(x.u.fecha)):'')+(x.u.quien?' · '+esc(x.u.quien):'')+'</td><td><b>'+(e?(e.salio?'Vendido / salido':esc(sl(e.sala)||'sin sala')):'—')+'</b></td><td>'+(e&&e.tSala>0?fDia(new Date(e.tSala)):'')+'</td></tr>'; }).join('')+'</tbody></table></div>';
   }
+  // (v129) Recuperar palés que el servidor dio de BAJA por error (30/11, fila de Paco)
+  if(ubPermitido()) h+='<div class="card" style="padding:10px 16px;margin-top:12px"><b>Recuperar ubicaciones borradas por error</b> <small style="color:var(--muted)">(palés quitados de su hueco sin que nadie los quitara, en las últimas 24 h)</small><div style="margin-top:6px"><button class="btn" id="cu-rec">Buscar</button></div><div id="cu-rec-r" style="margin-top:6px"></div></div>';
   $('ub-body').innerHTML=h; ubEnlSala(ubTabCuadre);
+  if($('cu-rec')) $('cu-rec').onclick=function(){
+    var r=$('cu-rec-r'); r.textContent='Buscando…';
+    fetchJSON(API_URL+'?tipo=ubicRestaurar&horas=24&t='+Date.now()).then(function(j){
+      var c=(j&&j.candidatos)||[];
+      if(!c.length){ r.innerHTML='<p>No hay ninguno que recuperar. 👍</p>'; return; }
+      r.innerHTML='<p><b>'+c.length+'</b> palé'+(c.length===1?'':'s')+' para volver a poner en su hueco:</p><div class="tbl-wrap"><table><thead><tr><th>Palé</th><th>Hueco</th><th>Lo puso</th><th></th></tr></thead><tbody>'
+        +c.map(function(x){ return '<tr><td class="mono">'+esc(x.id)+'</td><td class="mono"><b>'+esc(x.codigo)+'</b></td><td>'+esc(x.quien)+'</td><td>'+(x.libre?'':'<span style="color:var(--bad)">hueco ocupado: no se toca</span>')+'</td></tr>'; }).join('')+'</tbody></table></div>'
+        +'<button class="btn pri" id="cu-rec-ok" style="margin-top:8px">Volver a ponerlos</button>';
+      $('cu-rec-ok').onclick=function(){ this.disabled=true; this.textContent='Recuperando…';
+        fetchJSON(API_URL+'?tipo=ubicRestaurar&horas=24&aplicar=1&t='+Date.now()).then(function(k){ r.innerHTML='<p style="color:var(--ok,#2e7d32);font-weight:700">✓ Recuperados '+((k&&k.recuperados)||0)+'. Pulsa Recargar arriba.</p>'; }).catch(function(){ r.innerHTML='<p style="color:var(--bad)">No se ha podido. Inténtalo otra vez.</p>'; }); };
+    }).catch(function(){ r.innerHTML='<p style="color:var(--bad)">No se ha podido consultar. ¿Está actualizado el servidor?</p>'; });
+  };
   $('cu-ch').onclick=function(ev){ var b=ev.target.closest('[data-v]'); if(!b) return; UBF.cuVer=b.getAttribute('data-v'); ubGuardarF(); ubTabCuadre(); };
   if($('cu-lib')) $('cu-lib').onclick=function(){
     var ids=l.map(function(x){ return x.u.id; }), bt=$('cu-lib'); bt.disabled=true; bt.textContent='Liberando…';

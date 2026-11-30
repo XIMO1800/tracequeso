@@ -127,9 +127,14 @@ function gestionarUbicacion(payload) {
     // colocados después desde la oficina (CM1-F17, Joaquín).
     var quitar = {};
     (payload.quitar || []).forEach(function(id) { quitar[_ubicClave(id)] = true; });
+    // (30/11, API 37) Y ahora SOLO los de «quitar». Lo de «los puso esta sesión y ya
+    // no vienen» borró 22 palés de Paco en Frío (30/11): el móvil rehízo la fila con
+    // una descarga vieja, mandó la lista con uno solo y el servidor dio de BAJA al
+    // resto. Un palé que se va de la fila sin «Quitar» es que se ha puesto en otro
+    // sitio, y ese ALTA nuevo ya lo saca de aquí: no hace falta ninguna BAJA.
     Object.keys(vigentes).forEach(function(k) {
       var u = vigentes[k];
-      if (u.zona === zona && u.fila === fila && !nuevos[k] && ((sesion && u.sesion === sesion) || quitar[k])) {
+      if (u.zona === zona && u.fila === fila && !nuevos[k] && quitar[k]) {
         filas.push([ahora, quien, u.id, u.codigo, u.zona, u.fila, u.pie, u.altura, 'BAJA', sesion]);
       }
     });
@@ -235,6 +240,47 @@ function _ubicBajaPorSalida(regs) {
     }
     return filas.length;
   } catch (e) { return 0; }
+}
+
+// (30/11, API 37) RECUPERAR palés dados de BAJA por el fallo de arriba.
+// GET ?tipo=ubicRestaurar&horas=24[&aplicar=1][&zona=CF2&fila=14]
+// Busca palés cuya ÚLTIMA fila es una BAJA hecha en la misma sesión que su ALTA
+// (la BAJA «por no venir en la lista», no un «Quitar» a mano ni una salida de la
+// cámara), en las últimas N horas. Sin aplicar=1 solo los enseña; con aplicar=1
+// los vuelve a poner en su hueco si nadie lo ocupa ahora.
+function ubicRestaurar(horas, aplicar, zonaF, filaF) {
+  var sh = _hojaUbicaciones(), n = sh.getLastRow();
+  if (n < 2) return {ok: true, candidatos: []};
+  var datos = sh.getRange(2, 1, n - 1, UBIC_COLS.length).getValues();
+  var lim = Date.now() - (Number(horas) || 24) * 3600 * 1000;
+  var porK = {};
+  datos.forEach(function(r, i) { var id = String(r[2] || '').trim(); if (!id) return; var k = _ubicClave(id); (porK[k] = porK[k] || []).push(r); });
+  var vig = _ubicacionesVigentes(), ocup = {};
+  Object.keys(vig).forEach(function(k) { ocup[vig[k].codigo] = vig[k].id; });
+  var cand = [];
+  Object.keys(porK).forEach(function(k) {
+    var l = porK[k], b = l[l.length - 1], a = l[l.length - 2];
+    if (!b || !a || String(b[8]) !== 'BAJA' || String(a[8]) !== 'ALTA') return;
+    var fb = (b[0] instanceof Date) ? b[0].getTime() : 0; if (fb < lim) return;
+    var ses = String(b[9] || '');
+    if (!ses || ses !== String(a[9] || '') || String(b[3]) !== String(a[3]) || /^AUTO/.test(String(b[1] || ''))) return;
+    if (zonaF && String(b[4]) !== zonaF) return;
+    if (filaF && Number(b[5]) !== Number(filaF)) return;
+    cand.push({id: String(b[2]), codigo: String(b[3]), zona: String(b[4]), fila: Number(b[5]), pie: Number(b[6]), altura: Number(b[7]), quien: String(a[1] || ''), libre: !ocup[String(b[3])]});
+  });
+  var hechos = 0;
+  if (aplicar) {
+    var filas = [], ahora = new Date();
+    cand.forEach(function(c) { if (!c.libre) return; filas.push([ahora, 'RECUPERADO', c.id, c.codigo, c.zona, c.fila, c.pie, c.altura, 'ALTA', 'RECUP' + ahora.getTime()]); ocup[c.codigo] = c.id; });
+    if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, UBIC_COLS.length).setValues(filas);
+    hechos = filas.length;
+  }
+  // Para saber qué pasó: todas las BAJAS del periodo (quién, sesión, hueco)
+  var bajas = [];
+  datos.forEach(function(r) { if (String(r[8]) !== 'BAJA') return; var f = (r[0] instanceof Date) ? r[0].getTime() : 0; if (f < lim) return;
+    if (zonaF && String(r[4]) !== zonaF) return; if (filaF && Number(r[5]) !== Number(filaF)) return;
+    bajas.push({fecha: Utilities.formatDate(r[0], 'Europe/Madrid', 'd/M H:mm:ss'), quien: String(r[1] || ''), id: String(r[2] || ''), codigo: String(r[3] || ''), sesion: String(r[9] || '')}); });
+  return {ok: true, aplicado: !!aplicar, recuperados: hechos, candidatos: cand, bajas: bajas};
 }
 
 function _ubicRespuesta(obj) {
