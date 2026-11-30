@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v129';
+var VER = 'v130';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4342,11 +4342,16 @@ function ubTabCuadre(){
   if($('cu-rec')) $('cu-rec').onclick=function(){
     var r=$('cu-rec-r'); r.textContent='Buscando…';
     fetchJSON(API_URL+'?tipo=ubicRestaurar&horas=24&t='+Date.now()).then(function(j){
-      var c=(j&&j.candidatos)||[];
-      if(!c.length){ r.innerHTML='<p>No hay ninguno que recuperar. 👍</p>'; return; }
+      var c=(j&&j.candidatos)||[], bj=(j&&j.bajas)||[];
+      // (v130) Todas las bajas de las últimas 24 h, agrupadas por quién y sesión, para ver qué pasó
+      var gr={}; bj.forEach(function(b){ var k=b.quien+'|'+b.sesion; (gr[k]=gr[k]||{quien:b.quien, sesion:b.sesion, n:0, desde:b.fecha, hasta:b.fecha, huecos:{}}); gr[k].n++; gr[k].hasta=b.fecha; gr[k].huecos[String(b.codigo).replace(/-P\d+-A\d+$/,'')]=1; });
+      var bjH='<details style="margin-top:10px"'+(c.length?'':' open')+'><summary><b>Bajas de las últimas 24 h</b> ('+bj.length+')</summary><div class="tbl-wrap"><table><thead><tr><th>Quién</th><th>Sesión</th><th>Palés</th><th>Filas</th><th>Cuándo</th></tr></thead><tbody>'
+        +Object.keys(gr).map(function(k){ var g=gr[k]; return '<tr><td>'+esc(g.quien)+'</td><td class="mono">'+esc(g.sesion)+'</td><td class="num">'+g.n+'</td><td class="mono">'+esc(Object.keys(g.huecos).join(', '))+'</td><td>'+esc(g.desde)+(g.hasta!==g.desde?' → '+esc(g.hasta):'')+'</td></tr>'; }).join('')+'</tbody></table></div>'
+        +'<div class="tbl-wrap" style="margin-top:6px"><table><thead><tr><th>Cuándo</th><th>Quién</th><th>Palé</th><th>Hueco</th><th>Sesión</th></tr></thead><tbody>'+bj.slice(-120).reverse().map(function(b){ return '<tr><td>'+esc(b.fecha)+'</td><td>'+esc(b.quien)+'</td><td class="mono">'+esc(b.id)+'</td><td class="mono">'+esc(b.codigo)+'</td><td class="mono">'+esc(b.sesion)+'</td></tr>'; }).join('')+'</tbody></table></div></details>';
+      if(!c.length){ r.innerHTML='<p>No hay ninguno que recuperar con la regla de la sesión.</p>'+bjH; return; }
       r.innerHTML='<p><b>'+c.length+'</b> palé'+(c.length===1?'':'s')+' para volver a poner en su hueco:</p><div class="tbl-wrap"><table><thead><tr><th>Palé</th><th>Hueco</th><th>Lo puso</th><th></th></tr></thead><tbody>'
         +c.map(function(x){ return '<tr><td class="mono">'+esc(x.id)+'</td><td class="mono"><b>'+esc(x.codigo)+'</b></td><td>'+esc(x.quien)+'</td><td>'+(x.libre?'':'<span style="color:var(--bad)">hueco ocupado: no se toca</span>')+'</td></tr>'; }).join('')+'</tbody></table></div>'
-        +'<button class="btn pri" id="cu-rec-ok" style="margin-top:8px">Volver a ponerlos</button>';
+        +'<button class="btn pri" id="cu-rec-ok" style="margin-top:8px">Volver a ponerlos</button>'+bjH;
       $('cu-rec-ok').onclick=function(){ this.disabled=true; this.textContent='Recuperando…';
         fetchJSON(API_URL+'?tipo=ubicRestaurar&horas=24&aplicar=1&t='+Date.now()).then(function(k){ r.innerHTML='<p style="color:var(--ok,#2e7d32);font-weight:700">✓ Recuperados '+((k&&k.recuperados)||0)+'. Pulsa Recargar arriba.</p>'; }).catch(function(){ r.innerHTML='<p style="color:var(--bad)">No se ha podido. Inténtalo otra vez.</p>'; }); };
     }).catch(function(){ r.innerHTML='<p style="color:var(--bad)">No se ha podido consultar. ¿Está actualizado el servidor?</p>'; });
