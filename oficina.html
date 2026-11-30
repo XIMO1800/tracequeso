@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v130';
+var VER = 'v131';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4384,7 +4384,8 @@ function ubPoner(id, z, f, p, a, forzar, hecho){
       if(j && j.ocupado){
         // (v111) Si el que «tiene» el hueco ya no está en la cámara, se pone sin preguntar
         var _ko=ubKey(j.ocupado), _oc=UB.lista.filter(function(x){ return ubKey(x.id)===_ko; })[0];
-        if(!(_oc && ubVigente(_oc))){ ubPoner(id,z,f,p,a,true,hecho); return; }
+        // (v131) Solo sin preguntar si se SABE que ya salió; si la lista no lo tiene, se pregunta (30/11, CF2-F10)
+        if(_oc && !ubVigente(_oc)){ ubPoner(id,z,f,p,a,true,hecho); return; }
         if(confirm('El hueco '+cod+' lo tiene el palé '+j.ocupado+'.\n\n¿Quitarlo de ahí y poner '+id+'?')) ubPoner(id,z,f,p,a,true,hecho); return; }
       if(!(j && j.ok)){ alert('No se ha guardado: '+((j&&j.error)||'inténtalo otra vez')); return; }
       var k=ubKey(id);
