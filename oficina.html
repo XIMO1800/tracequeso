@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v134';
+var VER = 'v135';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -3069,8 +3069,75 @@ function verPale(pid){
   });
   $('p-body').innerHTML='<div id="pv-ubic"></div>'+(regs.length?'<p style="font-size:13px;color:var(--muted);margin:4px 0 8px">'+regs.length+' registros. Pincha uno para verlo entero.</p>'+h+'</tbody></table>':'<p class="sinv">Este palé no tiene registros en este ordenador.</p>');
   if(regs.length) $('p-body').querySelector('tbody').onclick=function(ev){ var tr=ev.target.closest('tr'); if(tr) abrirFicha(regs[+tr.getAttribute('data-r')]); };
+  if(puedeGuardar() && ppEsCalidad()){
+    var _cp=document.createElement('div'); _cp.id='pv-copia'; _cp.style.marginTop='14px';
+    _cp.innerHTML='<button class="btn" id="pv-copia-b">📋 Copiar registros de otro palé</button>';
+    $('p-body').appendChild(_cp);
+    $('pv-copia-b').onclick=function(){ pvCopiar(pid, regs); };
+  }
   $('panel').hidden=false; $('velo').hidden=false;
   pvUbic(pid);
+}
+// (v135) COPIAR REGISTROS DE OTRO PALÉ (Joaquín, 01/12): un palé que se separó de
+// otro del mismo lote (piezas que no cuadraban) siguió físicamente con él —volteos,
+// movimiento, 2ª capa— pero nadie lo registró. Se le copian los registros del otro
+// con el MISMO día, hora, operario, sala y producto; cambian el palé, el lote, las
+// piezas (las de este palé) y en observaciones queda que es copia y quién la hizo.
+// Se proponen marcados solo los que este palé no tiene (misma acción el mismo día).
+// No toca stock: los registros de palé no descuentan material.
+function pvCopiar(pid, regsDest){
+  var box=$('pv-copia'); if(!box) return;
+  var inf=parsearId(pid), ult=regsDest[regsDest.length-1], pzDest=(ult&&piezasDe(ult))||inf.piezas||'';
+  box.innerHTML='<h3 class="pbt">📋 Copiar registros de otro palé a '+esc(pid)+'</h3>'
+    +'<div class="filt" style="margin:6px 0"><label>Palé de donde copiar<input type="search" id="pc-q" placeholder="Número del palé" style="min-width:260px"></label><button class="btn" id="pc-b" style="align-self:flex-end">Buscar</button>'
+    +'<label>Piezas de este palé<input type="number" id="pc-pz" value="'+esc(pzDest)+'" style="width:90px"></label></div><div id="pc-res"></div>';
+  function buscar(){
+    var q=String($('pc-q').value||'').replace(/\s/g,''), r=$('pc-res'); if(q.length<5){ r.innerHTML='<p class="sinv">Pon al menos 5 cifras.</p>'; return; }
+    var set={}; ROWS.forEach(function(x){ var p=pidDe(x); if(p && p.replace(/\s/g,'').indexOf(q)>=0 && p.replace(/\s/g,'')!==pid.replace(/\s/g,'')) set[p]=1; });
+    var l=tzUnicos(Object.keys(set)).sort();
+    if(!l.length){ r.innerHTML='<p class="sinv">No hay ningún palé con '+esc(q)+'.</p>'; return; }
+    if(l.length>1){ r.innerHTML='<p>Elige el palé:</p>'+l.slice(0,20).map(function(x){ return '<button class="btn" data-o="'+esc(x)+'" style="margin:2px 6px 2px 0;font-family:monospace">'+esc(x)+'</button>'; }).join(''); r.onclick=function(ev){ var b=ev.target.closest('[data-o]'); if(b) lista(b.getAttribute('data-o')); }; return; }
+    lista(l[0]);
+  }
+  function lista(orig){
+    var r=$('pc-res'), ok=orig.replace(/\s/g,'');
+    var src=ROWS.filter(function(x){ return pidDe(x).replace(/\s/g,'')===ok; }).sort(function(a,b){ return a.__t-b.__t; });
+    var tiene={}; regsDest.forEach(function(x){ tiene[secDe(x)+'|'+(x.__f?isoDia(x.__f):'')]=1; });
+    var h='<p style="margin:6px 0">Registros de <b class="mono">'+esc(orig)+'</b>. Marcados: los que este palé no tiene.</p><table class="ptab"><thead><tr><th></th><th>Fecha</th><th>Acción</th><th>Detalle</th><th>Operario</th></tr></thead><tbody>';
+    src.forEach(function(x,k){ var s2=secDe(x), ya=!!tiene[s2+'|'+(x.__f?isoDia(x.__f):'')];
+      var det=s2==='MOVIMIENTO'?(sl(x['SALA ORIGEN'])+' → '+sl(x['SALA DESTINO'])):[x['PRODUCTO'],x['LOTE PRODUCTO']?('lote '+x['LOTE PRODUCTO']):'',sl(x['SALA DESTINO']||x['SALA VOLTEO'])].filter(Boolean).join(' · ');
+      h+='<tr class="nolink"><td><input type="checkbox" class="pc-ck" data-k="'+k+'"'+(ya?'':' checked')+'></td><td>'+fDia(x.__f)+' '+fHora(x.__f)+'</td><td><b>'+esc((SEC_TXT[s2]||s2).replace(/^\S+\s/,''))+'</b>'+(ya?' <small style="color:var(--muted)">(ya lo tiene)</small>':'')+'</td><td style="white-space:normal">'+esc(det)+'</td><td>'+esc(x['OPERARIO'])+'</td></tr>'; });
+    h+='</tbody></table><div id="pc-err" style="color:#a11;font-weight:700;margin:6px 0"></div><button class="btn pri" id="pc-ok">Copiar los marcados a '+esc(pid)+'</button>';
+    r.innerHTML=h; r.onclick=null;
+    $('pc-ok').onclick=function(){
+      var sel=[].map.call(r.querySelectorAll('.pc-ck:checked'), function(c){ return src[+c.getAttribute('data-k')]; });
+      if(!sel.length){ $('pc-err').textContent='No hay nada marcado.'; return; }
+      var pz=String($('pc-pz').value||'').trim(); if(!(parseInt(pz,10)>0)){ $('pc-err').textContent='Pon las piezas de este palé.'; return; }
+      if(!confirm('Se van a copiar '+sel.length+' registro'+(sel.length>1?'s':'')+' de '+orig+' a '+pid+' ('+pz+' piezas), con el mismo día, hora y operario.\n\n¿Copiar?')) return;
+      var marca='[COPIADO DEL PALÉ '+orig+' por '+String(CU&&CU.n||'')+' el '+fDia(new Date())+']';
+      var nuevos=sel.map(function(x,i){
+        var n={}; Object.keys(x).forEach(function(k){ if(k.indexOf('__')!==0) n[k]=x[k]; });
+        ['ID','ID_DISPOSITIVO','PESO PALET','PESO MEDIO','TIPO REGISTRO'].forEach(function(k){ delete n[k]; });
+        n['ID']='ID-'+(Date.now()+i)+'-'+Math.random().toString(36).substring(2,7); n['ID_DISPOSITIVO']='OFICINA';
+        n['ID PALET']=pid; n['LOTE QUESO']=inf.lote||n['LOTE QUESO']; if(inf.tipo&&inf.tipo!=='?') n['TIPO DE QUESO']=inf.tipo;
+        n['VARIEDAD']=inf.variedad||''; if(inf.fmt) n['FORMATO/PESO']=inf.fmt; n['Nº DE PIEZAS']=pz;
+        if(n['Nº PIEZAS NO APTAS']!==undefined) n['Nº PIEZAS NO APTAS']='0';
+        n['OBSERVACIONES']=(n['OBSERVACIONES']?String(n['OBSERVACIONES']).replace(/\s*\[(ENTRADA REGISTRO OFICINA|PASADO DEL PAPEL|COPIADO DEL PALÉ)[^\]]*\]/g,'')+' ':'')+marca;
+        n['_QUIEN']=(CU&&CU.n)||'';
+        return n; });
+      var b=$('pc-ok'); b.disabled=true; var hechos=0, malos=0, i2=0;
+      (function sig(){
+        if(i2>=nuevos.length){ try{ _invC=null; UBE.n=-1; _PLD.k=null; guardarCopia(); }catch(e){}
+          alert('Copiados '+hechos+' de '+nuevos.length+(malos?(' · '+malos+' no se han podido guardar (vuelve a intentarlo)'):'')+'.'); verPale(pid); return; }
+        var n=nuevos[i2++]; b.textContent='Copiando '+i2+' de '+nuevos.length+'…';
+        fetch(API_URL,{method:'POST', body:JSON.stringify(n)}).then(function(x){ return x.json(); }).then(function(j){
+          if(j && j.ok){ hechos++; var c=Object.assign({},n); delete c._QUIEN; ROWS.push(c); prep([c]); } else malos++;
+        }).catch(function(){ malos++; }).then(sig);
+      })();
+    };
+  }
+  $('pc-b').onclick=buscar; $('pc-q').onkeydown=function(e){ if(e.key==='Enter') buscar(); };
+  setTimeout(function(){ try{ $('pc-q').focus(); }catch(e){} },50);
 }
 // (v44) En el historial del palé, su ubicación en cámara (o «Dar ubicación»)
 function pvUbic(pid){
