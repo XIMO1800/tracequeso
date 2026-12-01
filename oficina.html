@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v132';
+var VER = 'v133';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -648,6 +648,7 @@ var MENU=[
   {g:'CALIDAD', items:[
     {id:'papel', t:'Entrada registro'},
     {id:'registros', t:'Registros'},
+    {id:'cambios', t:'Cambios recientes'},
     {id:'trazq', t:'Trazabilidad por lote'},
     {id:'trazinv', t:'Trazabilidad inversa'},
     {id:'mat', t:'Material auxiliar'},
@@ -715,6 +716,7 @@ function refrescar(){
   else if(VISTA==='papel') vistaPapel();
   else if(VISTA==='stock') vistaStock();
   else if(VISTA==='plan') vistaPlan();
+  else if(VISTA==='cambios') vistaCambios();
   else vistaInicio();
 }
 
@@ -6318,6 +6320,110 @@ return {cargar:cargar, pales:function(){ return pales; }, CFG:CFG, SEL_CABRA_DIA
 // ==PLANM-FIN==
 
 // ═══════════════════════════════════════════════════════════════════════════
+// (v129) CAMBIOS RECIENTES (Joaquín, 01/12): las correcciones y los borrados de
+// registros de los últimos días, con el registro como estaba antes y cómo está
+// ahora, y un botón para DESHACER (vuelve a poner lo de antes) o RECUPERAR (un
+// registro borrado). Lo apunta el servidor en la pestaña CAMBIOS (API 39,
+// tipo=cambiosRecientes). Nació al cambiar por error el ID PALET de unos
+// registros desde la ficha: el palé se quedó sin historial.
+// ═══════════════════════════════════════════════════════════════════════════
+var CR={dias:3, quien:'', q:'', lista:null, cargando:false, err:''};
+function crCargar(){
+  CR.cargando=true; CR.err='';
+  fetchJSON(API_URL+'?tipo=cambiosRecientes&dias='+CR.dias+'&t='+Date.now(), 60000).then(function(j){
+    if(!j || !j.ok) throw new Error('el servidor no lo da todavía (hace falta la API 39)');
+    CR.lista=(j.data||[]).map(function(c){ try{ c.obj=JSON.parse(c.antes||'{}')||{}; }catch(e){ c.obj={}; } return c; });
+  }).catch(function(e){ CR.err=e.message||String(e); CR.lista=null; })
+  .then(function(){ CR.cargando=false; if(VISTA==='cambios') vistaCambios(); });
+}
+function crActual(id){ return ROWS.filter(function(r){ return String(r['ID']||'').trim()===id; })[0]||null; }
+function crIgual(k,x,y){ x=String(x==null?'':x).trim().replace(/^'/,''); y=String(y==null?'':y).trim().replace(/^'/,''); if(x===y) return true;
+  if(k==='FECHA'){ var a=parseFecha(x), b=parseFecha(y); if(a&&b) return Math.floor(a.getTime()/60000)===Math.floor(b.getTime()/60000); }
+  if(/^-?[\d.,]+$/.test(x) && /^-?[\d.,]+$/.test(y)) return parseFloat(x.replace(',','.'))===parseFloat(y.replace(',','.'));
+  return false; }
+// Campos distintos entre «antes» y «después» (sin los internos)
+function crDifs(antes, despues){
+  var ks={}; Object.keys(antes).concat(Object.keys(despues)).forEach(function(k){ ks[k]=1; });
+  return Object.keys(ks).filter(function(k){ return k!=='ID' && k!=='ID_DISPOSITIVO' && k.indexOf('_')!==0 && !crIgual(k, antes[k], despues[k]); });
+}
+function vistaCambios(){
+  $('t-tit').textContent='Cambios recientes';
+  $('t-sub').textContent='Correcciones y borrados de registros: cómo estaban, cómo están y deshacer';
+  if(!CR.lista && !CR.cargando && !CR.err) crCargar();
+  var h='<div class="filt"><label>Últimos<select id="cr-d">'+[1,3,7,15,30].map(function(n){ return '<option value="'+n+'"'+(CR.dias===n?' selected':'')+'>'+n+' día'+(n>1?'s':'')+'</option>'; }).join('')+'</select></label>';
+  var quienes={}; (CR.lista||[]).forEach(function(c){ if(c.quien) quienes[c.quien]=1; });
+  h+='<label>Quién<select id="cr-w"><option value="">Todos</option>'+Object.keys(quienes).sort().map(function(q){ return '<option'+(CR.quien===q?' selected':'')+'>'+esc(q)+'</option>'; }).join('')+'</select></label>'
+    +'<label>Buscar<input type="search" id="cr-q" placeholder="Palé, lote o sección" value="'+esc(CR.q)+'"></label><div style="flex:1"></div><button class="btn" id="cr-r">↻ Volver a mirar</button></div>';
+  if(CR.cargando){ $('cont').innerHTML=h+'<div class="vacio">Buscando los cambios…</div>'; crEnl(); return; }
+  if(CR.err){ $('cont').innerHTML=h+'<div class="vacio">⚠️ No se han podido traer: '+esc(CR.err)+'</div>'; crEnl(); return; }
+  var l=CR.lista||[];
+  // «Después» de cada corrección = el «antes» de la siguiente del mismo registro, o como está ahora.
+  var porId={}; l.slice().sort(function(a,b){ return a.marca-b.marca; }).forEach(function(c){ (porId[c.id]||(porId[c.id]=[])).push(c); });
+  Object.keys(porId).forEach(function(id){ var g=porId[id], act=crActual(id);
+    g.forEach(function(c,i){ var sig=g[i+1]; c.ultimo=!sig; c.despues=sig?sig.obj:(act?act:null); }); });
+  var q=nrm(CR.q).replace(/\s/g,'');
+  var vis=l.filter(function(c){
+    if(CR.quien && c.quien!==CR.quien) return false;
+    if(q){ var o=c.obj, a=c.despues||{}; var tx=[o['ID PALET'],a['ID PALET'],o['LOTE QUESO'],o['SECCIÓN'],c.id].join(' ').toUpperCase().replace(/\s/g,''); if(tx.indexOf(q)<0) return false; }
+    return true; });
+  if(!vis.length){ $('cont').innerHTML=h+'<div class="vacio">No hay correcciones ni borrados en estos días.</div>'; crEnl(); return; }
+  h+='<div class="tbl-wrap pagina" style="max-height:none;overflow:visible"><table style="table-layout:fixed"><thead><tr><th style="width:150px">Cuándo</th><th style="width:110px">Quién</th><th style="width:250px">Registro</th><th>Cómo estaba → cómo está</th><th style="width:150px"></th></tr></thead><tbody>';
+  vis.forEach(function(c){
+    var o=c.obj, k=l.indexOf(c);
+    var reg='<b>'+esc(o['SECCIÓN']||'—')+'</b> del '+esc(String(o['FECHA']||'').split(/[ ,]/)[0])+'<br><span class="mono">'+esc(o['ID PALET']||('lote '+(o['LOTE QUESO']||'—')))+'</span>'+(o['OPERARIO']?'<br><small style="color:var(--muted)">'+esc(o['OPERARIO'])+'</small>':'');
+    var det='', acc='';
+    if(c.tipo==='B'){
+      det='<b style="color:var(--bad)">Borrado</b>';
+      acc=crActual(c.id)?'<small style="color:var(--muted)">ya está otra vez</small>':'<button class="btn" data-rec="'+k+'">Recuperar</button>';
+    } else if(!c.despues){
+      det='<span class="sinv">El registro ya no está (lo borraron después).</span>';
+    } else {
+      var d=crDifs(o, c.despues);
+      det=d.length?d.map(function(f){ return '<b>'+esc(f)+'</b>: «'+esc(o[f]==null?'':o[f])+'» → «'+esc(c.despues[f]==null?'':c.despues[f])+'»'; }).join('<br>'):'<span class="sinv">sin diferencias</span>';
+      acc=!d.length?'':(c.ultimo?'<button class="btn" data-des="'+k+'">Deshacer</button>':'<small style="color:var(--muted)">deshaz antes el más nuevo</small>');
+    }
+    h+='<tr class="nolink"><td>'+esc(String(c.cuando||'').replace(/:\d{2}$/,''))+'</td><td>'+esc(c.quien||'—')+'</td><td style="white-space:normal">'+reg+'</td><td style="white-space:normal">'+det+'</td><td>'+acc+'</td></tr>';
+  });
+  h+='</tbody></table></div>';
+  $('cont').innerHTML=h; plCabFija(); crEnl();
+  $('cont').querySelectorAll('[data-des]').forEach(function(b){ b.onclick=function(){ crDeshacer(l[+b.getAttribute('data-des')], b); }; });
+  $('cont').querySelectorAll('[data-rec]').forEach(function(b){ b.onclick=function(){ crRecuperar(l[+b.getAttribute('data-rec')], b); }; });
+}
+function crEnl(){
+  $('cr-d').onchange=function(){ CR.dias=+this.value; CR.lista=null; crCargar(); vistaCambios(); };
+  $('cr-w').onchange=function(){ CR.quien=this.value; vistaCambios(); };
+  var _t; $('cr-q').oninput=function(){ var v=this.value; clearTimeout(_t); _t=setTimeout(function(){ CR.q=v; vistaCambios(); var i=$('cr-q'); if(i){ i.focus(); i.setSelectionRange(v.length,v.length); } },300); };
+  $('cr-r').onclick=function(){ CR.lista=null; crCargar(); vistaCambios(); };
+}
+function crDeshacer(c, btn){
+  if(soloMirar()) return;
+  var act=crActual(c.id); if(!act){ alert('Ese registro ya no está en la hoja.'); return; }
+  var d=crDifs(c.obj, act); if(!d.length){ alert('Ya está como estaba.'); return; }
+  if(!confirm('Deshacer el cambio de '+(c.quien||'—')+' ('+c.cuando+'):\n\n'+d.map(function(f){ return '• '+f+': «'+(act[f]==null?'':act[f])+'» vuelve a «'+(c.obj[f]==null?'':c.obj[f])+'»'; }).join('\n')+'\n\n¿Deshacer?')) return;
+  var pay={ID:c.id, _UPDATE:true, _QUIEN:(CU&&CU.n)||''}; d.forEach(function(f){ pay[f]=(c.obj[f]==null?'':c.obj[f]); });
+  btn.disabled=true; btn.textContent='Deshaciendo…';
+  fetch(API_URL,{method:'POST', body:JSON.stringify(pay)}).then(function(r){ return r.json(); }).then(function(j){
+    if(!(j && j.ok)) throw new Error((j&&j.error)||'no se ha guardado');
+    d.forEach(function(f){ act[f]=pay[f]; }); if(d.indexOf('FECHA')>=0){ act.__f=undefined; prep([act]); }
+    try{ _invC=null; UBE.n=-1; _PLD.k=null; guardarCopia(); }catch(e){}
+    CR.lista=null; crCargar(); vistaCambios();
+  }).catch(function(e){ alert('No se ha deshecho: '+e.message); btn.disabled=false; btn.textContent='Deshacer'; });
+}
+function crRecuperar(c, btn){
+  if(soloMirar()) return;
+  if(crActual(c.id)){ alert('Ese registro ya está en la hoja.'); return; }
+  if(!confirm('¿Recuperar el registro borrado ('+(c.obj['SECCIÓN']||'')+' · '+(c.obj['ID PALET']||c.obj['LOTE QUESO']||'')+')?\n\nVuelve a la hoja tal como estaba antes de borrarlo.')) return;
+  var pay=Object.assign({}, c.obj, {_QUIEN:(CU&&CU.n)||''});
+  btn.disabled=true; btn.textContent='Recuperando…';
+  fetch(API_URL,{method:'POST', body:JSON.stringify(pay)}).then(function(r){ return r.json(); }).then(function(j){
+    if(!(j && j.ok)) throw new Error((j&&j.error)||'no se ha guardado');
+    var r=Object.assign({}, c.obj); ROWS.push(r); prep([r]);
+    try{ _invC=null; UBE.n=-1; _PLD.k=null; guardarCopia(); }catch(e){}
+    CR.lista=null; crCargar(); vistaCambios();
+  }).catch(function(e){ alert('No se ha recuperado: '+e.message); btn.disabled=false; btn.textContent='Recuperar'; });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
 // ARRANQUE
 // ═══════════════════════════════════════════════════════════════════════════
 (function(){
@@ -6334,7 +6440,7 @@ return {cargar:cargar, pales:function(){ return pales; }, CFG:CFG, SEL_CABRA_DIA
   $('app').hidden=false;
   $('t-who').textContent=nombre;
   $('s-ver').textContent=VER+(puedeGuardar()?' · en pruebas':' · en pruebas · solo mirar');
-  try{ var v=localStorage.getItem('tqof_vista'); if(v==='traz') v='trazq'; if(['registros','mat','traz','trazq','trazinv','pale','revision','ubic','partes','papel','stock','plan','cerrados'].indexOf(v)>=0) VISTA=v; }catch(e){}
+  try{ var v=localStorage.getItem('tqof_vista'); if(v==='traz') v='trazq'; if(['registros','mat','traz','trazq','trazinv','pale','revision','ubic','partes','papel','stock','plan','cerrados','cambios'].indexOf(v)>=0) VISTA=v; }catch(e){}
   pintarMenu();
   cargarMat();   // (v17) para el aviso de mínimos en el menú, se esté donde se esté
   $('b-act').onclick=function(){ ponerAlDia(); };

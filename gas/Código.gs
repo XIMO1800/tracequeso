@@ -183,7 +183,7 @@
 // ══════════════════════════════════════════════════════════════════════════
 const CODIGO_GS_VERSION = '2026-10-13';
 /** Versión de la API: la app la enseña junto a la suya («v448 · API 1»). Subirla en cada cambio de este proyecto. */
-const API_VERSION = 38;  // 38 (30/11): la acción 'fila' ya solo da de BAJA lo que viene en «quitar» (borró 22 palés de Paco); GET tipo=ubicRestaurar para recuperarlos. 37 (27/11): se puede cambiar la cantidad de una salida manual (SM-); el stock se ajusta por la diferencia y queda anotado en el motivo. 36 (27/11): al guardar un registro con SALA DESTINO, si el palé tiene ubicación en otra cámara se le da de BAJA (su hueco queda libre). 35 (23/11): el catálogo de etiquetas ya no pide un segundo candado (se esperaba a sí mismo y daba «Ocupado»). 34 (23/11): en el catálogo de etiquetas se puede corregir el código (codigoAntes). 33 (23/11): catálogo de etiquetas de marca (Etiquetas.gs: código de gestión, nombre corto y si va a envasado), dentro de tipo=matAux (data.etiquetas). 32 (20/11): al eliminar una salida desde la oficina se quita un momento el filtro de la hoja (con filtro puesto la fila no se borraba pero el stock sí se devolvía) y solo se devuelve al stock lo que de verdad se ha borrado. 31 (20/11): también se puede eliminar una apertura de garrafa (G-) hecha por error. 30 (19/11): las salidas de un parte se rehacen siempre con candado (el 22/10 un parte dejó la misma salida dos veces). 29 (19/11): se puede eliminar una APERTURA DE CONTENEDOR (C-) hecha por error, devolviendo su cantidad al stock. 28 (18/11): la Tª del camión de una entrada se guarda como número (Sheets convertía 8,1 en fecha). 27 (11/11): el consumo de un parte en L o kg se trata como ml o g (cuajo NATUREN 1500 L en vez de 1,5 L) y la ficha de stock se reintenta si no se pudo leer. 26 (09/11): la descarga normal admite formato=compacto y dias=N<90. 25 (09/11): completo admite dias=N (aparatos con poca memoria bajan solo los últimos N días). 24 (07/11): TERCERA CAPA y Nº CAPA viajan a móviles y oficina (estaban fuera de COLS). 23 (07/11): _UPDATE con _SOLO_SI_CAMBIA no escribe si ya estaba igual (marca «queso sin voltear» doble). 22 (06/11): una corrección (_UPDATE) puede crear columna nueva (TERCERA CAPA). 21 (05/11): aviso de tiernos para el jefe de almacén (tipo=avisoTiernos). 20 (04/11): control de recepción (quien descarga) y REF PROVEEDOR en entradas. 19 (03/11): eliminar una salida manual SM- devolviendo el stock (copia en SALIDAS MATERIAL ELIMINADAS). 18 (02/11): equivalencias con cualquier unidad (UNIDAD ALBARAN → UNIDAD STOCK). 17 (02/11): accion 'fila' solo da de BAJA lo que puso esa sesión o viene en 'quitar'. 16 (02/11): ubicaciones en zonas sin huecos (CF-PICKING, CF-PUERTA). 15 (01/11): ubicaciones, el mismo palé escrito de distinta forma (con/sin «!lote», espacios) es uno solo. 14 (01/11): ACCESO RECEPCION y ACCESO UBICACION como casillas; columna NOMBRE inmovilizada. 13 (01/11): columna ACCESO UBICACION en operarios. 12 (01/11): ubicaciones de palés en cámaras (Ubicaciones.gs). 11 (31/10): relación unidades ↔ peso del material (Equivalencias.gs). 10: 10 (31/10): historial de cambios de un registro (tipo=historialRegistro). 9: aviso de mínimos
+const API_VERSION = 39;  // 39 (01/12): tipo=cambiosRecientes&dias=N — correcciones y borrados de los últimos N días, con el registro como estaba (pantalla «Cambios recientes» de la oficina, para deshacer). 38 (30/11): la acción 'fila' ya solo da de BAJA lo que viene en «quitar» (borró 22 palés de Paco); GET tipo=ubicRestaurar para recuperarlos. 37 (27/11): se puede cambiar la cantidad de una salida manual (SM-); el stock se ajusta por la diferencia y queda anotado en el motivo. 36 (27/11): al guardar un registro con SALA DESTINO, si el palé tiene ubicación en otra cámara se le da de BAJA (su hueco queda libre). 35 (23/11): el catálogo de etiquetas ya no pide un segundo candado (se esperaba a sí mismo y daba «Ocupado»). 34 (23/11): en el catálogo de etiquetas se puede corregir el código (codigoAntes). 33 (23/11): catálogo de etiquetas de marca (Etiquetas.gs: código de gestión, nombre corto y si va a envasado), dentro de tipo=matAux (data.etiquetas). 32 (20/11): al eliminar una salida desde la oficina se quita un momento el filtro de la hoja (con filtro puesto la fila no se borraba pero el stock sí se devolvía) y solo se devuelve al stock lo que de verdad se ha borrado. 31 (20/11): también se puede eliminar una apertura de garrafa (G-) hecha por error. 30 (19/11): las salidas de un parte se rehacen siempre con candado (el 22/10 un parte dejó la misma salida dos veces). 29 (19/11): se puede eliminar una APERTURA DE CONTENEDOR (C-) hecha por error, devolviendo su cantidad al stock. 28 (18/11): la Tª del camión de una entrada se guarda como número (Sheets convertía 8,1 en fecha). 27 (11/11): el consumo de un parte en L o kg se trata como ml o g (cuajo NATUREN 1500 L en vez de 1,5 L) y la ficha de stock se reintenta si no se pudo leer. 26 (09/11): la descarga normal admite formato=compacto y dias=N<90. 25 (09/11): completo admite dias=N (aparatos con poca memoria bajan solo los últimos N días). 24 (07/11): TERCERA CAPA y Nº CAPA viajan a móviles y oficina (estaban fuera de COLS). 23 (07/11): _UPDATE con _SOLO_SI_CAMBIA no escribe si ya estaba igual (marca «queso sin voltear» doble). 22 (06/11): una corrección (_UPDATE) puede crear columna nueva (TERCERA CAPA). 21 (05/11): aviso de tiernos para el jefe de almacén (tipo=avisoTiernos). 20 (04/11): control de recepción (quien descarga) y REF PROVEEDOR en entradas. 19 (03/11): eliminar una salida manual SM- devolviendo el stock (copia en SALIDAS MATERIAL ELIMINADAS). 18 (02/11): equivalencias con cualquier unidad (UNIDAD ALBARAN → UNIDAD STOCK). 17 (02/11): accion 'fila' solo da de BAJA lo que puso esa sesión o viene en 'quitar'. 16 (02/11): ubicaciones en zonas sin huecos (CF-PICKING, CF-PUERTA). 15 (01/11): ubicaciones, el mismo palé escrito de distinta forma (con/sin «!lote», espacios) es uno solo. 14 (01/11): ACCESO RECEPCION y ACCESO UBICACION como casillas; columna NOMBRE inmovilizada. 13 (01/11): columna ACCESO UBICACION en operarios. 12 (01/11): ubicaciones de palés en cámaras (Ubicaciones.gs). 11 (31/10): relación unidades ↔ peso del material (Equivalencias.gs). 10: 10 (31/10): historial de cambios de un registro (tipo=historialRegistro). 9: aviso de mínimos
 
 const SHEET_ID = '1XgTnoPDrXLDmWfeQXGFD6g7uo9mdrb1rbm6aR0FoaR0';
 const SHEET_NAME = 'REGISTRO TOTAL';
@@ -434,6 +434,12 @@ function doGet(e) {
     var json = JSON.stringify({ok: true, apiVer: API_VERSION, data: leerUbicaciones()});
     if (callback) return ContentService.createTextOutput(callback + '(' + json + ')').setMimeType(ContentService.MimeType.JAVASCRIPT);
     return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  if (tipo === 'cambiosRecientes') {   // (01/12, API 39)
+    var jsonCR = JSON.stringify({ok: true, apiVer: API_VERSION, data: leerCambiosRecientes(parseInt(e.parameter.dias, 10) || 3)});
+    if (callback) return ContentService.createTextOutput(callback + '(' + jsonCR + ')').setMimeType(ContentService.MimeType.JAVASCRIPT);
+    return ContentService.createTextOutput(jsonCR).setMimeType(ContentService.MimeType.JSON);
   }
 
   if (tipo === 'historialRegistro') {
@@ -706,6 +712,27 @@ function leerHistorialRegistro(id) {
     if (String(ids[i][0] || '').trim() !== id) continue;
     var f = sh.getRange(i + 2, 1, 1, 6).getValues()[0];
     out.push({marca: f[0], tipo: String(f[1] || ''), quien: String(f[3] || ''), cuando: String(f[4] || ''), antes: String(f[5] || '')});
+  }
+  return out;
+}
+
+// (01/12, API 39) Correcciones (M) y borrados (B) de los últimos 'dias' días, para la
+// pantalla «Cambios recientes» de la oficina: se ve cómo estaba cada registro y se
+// puede deshacer. Solo se leen las últimas filas de CAMBIOS (las más nuevas van al final).
+function leerCambiosRecientes(dias) {
+  dias = Math.max(1, Math.min(60, dias || 3));
+  var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_CAMBIOS);
+  if (!sh || sh.getLastRow() < 2) return [];
+  var desde = Date.now() - dias * 86400000;
+  var last = sh.getLastRow(), n = Math.min(last - 1, 20000);
+  var filas = sh.getRange(last - n + 1, 1, n, 6).getValues();
+  var out = [];
+  for (var i = filas.length - 1; i >= 0; i--) {
+    var f = filas[i], m = +f[0] || 0;
+    if (m && m < desde) break;
+    var t = String(f[1] || '');
+    if (t !== 'M' && t !== 'B') continue;
+    out.push({marca: m, tipo: t, id: String(f[2] || ''), quien: String(f[3] || ''), cuando: String(f[4] || ''), antes: String(f[5] || '')});
   }
   return out;
 }
