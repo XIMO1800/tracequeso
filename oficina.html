@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v133';
+var VER = 'v134';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -6336,6 +6336,7 @@ function crCargar(){
   }).catch(function(e){ CR.err=e.message||String(e); CR.lista=null; })
   .then(function(){ CR.cargando=false; if(VISTA==='cambios') vistaCambios(); });
 }
+function crCuando(c){ var t=String(c.cuando||''); if(/GMT|\d{4}-\d{2}-\d{2}T/.test(t)){ var d=new Date(t); if(!isNaN(d)) return fDia(d)+' '+fHora(d); } if(!/\d{1,2}\/\d{1,2}\/\d{4}/.test(t) && c.marca){ var d2=new Date(+c.marca); return fDia(d2)+' '+fHora(d2); } return t.replace(/:(\d{2})$/,''); }
 function crActual(id){ return ROWS.filter(function(r){ return String(r['ID']||'').trim()===id; })[0]||null; }
 function crIgual(k,x,y){ x=String(x==null?'':x).trim().replace(/^'/,''); y=String(y==null?'':y).trim().replace(/^'/,''); if(x===y) return true;
   if(k==='FECHA'){ var a=parseFecha(x), b=parseFecha(y); if(a&&b) return Math.floor(a.getTime()/60000)===Math.floor(b.getTime()/60000); }
@@ -6382,7 +6383,7 @@ function vistaCambios(){
       det=d.length?d.map(function(f){ return '<b>'+esc(f)+'</b>: «'+esc(o[f]==null?'':o[f])+'» → «'+esc(c.despues[f]==null?'':c.despues[f])+'»'; }).join('<br>'):'<span class="sinv">sin diferencias</span>';
       acc=!d.length?'':(c.ultimo?'<button class="btn" data-des="'+k+'">Deshacer</button>':'<small style="color:var(--muted)">deshaz antes el más nuevo</small>');
     }
-    h+='<tr class="nolink"><td>'+esc(String(c.cuando||'').replace(/:\d{2}$/,''))+'</td><td>'+esc(c.quien||'—')+'</td><td style="white-space:normal">'+reg+'</td><td style="white-space:normal">'+det+'</td><td>'+acc+'</td></tr>';
+    h+='<tr class="nolink"><td>'+esc(crCuando(c))+'</td><td>'+esc(c.quien||'—')+'</td><td style="white-space:normal">'+reg+'</td><td style="white-space:normal">'+det+'</td><td>'+acc+'</td></tr>';
   });
   h+='</tbody></table></div>';
   $('cont').innerHTML=h; plCabFija(); crEnl();
@@ -6399,7 +6400,7 @@ function crDeshacer(c, btn){
   if(soloMirar()) return;
   var act=crActual(c.id); if(!act){ alert('Ese registro ya no está en la hoja.'); return; }
   var d=crDifs(c.obj, act); if(!d.length){ alert('Ya está como estaba.'); return; }
-  if(!confirm('Deshacer el cambio de '+(c.quien||'—')+' ('+c.cuando+'):\n\n'+d.map(function(f){ return '• '+f+': «'+(act[f]==null?'':act[f])+'» vuelve a «'+(c.obj[f]==null?'':c.obj[f])+'»'; }).join('\n')+'\n\n¿Deshacer?')) return;
+  if(!confirm('Deshacer el cambio de '+(c.quien||'—')+' ('+crCuando(c)+'):\n\n'+d.map(function(f){ return '• '+f+': «'+(act[f]==null?'':act[f])+'» vuelve a «'+(c.obj[f]==null?'':c.obj[f])+'»'; }).join('\n')+'\n\n¿Deshacer?')) return;
   var pay={ID:c.id, _UPDATE:true, _QUIEN:(CU&&CU.n)||''}; d.forEach(function(f){ pay[f]=(c.obj[f]==null?'':c.obj[f]); });
   btn.disabled=true; btn.textContent='Deshaciendo…';
   fetch(API_URL,{method:'POST', body:JSON.stringify(pay)}).then(function(r){ return r.json(); }).then(function(j){
