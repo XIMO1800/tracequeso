@@ -145,3 +145,6 @@ Uso previsto CF2-F10: primero llevar los palés viejos a su sitio con «Mover en
 
 ### 02/12 · v692 · ⇄ Mover: «A los huecos libres» (móvil)
 Joaquín quería llevar CF1-F06 entera (16 palés, P5/P6 con 5) a CF1-F12 (P6 lleno, P5 4, P1–P4 3). Pie a pie no cabe. En el paso de destino de ⇄ Mover, al elegir otra fila sale «⬇ A los huecos libres de Zx-Fyy»: reparte los palés de los pies marcados en los huecos libres, del fondo (pie más alto) al pasillo y de abajo arriba, en el mismo orden (origen ordenado igual). Confirma con «Sí, moverlos / No». Una sola acción `mover`. Igual que «Llevar abajo a los huecos libres (desde el fondo)» de la oficina.
+
+### 02/12 · v693 / Oficina v136 · CM1-F16-P1 de 3
+El P1 de la CM1-F16 (pegado al pasillo) no admite 4 palés de 108: `ubicMaxPales`/`ubMax` → 3. Un 4.º pequeño sigue cabiendo por la regla de unidades (`ubicCapPie(3)`).
