@@ -242,6 +242,30 @@ function _ubicBajaPorSalida(regs) {
   } catch (e) { return 0; }
 }
 
+// (06/12, API 40) Al ELIMINAR un registro que había quitado la ubicación de un palé
+// (un movimiento a otra sala: BAJA «AUTO (salida)» con sesión «SALIDA <ID>»), el palé
+// vuelve a su hueco si sigue libre y nadie lo ha ubicado después. Joaquín dio salida
+// a Venta a un palé de la fila equivocada, borró el registro y el palé se quedó sin sitio.
+function _ubicDeshacerSalida(idReg) {
+  try {
+    idReg = String(idReg || '').trim(); if (!idReg) return 0;
+    var sh = _hojaUbicaciones(), n = sh.getLastRow(); if (n < 2) return 0;
+    var datos = sh.getRange(2, 1, n - 1, UBIC_COLS.length).getValues(), ses = 'SALIDA ' + idReg, ult = {};
+    datos.forEach(function(r) { var id = String(r[2] || '').trim(); if (id) ult[_ubicClave(id)] = r; });
+    var vig = _ubicacionesVigentes(), ocup = {};
+    Object.keys(vig).forEach(function(k) { ocup[vig[k].codigo] = 1; });
+    var filas = [], ahora = new Date();
+    Object.keys(ult).forEach(function(k) {
+      var b = ult[k];
+      if (String(b[8]) !== 'BAJA' || String(b[9] || '') !== ses || ocup[String(b[3])]) return;
+      filas.push([ahora, 'AUTO (registro borrado)', String(b[2]), String(b[3]), String(b[4]), Number(b[5]), Number(b[6]), Number(b[7]), 'ALTA', 'DESHACER ' + idReg]);
+      ocup[String(b[3])] = 1;
+    });
+    if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, UBIC_COLS.length).setValues(filas);
+    return filas.length;
+  } catch (e) { return 0; }
+}
+
 // (30/11, API 37) RECUPERAR palés dados de BAJA por el fallo de arriba.
 // GET ?tipo=ubicRestaurar&horas=24[&aplicar=1][&zona=CF2&fila=14]
 // Busca palés cuya ÚLTIMA fila es una BAJA hecha en la misma sesión que su ALTA
@@ -258,12 +282,21 @@ function ubicRestaurar(horas, aplicar, zonaF, filaF) {
   var vig = _ubicacionesVigentes(), ocup = {};
   Object.keys(vig).forEach(function(k) { ocup[vig[k].codigo] = vig[k].id; });
   var cand = [];
+  // (06/12, API 40) También los que quitó un movimiento a otra sala cuyo registro ya
+  // no existe (se eliminó por error antes de que el borrado devolviera el hueco).
+  var idsReg = null;
+  function _regExiste(id) {
+    if (!idsReg) { idsReg = {}; try { var hs = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_NAME), hd = hs.getRange(1, 1, 1, hs.getLastColumn()).getValues()[0], ci = hd.indexOf('ID');
+      if (ci >= 0) hs.getRange(2, ci + 1, Math.max(1, hs.getLastRow() - 1), 1).getValues().forEach(function(v) { idsReg[String(v[0]).trim()] = 1; }); } catch (e) { return true; } }
+    return !!idsReg[id];
+  }
   Object.keys(porK).forEach(function(k) {
     var l = porK[k], b = l[l.length - 1], a = l[l.length - 2];
     if (!b || !a || String(b[8]) !== 'BAJA' || String(a[8]) !== 'ALTA') return;
     var fb = (b[0] instanceof Date) ? b[0].getTime() : 0; if (fb < lim) return;
-    var ses = String(b[9] || '');
-    if (!ses || ses !== String(a[9] || '') || String(b[3]) !== String(a[3]) || /^AUTO/.test(String(b[1] || ''))) return;
+    var ses = String(b[9] || ''), mS = /^SALIDA (.+)$/.exec(ses);
+    if (mS) { if (_regExiste(mS[1].trim())) return; }
+    else if (!ses || ses !== String(a[9] || '') || String(b[3]) !== String(a[3]) || /^AUTO/.test(String(b[1] || ''))) return;
     if (zonaF && String(b[4]) !== zonaF) return;
     if (filaF && Number(b[5]) !== Number(filaF)) return;
     cand.push({id: String(b[2]), codigo: String(b[3]), zona: String(b[4]), fila: Number(b[5]), pie: Number(b[6]), altura: Number(b[7]), quien: String(a[1] || ''), libre: !ocup[String(b[3])]});

@@ -148,3 +148,9 @@ Joaquín quería llevar CF1-F06 entera (16 palés, P5/P6 con 5) a CF1-F12 (P6 ll
 
 ### 02/12 · v693 / Oficina v136 · CM1-F16-P1 de 3
 El P1 de la CM1-F16 (pegado al pasillo) no admite 4 palés de 108: `ubicMaxPales`/`ubMax` → 3. Un 4.º pequeño sigue cabiendo por la regla de unidades (`ubicCapPie(3)`).
+
+### 06/12 · API 40 / Oficina v137 · Eliminar un movimiento de salida devuelve el hueco
+Caso: Joaquín dio salida a Venta a un palé de la fila equivocada (el servidor, por API 36, le quitó la ubicación: BAJA «AUTO (salida)», sesión «SALIDA <ID>»), luego eliminó ese registro y el palé quedó en la cámara pero sin hueco.
+- `_ubicDeshacerSalida(id)` (Ubicaciones.gs), llamado en el `_DELETE` de REGISTRO TOTAL: los palés cuya última fila es la BAJA con sesión «SALIDA <ID>» vuelven a su hueco (ALTA «AUTO (registro borrado)», sesión «DESHACER <ID>») si el hueco sigue libre. Respuesta: `ubicacionDevuelta`.
+- `ubicRestaurar` también da como candidatos esas BAJAs si el registro ya no existe (para los borrados antes de API 40).
+- Oficina: «Recuperar ubicaciones borradas por error» mira 7 días (antes 24 h).
