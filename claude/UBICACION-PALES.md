@@ -155,3 +155,8 @@ Caso: Joaquín dio salida a Venta a un palé de la fila equivocada (el servidor,
 - `ubicRestaurar` también da como candidatos esas BAJAs si el registro ya no existe (para los borrados antes de API 40).
 - Oficina: «Recuperar ubicaciones borradas por error» mira 7 días (antes 24 h).
 - v695 (móvil): al borrar un movimiento que sacó el palé de una cámara con huecos (SALA ORIGEN de CM/CF, destino distinto), tras el envío recarga las ubicaciones y avisa: «📍 Registro borrado · el palé vuelve a su hueco X» o, si no lo tiene, ventana «Palé sin hueco» con «📍 Dar ubicación» (abre Buscar palet con el formulario) / «Ahora no».
+
+### 06/12 · v696 · Mover una fila tal cual aunque «no quepa» hueco a hueco
+CF1-F07 (26 palés, P3 y P5 con 5 por palés pequeños acoplados) → CF1-F11 libre (24 huecos). «A los huecos libres» decía «no caben».
+- `_ubicPMMover` (pie a pie, tocando el pie rosa): si el pie de destino está vacío y su máximo es ≥ el del pie de origen, cabe sin mirar unidades («si entraron allí, entran aquí»).
+- `_ubicPMRellenar`: si no cabe hueco a hueco pero la fila de destino tiene esos pies libres y del mismo tamaño o mayor, ofrece «⇄ Moverlos tal cual, pie a pie» (= `_ubicPMMover(primer pie)`, cada pie a su mismo pie y altura).
