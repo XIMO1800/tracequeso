@@ -154,3 +154,4 @@ Caso: Joaquín dio salida a Venta a un palé de la fila equivocada (el servidor,
 - `_ubicDeshacerSalida(id)` (Ubicaciones.gs), llamado en el `_DELETE` de REGISTRO TOTAL: los palés cuya última fila es la BAJA con sesión «SALIDA <ID>» vuelven a su hueco (ALTA «AUTO (registro borrado)», sesión «DESHACER <ID>») si el hueco sigue libre. Respuesta: `ubicacionDevuelta`.
 - `ubicRestaurar` también da como candidatos esas BAJAs si el registro ya no existe (para los borrados antes de API 40).
 - Oficina: «Recuperar ubicaciones borradas por error» mira 7 días (antes 24 h).
+- v695 (móvil): al borrar un movimiento que sacó el palé de una cámara con huecos (SALA ORIGEN de CM/CF, destino distinto), tras el envío recarga las ubicaciones y avisa: «📍 Registro borrado · el palé vuelve a su hueco X» o, si no lo tiene, ventana «Palé sin hueco» con «📍 Dar ubicación» (abre Buscar palet con el formulario) / «Ahora no».
