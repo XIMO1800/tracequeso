@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v137';
+var VER = 'v138';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -3236,7 +3236,7 @@ function ppCargarOps(){
   .then(function(){ PP._cargandoOps=false; if(VISTA==='papel') vistaPapel(); });
 }
 // Igual que en el móvil: sin «INMERSIÓN» = pintura; con «2ª MANO» = 2ª capa; el resto, 1ª capa.
-function ppClaseRec(a){ a=String(a||'').toUpperCase(); if(a.indexOf('INMERSION')<0 && a.indexOf('INMERSIÓN')<0) return 'PINTURA'; return (/2\s*[ºO°]?\s*MANO/.test(a))?'CAPA2':'CAPA1'; }
+function ppClaseRec(a){ a=String(a||'').toUpperCase(); if(a.indexOf('INMERSION')<0 && a.indexOf('INMERSIÓN')<0) return 'PINTURA'; return (/2\s*[ºO°]?\s*MANO/.test(a)||a.indexOf('CEPILLADORA')>=0)?'CAPA2':'CAPA1'; }
 function ppProductos(){
   var d=ppSecDef(), s={};
   if(!d.prod) return [];
