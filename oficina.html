@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v138';
+var VER = 'v139';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -654,6 +654,7 @@ var MENU=[
     {id:'mat', t:'Material auxiliar'},
     {id:'cerrados', t:'Palés desdoblados usados'},
     {id:'revision', t:'Limpieza de envasados antiguos'},
+    {id:'corlote', t:'Corregir lote antifúngico'},
     {t:'Analíticas de leche', pronto:1},
     {t:'Informes de auditoría', pronto:1}
   ]},
@@ -712,6 +713,7 @@ function refrescar(){
   else if(VISTA==='partes') vistaPartes();
   else if(VISTA==='ubic') vistaUbic();
   else if(VISTA==='revision') vistaRevision();
+  else if(VISTA==='corlote') vistaCorLote();
   else if(VISTA==='cerrados') vistaCerrados();
   else if(VISTA==='papel') vistaPapel();
   else if(VISTA==='stock') vistaStock();
@@ -3898,6 +3900,81 @@ function rvAplicar(){
     var pay=Object.assign({ID:c.r['ID'], _UPDATE:true, _QUIEN:(CU&&CU.n)||''}, c.set);
     fetch(API_URL,{method:'POST', body:JSON.stringify(pay)}).then(function(x){ return x.json(); }).then(function(j){
       if(j && j.ok){ hechos++; Object.keys(c.set).forEach(function(k){ c.r[k]=c.set[k]; }); _invC=null; } else fallos++;
+    }).catch(function(){ fallos++; }).then(function(){ guardarCopia(); sig(); });
+  })();
+}
+// ═══════════════════════════════════════════════════════════════════════════
+// (v139) CORREGIR LOTE DE ANTIFÚNGICO DE 1ª CAPA (Joaquín, 09/12)
+// Se cambió el contenedor y nadie pulsó «Cambiar lote»: muchos palés quedaron
+// con el lote del contenedor anterior. Aquí se ve qué lote lleva cada registro
+// de 1ª capa entre dos fechas, se marca lo que está mal y se cambia de golpe.
+// Solo se sustituye el lote mal puesto dentro de LOTE PRODUCTO: en los palés de
+// transición («viejo|nuevo») se respeta el otro lote. En OBSERVACIONES queda la
+// marca de quién lo cambió y cuándo. Mismo envío que Registros (ID + _UPDATE).
+// ═══════════════════════════════════════════════════════════════════════════
+var CL={desde:'', hasta:'', mal:'', bien:'', sel:{}};
+function clEsC1(r){ var s=secDe(r).replace(/[^A-Z0-9]/g,''); return s.indexOf('1ACAPA')===0 || s.indexOf('1CAPA')===0; }
+function clLotes(r){ return String(r['LOTE PRODUCTO']||'').split(/\||\s\/\s/).map(function(x){ return x.trim(); }).filter(Boolean); }
+function clNuevo(r){ var t=String(r['LOTE PRODUCTO']||''); return t.split('|').map(function(x){ return x.trim()===CL.mal ? CL.bien : x.trim(); }).join('|'); }
+function vistaCorLote(){
+  $('t-tit').textContent='Corregir lote antifúngico';
+  $('t-sub').textContent='Corregir lote antifúngico de 1ª capa: cuando se cambió el contenedor y no se cambió en la app';
+  if(!CL.desde){ var d=new Date(); d.setDate(d.getDate()-15); CL.desde=isoDia(d); }
+  var regs=ROWS.filter(function(r){ if(!clEsC1(r) || !r.__f) return false; var f=isoDia(r.__f); return !(CL.desde && f<CL.desde) && !(CL.hasta && f>CL.hasta); })
+    .sort(function(a,b){ return (a.__t||0)-(b.__t||0); });
+  // Resumen: cada lote, de cuándo a cuándo y cuántos palés
+  var res={}, orden=[];
+  regs.forEach(function(r){ clLotes(r).forEach(function(l){ if(!res[l]){ res[l]={n:0,ini:r.__f,fin:r.__f}; orden.push(l); } res[l].n++; res[l].fin=r.__f; }); });
+  var h='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)">Registros de <b>1ª capa</b> con el lote de antifúngico que llevan. Elige el <b>lote mal puesto</b>, escribe el <b>lote correcto</b>, marca los palés y pulsa «Cambiar lote». En los palés de cambio de contenedor (dos lotes) solo se cambia el mal puesto.</div>'
+    +'<div class="filt"><label>Desde<input type="date" id="cl-desde" value="'+esc(CL.desde)+'"></label><label>Hasta<input type="date" id="cl-hasta" value="'+esc(CL.hasta)+'"></label></div>';
+  h+='<table style="margin-bottom:14px"><thead><tr><th>Lote antifúngico</th><th>Primer palé</th><th>Último palé</th><th style="text-align:right">Palés</th></tr></thead><tbody>'
+    +(orden.length?orden.map(function(l){ var x=res[l]; return '<tr class="nolink"><td class="mono"><b>'+esc(l)+'</b></td><td>'+fDia(x.ini)+' '+fHora(x.ini)+'</td><td>'+fDia(x.fin)+' '+fHora(x.fin)+'</td><td class="num">'+x.n+'</td></tr>'; }).join(''):'<tr class="nolink"><td colspan="4">No hay registros de 1ª capa en esas fechas.</td></tr>')
+    +'</tbody></table>';
+  var sug={}; orden.forEach(function(l){ sug[l]=1; });
+  (MAT.stock||[]).forEach(function(x){ var a=String(x.ARTICULO||x['ARTÍCULO']||'').toUpperCase(); if(a.indexOf('INMERSION')>=0 && !/2\s*[ºO°]?\s*MANO|CEPILLADORA/.test(a)) { var l=String(x.LOTE||'').trim(); if(l) sug[l]=1; } });
+  h+='<div class="filt"><label>Lote mal puesto<select id="cl-mal"><option value="">— elige —</option>'+orden.map(function(l){ return '<option'+(l===CL.mal?' selected':'')+'>'+esc(l)+'</option>'; }).join('')+'</select></label>'
+    +'<label>Lote correcto<input id="cl-bien" list="cl-sug" value="'+esc(CL.bien)+'" style="min-width:180px"><datalist id="cl-sug">'+Object.keys(sug).map(function(l){ return '<option value="'+esc(l)+'">'; }).join('')+'</datalist></label>'
+    +'<button class="btn" id="cl-todos">Marcar todos los del lote mal puesto</button><button class="btn" id="cl-ninguno">Desmarcar</button><div style="flex:1"></div>'
+    +'<span id="cl-cnt" style="font-weight:700;color:var(--brand)"></span><button class="btn pri" id="cl-ok">Cambiar lote</button></div><div class="tbl-wrap" id="cl-tbl" style="max-height:none"></div>';
+  $('cont').innerHTML=h;
+  $('cl-desde').onchange=function(){ CL.desde=this.value; CL.sel={}; vistaCorLote(); };
+  $('cl-hasta').onchange=function(){ CL.hasta=this.value; CL.sel={}; vistaCorLote(); };
+  $('cl-mal').onchange=function(){ CL.mal=this.value; CL.sel={}; vistaCorLote(); };
+  $('cl-bien').oninput=function(){ CL.bien=this.value.trim(); clTabla(regs); };
+  $('cl-todos').onclick=function(){ regs.forEach(function(r){ if(CL.mal && clLotes(r).indexOf(CL.mal)>=0 && r['ID']) CL.sel[r['ID']]=1; }); clTabla(regs); };
+  $('cl-ninguno').onclick=function(){ CL.sel={}; clTabla(regs); };
+  $('cl-ok').onclick=function(){ clAplicar(regs); };
+  CL._regs=regs; clTabla(regs);
+}
+function clTabla(regs){
+  var t='<table><thead><tr><th></th><th>Fecha</th><th>Operario</th><th>Palé</th><th>Tipo · formato</th><th style="text-align:right">Pzas</th><th>Lote antifúngico</th><th>Quedará</th></tr></thead><tbody>';
+  regs.forEach(function(r){
+    var k=String(r['ID']||''), tiene=CL.mal && clLotes(r).indexOf(CL.mal)>=0;
+    t+='<tr class="nolink"'+(tiene?'':' style="color:var(--ink3,#999)"')+'><td>'+(tiene&&k?'<input type="checkbox" class="cl-ck" data-k="'+esc(k)+'"'+(CL.sel[k]?' checked':'')+'>':'')+'</td>'
+      +'<td>'+fDia(r.__f)+' '+fHora(r.__f)+'</td><td>'+esc(r['OPERARIO'])+'</td><td class="mono">'+esc(pidDe(r))+'</td>'
+      +'<td>'+esc([r['TIPO DE QUESO'],r['VARIEDAD'],r['FORMATO/PESO']].filter(Boolean).join(' · '))+'</td><td class="num">'+esc(r['Nº DE PIEZAS'])+'</td>'
+      +'<td class="mono">'+esc(r['LOTE PRODUCTO'])+'</td><td class="mono"><b>'+(CL.sel[k]&&CL.bien?esc(clNuevo(r)):'')+'</b></td></tr>';
+  });
+  $('cl-tbl').innerHTML=regs.length?t+'</tbody></table>':'<div class="vacio">No hay registros de 1ª capa en esas fechas.</div>';
+  $('cl-tbl').onchange=function(ev){ var c=ev.target.closest('.cl-ck'); if(!c) return; if(c.checked) CL.sel[c.getAttribute('data-k')]=1; else delete CL.sel[c.getAttribute('data-k')]; clTabla(regs); };
+  var n=Object.keys(CL.sel).length; $('cl-cnt').textContent=n?(n+' marcado'+(n>1?'s':'')):'';
+}
+function clAplicar(regs){
+  if(soloMirar()) return;
+  if(!CL.mal){ alert('Elige el lote mal puesto.'); return; }
+  if(!CL.bien){ alert('Escribe el lote correcto.'); return; }
+  if(CL.bien===CL.mal){ alert('El lote correcto es igual que el mal puesto.'); return; }
+  var lista=regs.filter(function(r){ return CL.sel[String(r['ID']||'')] && clLotes(r).indexOf(CL.mal)>=0; });
+  if(!lista.length){ alert('No hay ningún palé marcado.'); return; }
+  if(!confirm('Se va a cambiar el lote '+CL.mal+' por '+CL.bien+' en '+lista.length+' registro'+(lista.length>1?'s':'')+' de 1ª capa.\n\nQueda anotado que lo has hecho tú. ¿Seguir?')) return;
+  var b=$('cl-ok'); b.disabled=true; var hechos=0, fallos=0, i=0, hoy=fDia(new Date()), quien=(CU&&CU.n)||'';
+  (function sig(){
+    if(i>=lista.length){ b.disabled=false; CL.sel={}; alert('Hecho: '+hechos+' cambiado'+(hechos===1?'':'s')+(fallos?(' · '+fallos+' NO se han podido cambiar (vuelve a intentarlo)'):'')+'.'); vistaCorLote(); return; }
+    var r=lista[i++]; b.textContent='Cambiando '+i+' de '+lista.length+'…';
+    var obs=String(r['OBSERVACIONES']||'').trim(), marca='[LOTE ANTIFÚNGICO '+CL.mal+' CAMBIADO A '+CL.bien+' por '+quien+' el '+hoy+']';
+    var set={'LOTE PRODUCTO':clNuevo(r), 'OBSERVACIONES':(obs?obs+' ':'')+marca};
+    fetch(API_URL,{method:'POST', body:JSON.stringify(Object.assign({ID:r['ID'], _UPDATE:true, _QUIEN:quien}, set))}).then(function(x){ return x.json(); }).then(function(j){
+      if(j && j.ok){ hechos++; Object.keys(set).forEach(function(k){ r[k]=set[k]; }); _invC=null; } else fallos++;
     }).catch(function(){ fallos++; }).then(function(){ guardarCopia(); sig(); });
   })();
 }
