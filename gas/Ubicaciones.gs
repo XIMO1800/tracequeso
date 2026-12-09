@@ -1,10 +1,10 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// UBICACIONES DE PALÉS EN CÁMARAS (01/11/2026)
+// UBICACIONES DE PALETS EN CÁMARAS (01/11/2026)
 // ───────────────────────────────────────────────────────────────────────────
-// Hoja UBICACIONES: histórico de dónde se ha colocado cada palé. Nunca se borra
-// nada: cada vez que se coloca un palé se añade una fila ALTA, y cuando un palé
+// Hoja UBICACIONES: histórico de dónde se ha colocado cada palet. Nunca se borra
+// nada: cada vez que se coloca un palet se añade una fila ALTA, y cuando un palet
 // deja de estar en una fila (porque se ha vuelto a rellenar esa fila sin él) se
-// añade una fila BAJA. La ubicación vigente de un palé es su ÚLTIMA fila.
+// añade una fila BAJA. La ubicación vigente de un palet es su ÚLTIMA fila.
 //
 // Código de ubicación: ZONA-FILA-PIE-ALTURA, p. ej. CM4-F03-P7-A1
 //   Zona: CM1..CM4 (Cámara de Maduración), CF1..CF2 (Cámara de Frío)
@@ -35,11 +35,11 @@ function _ubicCodigo(zona, fila, pie, altura) {
   return zona + '-F' + f + '-P' + pie + '-A' + altura;
 }
 
-// (01/11, API 15) El mismo palé puede llegar escrito de varias formas: con o
+// (01/11, API 15) El mismo palet puede llegar escrito de varias formas: con o
 // sin el lote corto tras «!», con más o menos espacios. Para la ubicación es
-// el mismo palé: se compara por esta clave (dígitos sin espacios + variedad),
-// igual que normPaleKey/matchPaleId de la app. Antes se trataban como palés
-// distintos y un palé podía salir en dos huecos a la vez (CF2-F17, 01/11).
+// el mismo palet: se compara por esta clave (dígitos sin espacios + variedad),
+// igual que normPaleKey/matchPaleId de la app. Antes se trataban como palets
+// distintos y un palet podía salir en dos huecos a la vez (CF2-F17, 01/11).
 function _ubicClave(id) {
   var s = String(id || '').trim();
   var base = s.split('!')[0];
@@ -48,8 +48,8 @@ function _ubicClave(id) {
   return dig + (v ? '*' + v : '');
 }
 
-// Ubicación vigente de cada palé: { clave: {id, codigo, zona, fila, pie, altura, fecha(ms), quien} }
-// Los palés cuya última fila es BAJA no aparecen. El id es el último con el que se escribió.
+// Ubicación vigente de cada palet: { clave: {id, codigo, zona, fila, pie, altura, fecha(ms), quien} }
+// Los palets cuya última fila es BAJA no aparecen. El id es el último con el que se escribió.
 function _ubicacionesVigentes() {
   var sh = _hojaUbicaciones();
   var n = sh.getLastRow();
@@ -84,14 +84,14 @@ function leerUbicaciones() {
 }
 
 // POST {_SHEET:'UBICACION', accion:'fila', zona, fila, pales:[{id, pie, altura}], _QUIEN, sesion}
-//   Rellena una fila entera: los palés de la lista quedan ahí (ALTA) y los que
+//   Rellena una fila entera: los palets de la lista quedan ahí (ALTA) y los que
 //   estaban en esa fila y no vienen en la lista se dan de BAJA.
 // POST {_SHEET:'UBICACION', accion:'poner', id, zona, fila, pie, altura, forzar?, _QUIEN}
-//   Pone UN palé en un hueco concreto (si está ocupado, solo con forzar).
+//   Pone UN palet en un hueco concreto (si está ocupado, solo con forzar).
 // POST {_SHEET:'UBICACION', accion:'mover', pales:[{id, zona, fila, pie, altura}], forzar?, _QUIEN, sesion}
-//   Varios palés a la vez, todo o nada (si un destino está ocupado por otro, no hace nada).
+//   Varios palets a la vez, todo o nada (si un destino está ocupado por otro, no hace nada).
 // POST {_SHEET:'UBICACION', accion:'baja', ids:[...], _QUIEN}
-//   Quita la ubicación de esos palés (sin ponerlos en otro sitio).
+//   Quita la ubicación de esos palets (sin ponerlos en otro sitio).
 function gestionarUbicacion(payload) {
   var sh = _hojaUbicaciones();
   var ahora = new Date();
@@ -123,14 +123,14 @@ function gestionarUbicacion(payload) {
     // Los que estaban en esta fila y ya no vienen: BAJA… pero SOLO si los puso
     // esta misma sesión del móvil o vienen en «quitar» (Quitar último / Quitar de
     // la fila). (02/11, API 17) Antes se daba de BAJA todo lo que no viniera en
-    // la lista, y una fila abierta en un móvil con datos viejos borró 3 palés
+    // la lista, y una fila abierta en un móvil con datos viejos borró 3 palets
     // colocados después desde la oficina (CM1-F17, Joaquín).
     var quitar = {};
     (payload.quitar || []).forEach(function(id) { quitar[_ubicClave(id)] = true; });
     // (30/11, API 37) Y ahora SOLO los de «quitar». Lo de «los puso esta sesión y ya
-    // no vienen» borró 22 palés de Paco en Frío (30/11): el móvil rehízo la fila con
+    // no vienen» borró 22 palets de Paco en Frío (30/11): el móvil rehízo la fila con
     // una descarga vieja, mandó la lista con uno solo y el servidor dio de BAJA al
-    // resto. Un palé que se va de la fila sin «Quitar» es que se ha puesto en otro
+    // resto. Un palet que se va de la fila sin «Quitar» es que se ha puesto en otro
     // sitio, y ese ALTA nuevo ya lo saca de aquí: no hace falta ninguna BAJA.
     Object.keys(vigentes).forEach(function(k) {
       var u = vigentes[k];
@@ -139,8 +139,8 @@ function gestionarUbicacion(payload) {
       }
     });
   } else if (accion === 'poner') {
-    // (01/11) Un palé suelto en un hueco concreto (regularizar o recolocar desde
-    // «Buscar palet», el cuadre de la oficina…). Si el hueco lo tiene otro palé,
+    // (01/11) Un palet suelto en un hueco concreto (regularizar o recolocar desde
+    // «Buscar palet», el cuadre de la oficina…). Si el hueco lo tiene otro palet,
     // no se toca salvo que venga forzar:true; entonces ese otro se da de BAJA.
     var zp = String(payload.zona || '').trim().toUpperCase(), fp = Number(payload.fila) || 0;
     var pp = Number(payload.pie) || 0, ap = Number(payload.altura) || 0, idp = String(payload.id || '').trim();
@@ -157,8 +157,8 @@ function gestionarUbicacion(payload) {
     if (otro) filas.push([ahora, quien, otro.id, otro.codigo, otro.zona, otro.fila, otro.pie, otro.altura, 'BAJA', sesion]);
     if (!(vigentes[kp] && vigentes[kp].codigo === codp)) filas.push([ahora, quien, idp, codp, zp, fp, pp, ap, 'ALTA', sesion]);
   } else if (accion === 'mover') {
-    // (01/11) Varios palés a la vez a huecos concretos (oficina, «Mover entre
-    // filas»). Todo o nada: si algún hueco de destino lo tiene un palé que NO se
+    // (01/11) Varios palets a la vez a huecos concretos (oficina, «Mover entre
+    // filas»). Todo o nada: si algún hueco de destino lo tiene un palet que NO se
     // mueve, se devuelve la lista de choques y no se toca nada (salvo forzar).
     var lst = payload.pales || [], mov = {}, destinos = {}, malos = [];
     lst.forEach(function(p){ mov[_ubicClave(p.id)] = true; });
@@ -198,13 +198,13 @@ function gestionarUbicacion(payload) {
   return _ubicRespuesta({ok: true, accion: accion, filasEscritas: filas.length});
 }
 
-// (27/11, API 36) CUANDO UN PALÉ SALE DE LA CÁMARA, SU HUECO QUEDA LIBRE.
-// Joaquín, 27/11: «cuando un palé sale de una cámara o sala, esa ubicación
+// (27/11, API 36) CUANDO UN PALET SALE DE LA CÁMARA, SU HUECO QUEDA LIBRE.
+// Joaquín, 27/11: «cuando un palet sale de una cámara o sala, esa ubicación
 // tiene que quedar vacía y libre para otro». Antes la ubicación se quedaba
-// apuntada: la app la escondía (el palé ya no estaba en esa cámara), pero el
-// servidor seguía dando el hueco por ocupado (CM4-F02-P6-A4 con un palé que ya
+// apuntada: la app la escondía (el palet ya no estaba en esa cámara), pero el
+// servidor seguía dando el hueco por ocupado (CM4-F02-P6-A4 con un palet que ya
 // había salido). Ahora, al guardar un registro con SALA DESTINO (movimiento,
-// venta…), si el palé tiene ubicación en una cámara DISTINTA del destino, se
+// venta…), si el palet tiene ubicación en una cámara DISTINTA del destino, se
 // apunta su BAJA (QUIEN «AUTO (salida)»). Si el registro es más viejo que la
 // ubicación (llegó tarde, sin cobertura) no se toca: puede que ya lo hayan
 // vuelto a meter. Nunca hace fallar el guardado del registro.
@@ -242,10 +242,10 @@ function _ubicBajaPorSalida(regs) {
   } catch (e) { return 0; }
 }
 
-// (06/12, API 40) Al ELIMINAR un registro que había quitado la ubicación de un palé
-// (un movimiento a otra sala: BAJA «AUTO (salida)» con sesión «SALIDA <ID>»), el palé
+// (06/12, API 40) Al ELIMINAR un registro que había quitado la ubicación de un palet
+// (un movimiento a otra sala: BAJA «AUTO (salida)» con sesión «SALIDA <ID>»), el palet
 // vuelve a su hueco si sigue libre y nadie lo ha ubicado después. Joaquín dio salida
-// a Venta a un palé de la fila equivocada, borró el registro y el palé se quedó sin sitio.
+// a Venta a un palet de la fila equivocada, borró el registro y el palet se quedó sin sitio.
 function _ubicDeshacerSalida(idReg) {
   try {
     idReg = String(idReg || '').trim(); if (!idReg) return 0;
@@ -266,9 +266,9 @@ function _ubicDeshacerSalida(idReg) {
   } catch (e) { return 0; }
 }
 
-// (30/11, API 37) RECUPERAR palés dados de BAJA por el fallo de arriba.
+// (30/11, API 37) RECUPERAR palets dados de BAJA por el fallo de arriba.
 // GET ?tipo=ubicRestaurar&horas=24[&aplicar=1][&zona=CF2&fila=14]
-// Busca palés cuya ÚLTIMA fila es una BAJA hecha en la misma sesión que su ALTA
+// Busca palets cuya ÚLTIMA fila es una BAJA hecha en la misma sesión que su ALTA
 // (la BAJA «por no venir en la lista», no un «Quitar» a mano ni una salida de la
 // cámara), en las últimas N horas. Sin aplicar=1 solo los enseña; con aplicar=1
 // los vuelve a poner en su hueco si nadie lo ocupa ahora.

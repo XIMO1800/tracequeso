@@ -204,7 +204,7 @@ h3.pbt{font-family:var(--display);font-size:19px;color:var(--brand);margin:14px 
 .fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
 .fld .req{color:var(--bad)}
 
-/* (v39) Ubicación de palés */
+/* (v39) Ubicación de palets */
 .ub-plano{margin-top:6px}.ub-eje{font-size:12px;color:var(--muted);text-align:center;margin:2px 0}
 table.ub-t{border-collapse:collapse;margin:2px auto;width:auto}
 table.ub-t td,table.ub-t tr:hover td{padding:0;border:0;white-space:normal;vertical-align:middle;background:transparent}
@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v140';
+var VER = 'v141';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -637,10 +637,10 @@ var MENU=[
     // (v115) Orden de Joaquín (28/11). (v116) La pantalla principal va fuera, arriba.
     {id:'papel', t:'Entrada registro'},
     {id:'registros', t:'Registros'},
-    {id:'pale', t:'Historial de palé'},
+    {id:'pale', t:'Historial de palet'},
     {id:'plan', t:'Plan de trabajo'},
     {id:'stock', t:'Stock por salas'},
-    {id:'ubic', t:'Ubicación de palés'},
+    {id:'ubic', t:'Ubicación de palets'},
     {id:'partes', t:'Partes de fabricación'}
   ]},
   // (v5) Joaquín 30/10: las gráficas del SCADA van con los partes de
@@ -782,8 +782,8 @@ var COLS=[
   {k:'hora', t:'Hora', v:function(r){ return r.__f?r.__f.getHours()*60+r.__f.getMinutes():0; }, h:function(r){ return fHora(r.__f); }},
   {k:'op', t:'Operario', v:function(r){ return String(r['OPERARIO']||''); }},
   {k:'sec', t:'Sección', v:function(r){ return String(r['SECCIÓN']||''); }, h:function(r){ return '<span class="sec">'+esc(r['SECCIÓN'])+'</span>'+(String(r['TERCERA CAPA']||'').trim().toUpperCase()==='SI'?' <span class="tag bad" title="Queso sin voltear: 3ª capa a los 45 días">sin voltear</span>':''); }, raw:1},   // (v71)
-  // (v26) Sin QR no hay palé: se enseña el lote (largo · corto).
-  {k:'pale', t:'ID palé / lote', v:function(r){ var tb=tipoBobina(r); if(tb) return '🔄 '+tb.charAt(0)+tb.slice(1).toLowerCase(); var id=String(r['ID PALET']||'').trim(); if(id && !idInventado(id)) return id; var p=String(r['LOTE QUESO']||'').split('!'); return 'sin QR · lote '+(p[0]||'').trim()+(p[1]?(' · corto '+p[1].trim()):''); }, c:'mono'},
+  // (v26) Sin QR no hay palet: se enseña el lote (largo · corto).
+  {k:'pale', t:'ID palet / lote', v:function(r){ var tb=tipoBobina(r); if(tb) return '🔄 '+tb.charAt(0)+tb.slice(1).toLowerCase(); var id=String(r['ID PALET']||'').trim(); if(id && !idInventado(id)) return id; var p=String(r['LOTE QUESO']||'').split('!'); return 'sin QR · lote '+(p[0]||'').trim()+(p[1]?(' · corto '+p[1].trim()):''); }, c:'mono'},
   {k:'tipo', t:'Tipo', v:function(r){ return String(r['TIPO DE QUESO']||''); }},
   {k:'var', t:'Variedad', v:function(r){ return String(r['VARIEDAD']||''); }},
   {k:'fmt', t:'Formato', v:function(r){ return String(r['FORMATO/PESO']||''); }},
@@ -818,7 +818,7 @@ function vistaRegistros(){
     +'</div>'
     +'<label>Operario<select id="f-op"><option value="">Todos</option>'+lOps.map(function(o){ return '<option'+(RF.op===o?' selected':'')+'>'+esc(o)+'</option>'; }).join('')+'</select></label>'
     +'<label>Sección<select id="f-sec"><option value="">Todas</option>'+lSecs.map(function(s){ return '<option'+(RF.sec===s?' selected':'')+'>'+esc(s)+'</option>'; }).join('')+'</select></label>'
-    +'<label>Buscar<input type="search" id="f-q" placeholder="palé, lote, observaciones…" value="'+esc(RF.q)+'"></label>'
+    +'<label>Buscar<input type="search" id="f-q" placeholder="palet, lote, observaciones…" value="'+esc(RF.q)+'"></label>'
     +'<div style="flex:1"></div>'
     +'<button class="btn" id="f-csv" title="Descargar lo filtrado para Excel">⬇ Excel (CSV)</button>'
     +'</div>';
@@ -871,7 +871,7 @@ function pintarTabla(){
   var col=COLS.filter(function(c){ return c.k===RF.ord; })[0]||COLS[0];
   // (v74) ORDENADO POR FECHA = EL ORDEN DE LA HOJA DE PESOS (Joaquín, 07/11):
   // dentro de cada día, igual que «Mis registros de hoy» del móvil — sección,
-  // tipo, variedad, formato, lote y nº de palé. Así se revisa contra el papel.
+  // tipo, variedad, formato, lote y nº de palet. Así se revisa contra el papel.
   if(RF.ord==='fecha'){
     lista.sort(function(a,b){
       var da=a.__f?isoDia(a.__f):'', db=b.__f?isoDia(b.__f):'';
@@ -890,7 +890,7 @@ function pintarTabla(){
   lista.forEach(function(r){ pales[String(r['ID PALET']||'')]=1; pz+=parseInt(r['Nº DE PIEZAS'],10)||0; ops[String(r['OPERARIO']||'')]=1; if(r.__f) dias[isoDia(r.__f)]=1; });
   var rango = RF.hasta && RF.hasta>RF.desde ? ('del '+fDia(new Date(RF.desde+'T00:00'))+' al '+fDia(new Date(RF.hasta+'T00:00'))) : fDia(new Date(RF.desde+'T00:00'));
   $('r-kpis').innerHTML='<div class="kpi"><span>Registros</span><b>'+fmtN(lista.length)+'</b></div>'
-    +'<div class="kpi"><span>Palés distintos</span><b>'+fmtN(Object.keys(pales).filter(Boolean).length)+'</b></div>'
+    +'<div class="kpi"><span>Palets distintos</span><b>'+fmtN(Object.keys(pales).filter(Boolean).length)+'</b></div>'
     +(RF.sec?'<div class="kpi"><span>Piezas</span><b>'+fmtN(pz)+'</b></div>':'')
     +'<div class="kpi"><span>Operarios</span><b>'+Object.keys(ops).filter(Boolean).length+'</b></div>'
     +'<div class="kpi"><span>Días con registros</span><b>'+Object.keys(dias).length+'</b></div>'
@@ -923,8 +923,8 @@ function pintarTabla(){
   if($('r-todos')) $('r-todos').onclick=function(){ RF.ver=lista.length; pintarTabla(); };
 }
 // Ficha de un registro (solo lectura): todos los campos que tenga.
-// (v56) ¿Es un CAMBIO DE BOBINA? El móvil lo guarda en ENVASADO, sin palé ni
-// lote, con el lote de la bobina nueva y «PALE: …» (el palé que se envasaba) en
+// (v56) ¿Es un CAMBIO DE BOBINA? El móvil lo guarda en ENVASADO, sin palet ni
+// lote, con el lote de la bobina nueva y «PALE: …» (el palet que se envasaba) en
 // observaciones. La columna TIPO REGISTRO no siempre llega, así que se reconoce
 // también por su forma. Devuelve 'CAMBIO DE BOBINA DE FONDO' / '… DE TAPA' o ''.
 function tipoBobina(r){
@@ -936,7 +936,7 @@ function tipoBobina(r){
   if(!/^PALE:/i.test(String(r['OBSERVACIONES']||'').trim()) && (parseInt(r['Nº DE PIEZAS'],10)||0)>0) return '';
   return (t && !f)?'CAMBIO DE BOBINA DE TAPA':'CAMBIO DE BOBINA DE FONDO';
 }
-// (v65) Marcar (o desmarcar) «queso sin voltear» en la 1ª capa de varios palés a
+// (v65) Marcar (o desmarcar) «queso sin voltear» en la 1ª capa de varios palets a
 // la vez: los del mismo lote salen en la lista y se eligen.
 // (v71) Los minis (1 kg, ½ kg, barras, superminis) no se voltean en prensa: no se marcan.
 function _m3Fmt(x){ var f=String(x['FORMATO/PESO']||'').trim().toUpperCase(); if(!f){ try{ f=String(parsearId(pidDe(x)).fmt||'').toUpperCase(); }catch(e){} } return f; }
@@ -947,7 +947,7 @@ function marcarSinVoltear(r, yaAlDia){
     var r2=ROWS.filter(function(x){ return String(x['ID']||'')===String(r['ID']); })[0]||r; marcarSinVoltear(r2, true); }); return; }
   var quitar=String(r['TERCERA CAPA']||'').trim().toUpperCase()==='SI';
   if(quitar){
-    dosBotones('¿Quitar la marca?', 'El palé <b>'+esc(pidDe(r))+'</b> dejará de salir para la 3ª capa.', 'Quitar la marca', 'No, dejarla', function(){ _m3Enviar([r], '', function(){ abrirFicha(r); }); });
+    dosBotones('¿Quitar la marca?', 'El palet <b>'+esc(pidDe(r))+'</b> dejará de salir para la 3ª capa.', 'Quitar la marca', 'No, dejarla', function(){ _m3Enviar([r], '', function(){ abrirFicha(r); }); });
     return;
   }
   var lote=String(r['LOTE QUESO']||'').trim();
@@ -955,7 +955,7 @@ function marcarSinVoltear(r, yaAlDia){
   var otros=ROWS.filter(function(x){ return secDe(x)==='1ª CAPA' && x['ID'] && lote && String(x['LOTE QUESO']||'').trim()===lote && !_m3Mini(x) && _m3Fmt(x)===_fr; });
   if(otros.indexOf(r)<0) otros.unshift(r);
   otros.sort(function(a,b){ return String(pidDe(a)).localeCompare(String(pidDe(b))); });
-  var h='<div class="aviso">Palés de <b>'+esc(_fr)+'</b> del lote <b>'+esc(lote||'—')+'</b>. Marca los que se quedaron <b>sin volteo en prensa</b>.</div><div style="margin:10px 0">';
+  var h='<div class="aviso">Palets de <b>'+esc(_fr)+'</b> del lote <b>'+esc(lote||'—')+'</b>. Marca los que se quedaron <b>sin volteo en prensa</b>.</div><div style="margin:10px 0">';
   otros.forEach(function(x,i){ var ya=String(x['TERCERA CAPA']||'').trim().toUpperCase()==='SI';
     h+='<label style="display:flex;gap:10px;align-items:center;padding:6px 4px;border-bottom:1px solid #eee"><input type="checkbox" data-m3="'+i+'"'+((x===r||ya)?' checked':'')+(ya?' disabled':'')+' style="width:18px;height:18px"> <span class="mono">'+esc(pidDe(x))+'</span> <span style="color:var(--muted)">· '+esc(fDia(x.__f))+(x['Nº DE PIEZAS']?(' · '+esc(x['Nº DE PIEZAS'])+' pzas'):'')+(ya?' · ya marcado':'')+'</span></label>'; });
   h+='</div><div style="display:flex;gap:10px"><button class="btn pri" id="m3-ok">⚠️ Marcar los elegidos</button><button class="btn" id="m3-no">Volver</button></div><div id="m3-err" class="aviso" style="display:none;background:var(--bad-soft);border-color:var(--bad);color:var(--bad)"></div>';
@@ -965,9 +965,9 @@ function marcarSinVoltear(r, yaAlDia){
     var sel=[]; document.querySelectorAll('[data-m3]').forEach(function(c){ if(c.checked && !c.disabled) sel.push(otros[+c.getAttribute('data-m3')]); });
     if(!sel.length){ abrirFicha(r); return; }
     this.disabled=true; this.textContent='Guardando…';
-    _m3Enviar(sel, 'SI', function(fallos, ya){ if(fallos){ $('m3-err').textContent='⚠️ No se han podido marcar '+fallos+' palé(s). Vuelve a intentarlo.'; $('m3-err').style.display='block'; } else {
+    _m3Enviar(sel, 'SI', function(fallos, ya){ if(fallos){ $('m3-err').textContent='⚠️ No se han podido marcar '+fallos+' palet(s). Vuelve a intentarlo.'; $('m3-err').style.display='block'; } else {
       var n=sel.length-ya.length;
-      alert((n?('✅ Marcados '+n+' palé(s) como «queso sin voltear».'):'')+(ya.length?((n?'\n\n':'')+'Ya estaban marcados (otro ordenador lo hizo antes; no se ha tocado nada):\n'+ya.map(function(x){ return '· '+pidDe(x); }).join('\n')):''));
+      alert((n?('✅ Marcados '+n+' palet(s) como «queso sin voltear».'):'')+(ya.length?((n?'\n\n':'')+'Ya estaban marcados (otro ordenador lo hizo antes; no se ha tocado nada):\n'+ya.map(function(x){ return '· '+pidDe(x); }).join('\n')):''));
       abrirFicha(r); } });
   };
 }
@@ -986,9 +986,9 @@ function abrirFicha(r){
   var _bob=tipoBobina(r);
   $('p-tit').textContent=_bob?('🔄 '+_bob.charAt(0)+_bob.slice(1).toLowerCase()):String(r['SECCIÓN']||'Registro');
   $('p-sub').textContent=fDia(r.__f)+' · '+String(r['OPERARIO']||'');   // (v16) sin hora: lo que importa es la fecha
-  var h=_bob?('<div class="aviso" style="background:#eef3fb;border-color:#a9bbd6;color:#24477a;margin-bottom:10px">Este registro es un <b>'+_bob.toLowerCase()+'</b>, no el envasado de un palé. Lo guarda el móvil de envasado para descontar la bobina del stock. «PALE: …» es el palé que se estaba envasando cuando se cambió. <b>No lo borres</b>: si lo eliminas, la bobina vuelve al stock como si no se hubiera gastado.</div>'):'';
+  var h=_bob?('<div class="aviso" style="background:#eef3fb;border-color:#a9bbd6;color:#24477a;margin-bottom:10px">Este registro es un <b>'+_bob.toLowerCase()+'</b>, no el envasado de un palet. Lo guarda el móvil de envasado para descontar la bobina del stock. «PALE: …» es el palet que se estaba envasando cuando se cambió. <b>No lo borres</b>: si lo eliminas, la bobina vuelve al stock como si no se hubiera gastado.</div>'):'';
   // (v96) CAMBIOS DE BOBINA DE ESTE ENVASADO (Joaquín, 22/11: Calidad los revisa
-  // aquí). Ligados por «PALE: id» (o «REG: id» si el envasado no tiene palé).
+  // aquí). Ligados por «PALE: id» (o «REG: id» si el envasado no tiene palet).
   var _cbs=[];
   if(!_bob && secDe(r)==='ENVASADO'){
     var _pk=String(pidDe(r)||'').replace(/^'/,'').replace(/\s/g,'').toUpperCase(), _rid=String(r['ID']||'').trim();
@@ -1025,8 +1025,8 @@ function abrirFicha(r){
       +'</tbody></table>';
   }
   // (v65) QUESO SIN VOLTEAR → 3ª CAPA (Joaquín, 06/11): lo marca Calidad aquí,
-  // en la 1ª capa de cada palé; el operario no marca nada. En el plan de trabajo
-  // los palés salen a los 45 días con «Sin voltear · 3ª capa».
+  // en la 1ª capa de cada palet; el operario no marca nada. En el plan de trabajo
+  // los palets salen a los 45 días con «Sin voltear · 3ª capa».
   // (v73) Solo los de 3 kg (los únicos que se voltean en prensa).
   if(secDe(r)==='1ª CAPA' && r['ID'] && puedeGuardar() && !_m3Mini(r)){
     var _m3=String(r['TERCERA CAPA']||'').trim().toUpperCase()==='SI';
@@ -1052,7 +1052,7 @@ var CAMPOS_POR_SECCION={
   '2ª CAPA':[{k:'LOTE QUESO',l:'Lote queso'},{k:'LOTE PRODUCTO',l:'Lote antifúngico'},{k:'OBSERVACIONES',l:'Observaciones',type:'textarea'}],
   'VOLTEO':[{k:'LOTE QUESO',l:'Lote queso'},{k:'SALA DESTINO',l:'Sala volteo',type:'sala'},{k:'OBSERVACIONES',l:'Observaciones',type:'textarea'}],
   'MOVIMIENTO':[{k:'LOTE QUESO',l:'Lote queso'},{k:'SALA ORIGEN',l:'Sala origen',type:'sala'},{k:'SALA DESTINO',l:'Sala destino',type:'sala'},{k:'OBSERVACIONES',l:'Observaciones',type:'textarea'}],
-  'PINTURA':[{k:'LOTE QUESO',l:'Lote queso'},{k:'ID PALET',l:'ID palé (vacío si es sin QR)'},{k:'PRODUCTO',l:'Producto'},{k:'LOTE PRODUCTO',l:'Lote pintura'},{k:'Nº DE PIEZAS',l:'Nº piezas',type:'number'},{k:'Nº PIEZAS NO APTAS',l:'Piezas no aptas',type:'number'},{k:'SALA ORIGEN',l:'Sala origen',type:'sala'},{k:'SALA DESTINO',l:'Sala destino',type:'sala'},{k:'OBSERVACIONES',l:'Observaciones',type:'textarea'}],
+  'PINTURA':[{k:'LOTE QUESO',l:'Lote queso'},{k:'ID PALET',l:'ID palet (vacío si es sin QR)'},{k:'PRODUCTO',l:'Producto'},{k:'LOTE PRODUCTO',l:'Lote pintura'},{k:'Nº DE PIEZAS',l:'Nº piezas',type:'number'},{k:'Nº PIEZAS NO APTAS',l:'Piezas no aptas',type:'number'},{k:'SALA ORIGEN',l:'Sala origen',type:'sala'},{k:'SALA DESTINO',l:'Sala destino',type:'sala'},{k:'OBSERVACIONES',l:'Observaciones',type:'textarea'}],
   'ENVASADO':[{k:'LOTE QUESO',l:'Lote queso'},{k:'TIPO DE QUESO',l:'Tipo de queso',type:'tipo'},{k:'VARIEDAD',l:'Variedad',type:'variedad'},{k:'FORMATO/PESO',l:'Formato/peso',type:'fmt'},{k:'Nº DE PIEZAS',l:'Nº piezas',type:'number'},
     {k:'SALA ORIGEN',l:'Sala origen',type:'sala'},{k:'SALA DESTINO',l:'Sala destino',type:'sala'},
     {k:'MAQ.ENVASADO',l:'Máquina'},{k:'PROVEEDOR BOBINA FONDO',l:'Proveedor fondo'},{k:'REFERENCIA BOBINA FONDO',l:'Lote bobina fondo'},{k:'PROVEEDOR BOBINA TAPA',l:'Proveedor tapa'},{k:'REFERENCIA BOBINA TAPA',l:'Lote bobina tapa'},
@@ -1066,7 +1066,7 @@ var CAMPOS_POR_SECCION={
 // Lo que se puede añadir si el registro lo trae (como en TraceQueso).
 var TIPO_EDIT_CAMPO={'ID PALET':'text','TIPO DE QUESO':'tipo','VARIEDAD':'variedad','FORMATO/PESO':'fmt','Nº DE PIEZAS':'number','LOTE QUESO':'text','PRODUCTO':'text','LOTE PRODUCTO':'text','PESO PALET':'number','SALA ORIGEN':'sala','SALA DESTINO':'sala','Nº PIEZAS NO APTAS':'number'};
 var ED_ORDEN_BASE=['ID PALET','TIPO DE QUESO','VARIEDAD','FORMATO/PESO','Nº DE PIEZAS','LOTE QUESO','PRODUCTO','LOTE PRODUCTO','PESO PALET','SALA ORIGEN','SALA DESTINO','Nº PIEZAS NO APTAS'];
-var ED_LBL={'ID PALET':'ID palé','TIPO DE QUESO':'Tipo de queso','VARIEDAD':'Variedad','FORMATO/PESO':'Formato/peso','Nº DE PIEZAS':'Nº piezas','LOTE QUESO':'Lote queso','PRODUCTO':'Producto','LOTE PRODUCTO':'Lote producto','PESO PALET':'Peso palet (kg)','SALA ORIGEN':'Sala origen','SALA DESTINO':'Sala destino','Nº PIEZAS NO APTAS':'Piezas no aptas'};
+var ED_LBL={'ID PALET':'ID palet','TIPO DE QUESO':'Tipo de queso','VARIEDAD':'Variedad','FORMATO/PESO':'Formato/peso','Nº DE PIEZAS':'Nº piezas','LOTE QUESO':'Lote queso','PRODUCTO':'Producto','LOTE PRODUCTO':'Lote producto','PESO PALET':'Peso palet (kg)','SALA ORIGEN':'Sala origen','SALA DESTINO':'Sala destino','Nº PIEZAS NO APTAS':'Piezas no aptas'};
 var ED_TIPOS=['MEZCLA','OVEJA','D.O. PAST.','D.O. CRUDA','CABRA','OVEJA CRUDA','FINOS','MESNERA'];
 var ED_VARS=['ACEITE','TIERNO','BAJO EN SAL','NEGRO','PRUEBA','TOSTADO','BOUQUET','SEMICURADO'];
 var ED_FMTS=['1 KG','2 KG','3 KG','BARRA','SUPERMINIS','1/2 KG'];
@@ -1126,8 +1126,8 @@ function fichaGuardar(r, cs, btn){
     viejo=String(r[c.k]==null?'':r[c.k]).trim().replace(/^'/,'');
     if(nuevo===viejo) return;
     if(c.k==='ID PALET' && nuevo){
-      // Nunca un ID inventado: o vacío (sin QR) o un ID con estructura de palé.
-      if(nuevo.indexOf('*')<0 || estructuraIdPale(nuevo)){ err='«'+nuevo+'» no es un ID de palé (12 cifras con el * y el !). Si es un queso sin QR, deja el ID vacío y pon el lote en «Lote queso».'; return; }
+      // Nunca un ID inventado: o vacío (sin QR) o un ID con estructura de palet.
+      if(nuevo.indexOf('*')<0 || estructuraIdPale(nuevo)){ err='«'+nuevo+'» no es un ID de palet (12 cifras con el * y el !). Si es un queso sin QR, deja el ID vacío y pon el lote en «Lote queso».'; return; }
     }
     set[c.k]=(c.k==='ID PALET' && /^\d+$/.test(nuevo)) ? "'"+nuevo : nuevo;
   });
@@ -1164,7 +1164,7 @@ function fichaEliminar(r, btn){
   if(soloMirar()) return;
   var tr=tipoBobina(r), sec=secDe(r);
   var desc=esc(sec)+(tr?' · '+esc(tr):'')+' · '+fDia(r.__f)+' '+fHora(r.__f)+' · '+esc(r['OPERARIO']||'')+(pidDe(r)?' · <span class="mono">'+esc(pidDe(r))+'</span>':'');
-  var aviso=tr?'<br><br><b>Ojo:</b> es un <b>cambio de bobina</b>, no un envasado de palé. Si lo eliminas, la bobina se <b>devuelve al stock</b> como si no se hubiera gastado.'
+  var aviso=tr?'<br><br><b>Ojo:</b> es un <b>cambio de bobina</b>, no un envasado de palet. Si lo eliminas, la bobina se <b>devuelve al stock</b> como si no se hubiera gastado.'
     :(sec==='ENVASADO'?'<br><br>Si consumió aceite, trufa u otro material, se <b>devuelve al stock</b>.':'');
   dosBotones('¿Eliminar este registro?', desc+aviso+'<br><br>Queda anotado que lo has eliminado tú.', '🗑 Sí, eliminarlo', 'No, dejarlo', function(){
     btn.disabled=true; btn.textContent='Eliminando…';
@@ -1179,7 +1179,7 @@ function fichaEliminar(r, btn){
 }
 function cerrarFicha(){ $('panel').hidden=true; $('velo').hidden=true; $('panel').style.width=''; var _ub=$('ub-body'); if(_ub){ _ub.style.paddingRight=''; _ub.querySelectorAll('.ub-sel').forEach(function(x){ x.classList.remove('ub-sel'); }); } }
 // (v29) IMPRIMIR LO QUE SE VE EN EL PANEL (ficha de un registro, historial de
-// un palé, una acción de la trazabilidad, la ficha de un lote o de una
+// un palet, una acción de la trazabilidad, la ficha de un lote o de una
 // entrada…) en una hoja limpia, con cabecera de El Hidalgo y quién lo imprime.
 function imprimirPanel(){
   if($('p-body').querySelector('iframe[data-parte]') && PT_ACT){ imprimirHTML(PARTE_IMPR(PT_ACT)); return; }
@@ -2660,12 +2660,12 @@ function csvMat(tipo){
 // ═══════════════════════════════════════════════════════════════════════════
 // (v14) TRAZABILIDAD — la de TraceQueso, pasada a escritorio (Joaquín, 30/10).
 //   · Por lote de queso: cabecera del lote, parte de fabricación de origen
-//     (con sus fermentos, cuajo y auxiliares), y por formato sus palés y la
+//     (con sus fermentos, cuajo y auxiliares), y por formato sus palets y la
 //     historia en orden cronológico (los volteos agrupados, como en el móvil).
 //   · Inversa: de un lote de material (antifúngico, pintura, plásticos,
-//     condimentos, etiquetas, fermento, cuajo…) a los lotes de queso y palés
+//     condimentos, etiquetas, fermento, cuajo…) a los lotes de queso y palets
 //     donde se usó.
-//   · Historial de palé: todos los registros de un palé.
+//   · Historial de palet: todos los registros de un palet.
 // Mismas reglas que index.html (parsearId, fecha de fabricación desde el ID,
 // agrupación de volteos). Solo consulta.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -2691,7 +2691,7 @@ function parsearId(id){
   return {tipo:tipo, lote:lote, nPale:nPale, fmt:FMAP[fmtD]||'—', fmtD:fmtD, piezas:piezas, variedad:mV?mV[1].trim():'', loteCorto:mL?mL[1].trim():'', isDO:isDO, dig:dig};
 }
 // (v25) ¿ID inventado? (lote + 00 + formato + piezas, o el lote tecleado como ID).
-// Misma regla que index v496: cifras sin estructura de palé y ese palé no tiene
+// Misma regla que index v496: cifras sin estructura de palet y ese palet no tiene
 // registros fuera de envasado/selección.
 // (v37) Antes de 2026 no había QR: un ID del año 24/25 es inventado siempre (Joaquín, 01/11).
 function anioAntesQR(dig){ var aa=parseInt(String(dig||'').replace(/\D/g,'').substring(1,3),10); return !isNaN(aa) && aa<26; }
@@ -2704,7 +2704,7 @@ function estructuraIdPale(id){
   if(anioAntesQR(dig)) return 'año sin QR';
   var sem=parseInt(dig.substring(3,5),10), dia=parseInt(dig.charAt(5),10);
   if(!(sem>=1&&sem<=53)) return 'semana'; if(!(dia>=1&&dia<=7)) return 'día';
-  if(!(parsearId(id).nPale>=1)) return 'palé 00';
+  if(!(parsearId(id).nPale>=1)) return 'palet 00';
   return '';
 }
 var _invC=null;
@@ -2712,7 +2712,7 @@ function idInventado(id){
   id=String(id||'').trim(); if(!/\d{6}/.test(id.replace(/\s/g,''))) return false;
   if(anioAntesQR(id.split('*')[0])) return true;
   // (v37) PINTURA tampoco cuenta para «existe»: también se inventaba IDs y con
-  // su propio registro el palé falso parecía bueno.
+  // su propio registro el palet falso parecía bueno.
   if(!_invC){ _invC={buenos:{}}; ROWS.forEach(function(r){ var s=secDe(r); if(s!=='ENVASADO'&&s!=='SELECCIÓN'&&s!=='PINTURA'){ var d=pidDe(r).split('*')[0].replace(/\s/g,''); if(d) _invC.buenos[d]=1; } }); }
   return !!estructuraIdPale(id) && !_invC.buenos[id.split('*')[0].split('!')[0].replace(/\s/g,'')];
 }
@@ -2807,13 +2807,13 @@ var TZ={q:'', lote:'', pales:[]};
 try{ var _tz=JSON.parse(sessionStorage.getItem('tqof_tz')||'null'); if(_tz) TZ.q=_tz.q||''; }catch(e){}
 function vistaTraz(){
   $('t-tit').textContent='Trazabilidad por lote';
-  $('t-sub').textContent='Lote de queso → parte de fabricación, palés, tratamientos, envasado y ventas';
-  $('cont').innerHTML='<div class="filt"><label>Lote de queso, lote corto D.O. o ID de palé<input type="search" id="tz-q" style="min-width:320px;font-size:18px" placeholder="Ej: 2263341  ·  2263341 22108" value="'+esc(TZ.q)+'"></label>'
+  $('t-sub').textContent='Lote de queso → parte de fabricación, palets, tratamientos, envasado y ventas';
+  $('cont').innerHTML='<div class="filt"><label>Lote de queso, lote corto D.O. o ID de palet<input type="search" id="tz-q" style="min-width:320px;font-size:18px" placeholder="Ej: 2263341  ·  2263341 22108" value="'+esc(TZ.q)+'"></label>'
     +'<button class="btn pri" id="tz-ok">🔎 Buscar</button><div style="flex:1"></div><button class="btn" id="tz-imp">🖨 Imprimir</button></div><div id="tz-res"></div>';
   $('tz-ok').onclick=function(){ tzBuscar($('tz-q').value); };
   $('tz-q').onkeydown=function(e){ if(e.key==='Enter') tzBuscar(this.value); };
   $('tz-imp').onclick=function(){ window.print(); };
-  if(TZ.q) tzBuscar(TZ.q); else $('tz-res').innerHTML='<div class="vacio">Escribe un lote (mínimo 5 cifras) y pulsa Buscar.<br><br>Un lote de queso son las 7 primeras cifras del palé (las D.O., 6 o su lote corto).</div>';
+  if(TZ.q) tzBuscar(TZ.q); else $('tz-res').innerHTML='<div class="vacio">Escribe un lote (mínimo 5 cifras) y pulsa Buscar.<br><br>Un lote de queso son las 7 primeras cifras del palet (las D.O., 6 o su lote corto).</div>';
   setTimeout(function(){ try{ $('tz-q').focus(); }catch(e){} },50);
 }
 function tzLoteDeEntrada(q){
@@ -2834,11 +2834,11 @@ function tzBuscar(q){
   var pales=Object.keys(set).sort();
   TZ.lote=lote; TZ.pales=pales;
   var sq=tzSinQR(lote);
-  if(!pales.length){ $('tz-res').innerHTML=(sq||'<div class="vacio">No hay palés del lote <b>'+esc(lote)+'</b> en los registros de este ordenador ('+fmtN(ROWS.length)+' registros).</div>'); tzEnlSQ(); return; }
+  if(!pales.length){ $('tz-res').innerHTML=(sq||'<div class="vacio">No hay palets del lote <b>'+esc(lote)+'</b> en los registros de este ordenador ('+fmtN(ROWS.length)+' registros).</div>'); tzEnlSQ(); return; }
   tzPintar(lote, pales);
   if(sq){ $('tz-res').insertAdjacentHTML('beforeend', sq); }
 }
-// (v24) Registros SIN QR del lote (quesos antiguos: ID de palé vacío, solo el lote).
+// (v24) Registros SIN QR del lote (quesos antiguos: ID de palet vacío, solo el lote).
 function tzSinQR(lote){
   var L=nrm(lote);
   function partes(v){ return nrm(v).split(/[!\s·\/|]+/); }
@@ -2852,16 +2852,16 @@ function tzSinQR(lote){
   TZ.sq=regs;
   if(!regs.length) return '';
   return '<div class="tz-blq"><h3 class="pbt">Registros sin QR de este lote <small class="cnt">'+regs.length+'</small></h3>'
-    +'<p style="font-size:13px;color:var(--muted);margin:0 0 6px">Quesos antiguos sin QR: no tienen palé, solo el lote. Pincha uno para verlo entero.</p>'
+    +'<p style="font-size:13px;color:var(--muted);margin:0 0 6px">Quesos antiguos sin QR: no tienen palet, solo el lote. Pincha uno para verlo entero.</p>'
     +'<table class="ptab"><thead><tr><th>Fecha</th><th>Acción</th><th>Tipo · variedad · formato</th><th>Producto / detalle</th><th class="r">Piezas</th><th>Operario</th></tr></thead><tbody>'
-    +regs.map(function(r,i){ return '<tr data-sq="'+i+'"><td>'+fDia(r.__f)+'</td><td><b>'+esc((SEC_TXT[secDe(r)]||secDe(r)).replace(/^\S+\s/,''))+'</b></td><td>'+esc([r['TIPO DE QUESO'],r['VARIEDAD'],r['FORMATO/PESO']].filter(Boolean).join(' · '))+'</td><td style="white-space:normal">'+esc([r['PRODUCTO'],r['LOTE PRODUCTO']?('lote '+r['LOTE PRODUCTO']):''].filter(Boolean).join(' · '))+(pidDe(r)?'<div style="font-size:12px;color:#8a5a00">guardado con un ID que no es de palé: '+esc(pidDe(r))+'</div>':'')+'</td><td class="r">'+esc(r['Nº DE PIEZAS'])+'</td><td>'+esc(r['OPERARIO'])+'</td></tr>'; }).join('')
+    +regs.map(function(r,i){ return '<tr data-sq="'+i+'"><td>'+fDia(r.__f)+'</td><td><b>'+esc((SEC_TXT[secDe(r)]||secDe(r)).replace(/^\S+\s/,''))+'</b></td><td>'+esc([r['TIPO DE QUESO'],r['VARIEDAD'],r['FORMATO/PESO']].filter(Boolean).join(' · '))+'</td><td style="white-space:normal">'+esc([r['PRODUCTO'],r['LOTE PRODUCTO']?('lote '+r['LOTE PRODUCTO']):''].filter(Boolean).join(' · '))+(pidDe(r)?'<div style="font-size:12px;color:#8a5a00">guardado con un ID que no es de palet: '+esc(pidDe(r))+'</div>':'')+'</td><td class="r">'+esc(r['Nº DE PIEZAS'])+'</td><td>'+esc(r['OPERARIO'])+'</td></tr>'; }).join('')
     +'</tbody></table></div>';
 }
 function tzEnlSQ(){ $('tz-res').onclick=function(ev){ var tr=ev.target.closest('tr[data-sq]'); if(tr) abrirFicha(TZ.sq[+tr.getAttribute('data-sq')]); }; }
 // (v99) DESDOBLAMIENTOS EN LA TRAZABILIDAD, COMO EN EL MÓVIL (Joaquín, 23/11).
-// Arriba los palés que siguen tal cual. Debajo, un bloque por cada desdoblamiento
-// o selección (fecha), con sus palés ORIGINALES (morado) y los NUEVOS que salieron
-// (ámbar, DESDOBLADO). El mismo palé con y sin espacios es uno solo.
+// Arriba los palets que siguen tal cual. Debajo, un bloque por cada desdoblamiento
+// o selección (fecha), con sus palets ORIGINALES (morado) y los NUEVOS que salieron
+// (ámbar, DESDOBLADO). El mismo palet con y sin espacios es uno solo.
 function _pkS(x){ return String(x||'').replace(/\s/g,''); }
 function tzDesd(){
   var padres={}, hijos={}, cierreDe={}, cierresDe={}, grupoHijo={}, origenesDeHijo={};
@@ -2878,7 +2878,7 @@ function tzDesd(){
   });
   return {padres:padres, hijos:hijos, cierreDe:cierreDe, cierresDe:cierresDe, grupoHijo:grupoHijo, origenesDeHijo:origenesDeHijo};
 }
-// Una sola forma de cada palé (la que más registros tiene).
+// Una sola forma de cada palet (la que más registros tiene).
 function tzUnicos(pales){
   var cnt={}; ROWS.forEach(function(r){ var p=pidDe(r); if(p) cnt[p]=(cnt[p]||0)+1; });
   var por={}; pales.forEach(function(p){ var k=_pkS(p); if(!por[k] || (cnt[p]||0)>(cnt[por[k]]||0)) por[k]=p; });
@@ -2911,7 +2911,7 @@ function tzPalesHtml(pk, D){
   var h=normales.length?'<div class="tz-pales">'+normales.map(function(p){ return tarjeta(p,''); }).join('')+'</div>':'';
   orden.forEach(function(g){
     var b=bloques[g], pp=b.padres.map(function(x){ return x.p; });
-    var tit=g==='SIN-ORIGEN'?'Desdoblados (su palé original no es de este lote)':((b.sel?'Selección':'Desdoblamiento')+(b.f?' del '+fC(b.f):''));
+    var tit=g==='SIN-ORIGEN'?'Desdoblados (su palet original no es de este lote)':((b.sel?'Selección':'Desdoblamiento')+(b.f?' del '+fC(b.f):''));
     h+='<div style="margin:6px 0 4px;padding:7px 12px;background:#f1ebf6;border-left:4px solid #5a2d82;border-radius:6px;font-weight:800;color:#5a2d82">'+tit
       +' <span style="font-weight:600;color:var(--muted);font-size:13px">· '+pp.length+' original'+(pp.length===1?'':'es')+' ('+fmtN(pzs(pp))+' pzas) → '+b.hijos.length+' nuevo'+(b.hijos.length===1?'':'s')+' ('+fmtN(pzs(b.hijos))+' pzas)</span></div>'
       +'<div class="tz-pales" style="margin-bottom:4px">'+b.padres.map(function(x){ return tarjeta(x.p,'padre',x.c); }).join('')+'</div>'
@@ -2934,10 +2934,10 @@ function tzPintar(lote, pales){
     if(s==='MOVIMIENTO' && /VENTA/i.test(String(r['SALA DESTINO']||''))) ven+=piezasDe(r);
     noApt+=parseInt(r['Nº PIEZAS NO APTAS']||r['PIEZAS NO APTAS']||0,10)||0; });
   var h='<div class="tz-cab"><div><div class="tz-lote">Lote '+esc(lote)+'</div>'+(fabTxt?'<div class="tz-fab">Fabricado el '+fabTxt+'</div>':'')+'</div>'
-    +'<div class="tz-tipos">'+Object.keys(tipos).sort(ordenClave).map(function(t){ return '<span><b>'+esc(t)+'</b> ('+tipos[t]+' palé'+(tipos[t]>1?'s':'')+')</span>'; }).join('')+'</div>'
+    +'<div class="tz-tipos">'+Object.keys(tipos).sort(ordenClave).map(function(t){ return '<span><b>'+esc(t)+'</b> ('+tipos[t]+' palet'+(tipos[t]>1?'s':'')+')</span>'; }).join('')+'</div>'
     +'<div class="kpis mini" style="margin:0">'
-      +'<div class="kpi"><span>Palés</span><b>'+pales.length+'</b></div>'
-      +'<div class="kpi"><span>Piezas (según palés)</span><b>'+fmtN(pzT)+'</b></div>'
+      +'<div class="kpi"><span>Palets</span><b>'+pales.length+'</b></div>'
+      +'<div class="kpi"><span>Piezas (según palets)</span><b>'+fmtN(pzT)+'</b></div>'
       +'<div class="kpi"><span>Envasadas</span><b>'+fmtN(env)+'</b></div>'
       +'<div class="kpi"><span>A venta</span><b>'+fmtN(ven)+'</b></div>'
       +(noApt?'<div class="kpi aviso"><span>No aptas</span><b>'+fmtN(noApt)+'</b></div>':'')
@@ -2951,7 +2951,7 @@ function tzPintar(lote, pales){
     var fil=tzFilas(regs.filter(function(r){ return sk[_pkS(pidDe(r))]; }));
     var base=TZ.filas.length; TZ.filas=TZ.filas.concat(fil);
     var pz=0; pk.forEach(function(p){ if(!D.hijos[_pkS(p)]) pz+=parsearId(p).piezas||0; });
-    h+='<div class="tz-blq"><h3 class="pbt">'+esc(k)+' <small class="cnt">'+pk.length+' palé'+(pk.length>1?'s':'')+(pz?' · '+fmtN(pz)+' piezas':'')+'</small></h3>'
+    h+='<div class="tz-blq"><h3 class="pbt">'+esc(k)+' <small class="cnt">'+pk.length+' palet'+(pk.length>1?'s':'')+(pz?' · '+fmtN(pz)+' piezas':'')+'</small></h3>'
       +tzPalesHtml(pk, D)
       +tzTabla(fil, base)+'</div>';
   });
@@ -2965,7 +2965,7 @@ function tzPintar(lote, pales){
   };
   if(fk.length) tzParte(lote, fk[0]);
 }
-// Última ubicación conocida del palé (última sala de destino registrada).
+// Última ubicación conocida del palet (última sala de destino registrada).
 function tzUbic(pid){
   var u='', t=0;
   var _pk=String(pid||'').replace(/\s/g,'');
@@ -2995,7 +2995,7 @@ function tzFilas(regs){
 var SEC_TXT={'1ª CAPA':'🫧 1ª capa antifúngico','2ª CAPA':'🫧 2ª capa antifúngico','VOLTEO':'🔄 Volteo','MOVIMIENTO':'🚚 Movimiento','PINTURA':'🎨 Pintura / encerado','ENVASADO':'🧀 Envasado','VENTA PARCIAL':'🏷️ Venta parcial','SELECCIÓN':'✔ Selección'};
 function tzTabla(fil, base){
   if(!fil.length) return '<p class="sinv">Sin operaciones registradas.</p>';
-  var h='<table class="ptab tz-t"><thead><tr><th style="width:200px">Fecha</th><th style="width:240px">Acción</th><th>Producto y lote / detalle</th><th class="r" style="width:90px">Piezas</th><th class="r" style="width:80px">Palés</th></tr></thead><tbody>';
+  var h='<table class="ptab tz-t"><thead><tr><th style="width:200px">Fecha</th><th style="width:240px">Acción</th><th>Producto y lote / detalle</th><th class="r" style="width:90px">Piezas</th><th class="r" style="width:80px">Palets</th></tr></thead><tbody>';
   fil.forEach(function(x,i){
     var np=Object.keys(x.pales).length;
     if(x.vol) h+='<tr data-f="'+(base+i)+'" class="tz-vol"><td>'+dmy(x.fk)+(x.fk2!==x.fk?' – '+dmy(x.fk2):'')+'</td><td>🔄 '+x.n+' volteo'+(x.n>1?'s':'')+'</td><td class="sinv">pincha para ver las fechas</td><td></td><td class="r">'+np+'</td></tr>';
@@ -3003,13 +3003,13 @@ function tzTabla(fil, base){
   });
   return h+'</tbody></table>';
 }
-// Registros de una acción (una línea de la tabla), uno por palé.
+// Registros de una acción (una línea de la tabla), uno por palet.
 function tzAccion(x){
   if(!x) return;
   $('p-tit').textContent=x.vol?('Volteos · '+x.n+' día'+(x.n>1?'s':'')):(SEC_TXT[x.sec]||x.sec).replace(/^\S+\s/,'');
   $('p-sub').textContent='Lote '+TZ.lote+' · '+dmy(x.fk)+(x.fk2&&x.fk2!==x.fk?' – '+dmy(x.fk2):'');
   var regs=x.regs.slice().sort(function(a,b){ return a.__t-b.__t; });
-  var h='<table class="ptab"><thead><tr><th>Fecha</th><th>Palé</th><th class="r">Pzas</th><th>Operario</th><th>Detalle</th></tr></thead><tbody>';
+  var h='<table class="ptab"><thead><tr><th>Fecha</th><th>Palet</th><th class="r">Pzas</th><th>Operario</th><th>Detalle</th></tr></thead><tbody>';
   regs.forEach(function(r,i){
     var s=secDe(r), det=s==='MOVIMIENTO'?(sl(r['SALA ORIGEN'])+' → '+sl(r['SALA DESTINO'])):[r['PRODUCTO'],r['LOTE PRODUCTO']?('lote '+r['LOTE PRODUCTO']):'',r['Nº PIEZAS NO APTAS']&&r['Nº PIEZAS NO APTAS']!='0'?('no aptas '+r['Nº PIEZAS NO APTAS']):''].filter(Boolean).join(' · ');
     h+='<tr data-r="'+i+'"><td>'+fDia(r.__f)+'</td><td class="mono">'+esc(pidDe(r))+'</td><td class="r">'+piezasDe(r)+'</td><td>'+esc(r['OPERARIO'])+'</td><td style="white-space:normal">'+esc(det)+'</td></tr>';
@@ -3056,54 +3056,54 @@ function tzParte(lote, fk){
   }).catch(function(e){ if($('tz-parte')) $('tz-parte').innerHTML='<h3 class="pbt">🧀 Origen · parte de fabricación</h3><p class="sinv">No se ha podido traer el parte ('+esc(e.message)+').</p>'; });
 }
 
-// ═══ HISTORIAL DE PALÉ ═══
+// ═══ HISTORIAL DE PALET ═══
 function verPale(pid){
   var _pk=String(pid||'').replace(/\s/g,''), regs=ROWS.filter(function(r){ return pidDe(r).replace(/\s/g,'')===_pk; }).sort(function(a,b){ return a.__t-b.__t; });
   var i=parsearId(pid), fab=fechaFabKey(pid);
-  $('p-tit').textContent='Palé '+pid;
+  $('p-tit').textContent='Palet '+pid;
   $('p-sub').textContent=[clavePalet(pid), i.piezas?i.piezas+' piezas':'', fab?'fabricado '+dmy(fab):'', 'ahora: '+tzUbic(pid)].filter(Boolean).join(' · ');
   var h='<table class="ptab"><thead><tr><th>Fecha</th><th>Acción</th><th>Detalle</th><th class="r">Pzas</th><th>Operario</th></tr></thead><tbody>';
   regs.forEach(function(r,k){
     var s=secDe(r), det=s==='MOVIMIENTO'?(sl(r['SALA ORIGEN'])+' → '+sl(r['SALA DESTINO'])):[r['PRODUCTO'],r['LOTE PRODUCTO']?('lote '+r['LOTE PRODUCTO']):'',sl(r['SALA DESTINO'])].filter(Boolean).join(' · ');
     h+='<tr data-r="'+k+'"><td>'+fDia(r.__f)+'</td><td><b>'+esc((SEC_TXT[s]||s).replace(/^\S+\s/,''))+'</b></td><td style="white-space:normal">'+esc(det)+'</td><td class="r">'+piezasDe(r)+'</td><td>'+esc(r['OPERARIO'])+'</td></tr>';
   });
-  $('p-body').innerHTML='<div id="pv-ubic"></div>'+(regs.length?'<p style="font-size:13px;color:var(--muted);margin:4px 0 8px">'+regs.length+' registros. Pincha uno para verlo entero.</p>'+h+'</tbody></table>':'<p class="sinv">Este palé no tiene registros en este ordenador.</p>');
+  $('p-body').innerHTML='<div id="pv-ubic"></div>'+(regs.length?'<p style="font-size:13px;color:var(--muted);margin:4px 0 8px">'+regs.length+' registros. Pincha uno para verlo entero.</p>'+h+'</tbody></table>':'<p class="sinv">Este palet no tiene registros en este ordenador.</p>');
   if(regs.length) $('p-body').querySelector('tbody').onclick=function(ev){ var tr=ev.target.closest('tr'); if(tr) abrirFicha(regs[+tr.getAttribute('data-r')]); };
   if(puedeGuardar() && ppEsCalidad()){
     var _cp=document.createElement('div'); _cp.id='pv-copia'; _cp.style.marginTop='14px';
-    _cp.innerHTML='<button class="btn" id="pv-copia-b">📋 Copiar registros de otro palé</button>';
+    _cp.innerHTML='<button class="btn" id="pv-copia-b">📋 Copiar registros de otro palet</button>';
     $('p-body').appendChild(_cp);
     $('pv-copia-b').onclick=function(){ pvCopiar(pid, regs); };
   }
   $('panel').hidden=false; $('velo').hidden=false;
   pvUbic(pid);
 }
-// (v135) COPIAR REGISTROS DE OTRO PALÉ (Joaquín, 01/12): un palé que se separó de
+// (v135) COPIAR REGISTROS DE OTRO PALET (Joaquín, 01/12): un palet que se separó de
 // otro del mismo lote (piezas que no cuadraban) siguió físicamente con él —volteos,
 // movimiento, 2ª capa— pero nadie lo registró. Se le copian los registros del otro
-// con el MISMO día, hora, operario, sala y producto; cambian el palé, el lote, las
-// piezas (las de este palé) y en observaciones queda que es copia y quién la hizo.
-// Se proponen marcados solo los que este palé no tiene (misma acción el mismo día).
-// No toca stock: los registros de palé no descuentan material.
+// con el MISMO día, hora, operario, sala y producto; cambian el palet, el lote, las
+// piezas (las de este palet) y en observaciones queda que es copia y quién la hizo.
+// Se proponen marcados solo los que este palet no tiene (misma acción el mismo día).
+// No toca stock: los registros de palet no descuentan material.
 function pvCopiar(pid, regsDest){
   var box=$('pv-copia'); if(!box) return;
   var inf=parsearId(pid), ult=regsDest[regsDest.length-1], pzDest=(ult&&piezasDe(ult))||inf.piezas||'';
-  box.innerHTML='<h3 class="pbt">📋 Copiar registros de otro palé a '+esc(pid)+'</h3>'
-    +'<div class="filt" style="margin:6px 0"><label>Palé de donde copiar<input type="search" id="pc-q" placeholder="Número del palé" style="min-width:260px"></label><button class="btn" id="pc-b" style="align-self:flex-end">Buscar</button>'
-    +'<label>Piezas de este palé<input type="number" id="pc-pz" value="'+esc(pzDest)+'" style="width:90px"></label></div><div id="pc-res"></div>';
+  box.innerHTML='<h3 class="pbt">📋 Copiar registros de otro palet a '+esc(pid)+'</h3>'
+    +'<div class="filt" style="margin:6px 0"><label>Palet de donde copiar<input type="search" id="pc-q" placeholder="Número del palet" style="min-width:260px"></label><button class="btn" id="pc-b" style="align-self:flex-end">Buscar</button>'
+    +'<label>Piezas de este palet<input type="number" id="pc-pz" value="'+esc(pzDest)+'" style="width:90px"></label></div><div id="pc-res"></div>';
   function buscar(){
     var q=String($('pc-q').value||'').replace(/\s/g,''), r=$('pc-res'); if(q.length<5){ r.innerHTML='<p class="sinv">Pon al menos 5 cifras.</p>'; return; }
     var set={}; ROWS.forEach(function(x){ var p=pidDe(x); if(p && p.replace(/\s/g,'').indexOf(q)>=0 && p.replace(/\s/g,'')!==pid.replace(/\s/g,'')) set[p]=1; });
     var l=tzUnicos(Object.keys(set)).sort();
-    if(!l.length){ r.innerHTML='<p class="sinv">No hay ningún palé con '+esc(q)+'.</p>'; return; }
-    if(l.length>1){ r.innerHTML='<p>Elige el palé:</p>'+l.slice(0,20).map(function(x){ return '<button class="btn" data-o="'+esc(x)+'" style="margin:2px 6px 2px 0;font-family:monospace">'+esc(x)+'</button>'; }).join(''); r.onclick=function(ev){ var b=ev.target.closest('[data-o]'); if(b) lista(b.getAttribute('data-o')); }; return; }
+    if(!l.length){ r.innerHTML='<p class="sinv">No hay ningún palet con '+esc(q)+'.</p>'; return; }
+    if(l.length>1){ r.innerHTML='<p>Elige el palet:</p>'+l.slice(0,20).map(function(x){ return '<button class="btn" data-o="'+esc(x)+'" style="margin:2px 6px 2px 0;font-family:monospace">'+esc(x)+'</button>'; }).join(''); r.onclick=function(ev){ var b=ev.target.closest('[data-o]'); if(b) lista(b.getAttribute('data-o')); }; return; }
     lista(l[0]);
   }
   function lista(orig){
     var r=$('pc-res'), ok=orig.replace(/\s/g,'');
     var src=ROWS.filter(function(x){ return pidDe(x).replace(/\s/g,'')===ok; }).sort(function(a,b){ return a.__t-b.__t; });
     var tiene={}; regsDest.forEach(function(x){ tiene[secDe(x)+'|'+(x.__f?isoDia(x.__f):'')]=1; });
-    var h='<p style="margin:6px 0">Registros de <b class="mono">'+esc(orig)+'</b>. Marcados: los que este palé no tiene.</p><table class="ptab"><thead><tr><th></th><th>Fecha</th><th>Acción</th><th>Detalle</th><th>Operario</th></tr></thead><tbody>';
+    var h='<p style="margin:6px 0">Registros de <b class="mono">'+esc(orig)+'</b>. Marcados: los que este palet no tiene.</p><table class="ptab"><thead><tr><th></th><th>Fecha</th><th>Acción</th><th>Detalle</th><th>Operario</th></tr></thead><tbody>';
     src.forEach(function(x,k){ var s2=secDe(x), ya=!!tiene[s2+'|'+(x.__f?isoDia(x.__f):'')];
       var det=s2==='MOVIMIENTO'?(sl(x['SALA ORIGEN'])+' → '+sl(x['SALA DESTINO'])):[x['PRODUCTO'],x['LOTE PRODUCTO']?('lote '+x['LOTE PRODUCTO']):'',sl(x['SALA DESTINO']||x['SALA VOLTEO'])].filter(Boolean).join(' · ');
       h+='<tr class="nolink"><td><input type="checkbox" class="pc-ck" data-k="'+k+'"'+(ya?'':' checked')+'></td><td>'+fDia(x.__f)+' '+fHora(x.__f)+'</td><td><b>'+esc((SEC_TXT[s2]||s2).replace(/^\S+\s/,''))+'</b>'+(ya?' <small style="color:var(--muted)">(ya lo tiene)</small>':'')+'</td><td style="white-space:normal">'+esc(det)+'</td><td>'+esc(x['OPERARIO'])+'</td></tr>'; });
@@ -3112,9 +3112,9 @@ function pvCopiar(pid, regsDest){
     $('pc-ok').onclick=function(){
       var sel=[].map.call(r.querySelectorAll('.pc-ck:checked'), function(c){ return src[+c.getAttribute('data-k')]; });
       if(!sel.length){ $('pc-err').textContent='No hay nada marcado.'; return; }
-      var pz=String($('pc-pz').value||'').trim(); if(!(parseInt(pz,10)>0)){ $('pc-err').textContent='Pon las piezas de este palé.'; return; }
+      var pz=String($('pc-pz').value||'').trim(); if(!(parseInt(pz,10)>0)){ $('pc-err').textContent='Pon las piezas de este palet.'; return; }
       if(!confirm('Se van a copiar '+sel.length+' registro'+(sel.length>1?'s':'')+' de '+orig+' a '+pid+' ('+pz+' piezas), con el mismo día, hora y operario.\n\n¿Copiar?')) return;
-      var marca='[COPIADO DEL PALÉ '+orig+' por '+String(CU&&CU.n||'')+' el '+fDia(new Date())+']';
+      var marca='[COPIADO DEL PALET '+orig+' por '+String(CU&&CU.n||'')+' el '+fDia(new Date())+']';
       var nuevos=sel.map(function(x,i){
         var n={}; Object.keys(x).forEach(function(k){ if(k.indexOf('__')!==0) n[k]=x[k]; });
         ['ID','ID_DISPOSITIVO','PESO PALET','PESO MEDIO','TIPO REGISTRO'].forEach(function(k){ delete n[k]; });
@@ -3122,7 +3122,7 @@ function pvCopiar(pid, regsDest){
         n['ID PALET']=pid; n['LOTE QUESO']=inf.lote||n['LOTE QUESO']; if(inf.tipo&&inf.tipo!=='?') n['TIPO DE QUESO']=inf.tipo;
         n['VARIEDAD']=inf.variedad||''; if(inf.fmt) n['FORMATO/PESO']=inf.fmt; n['Nº DE PIEZAS']=pz;
         if(n['Nº PIEZAS NO APTAS']!==undefined) n['Nº PIEZAS NO APTAS']='0';
-        n['OBSERVACIONES']=(n['OBSERVACIONES']?String(n['OBSERVACIONES']).replace(/\s*\[(ENTRADA REGISTRO OFICINA|PASADO DEL PAPEL|COPIADO DEL PALÉ)[^\]]*\]/g,'')+' ':'')+marca;
+        n['OBSERVACIONES']=(n['OBSERVACIONES']?String(n['OBSERVACIONES']).replace(/\s*\[(ENTRADA REGISTRO OFICINA|PASADO DEL PAPEL|COPIADO DEL PAL(?:ET|É))[^\]]*\]/g,'')+' ':'')+marca;
         n['_QUIEN']=(CU&&CU.n)||'';
         return n; });
       var b=$('pc-ok'); b.disabled=true; var hechos=0, malos=0, i2=0;
@@ -3139,7 +3139,7 @@ function pvCopiar(pid, regsDest){
   $('pc-b').onclick=buscar; $('pc-q').onkeydown=function(e){ if(e.key==='Enter') buscar(); };
   setTimeout(function(){ try{ $('pc-q').focus(); }catch(e){} },50);
 }
-// (v44) En el historial del palé, su ubicación en cámara (o «Dar ubicación»)
+// (v44) En el historial del palet, su ubicación en cámara (o «Dar ubicación»)
 function pvUbic(pid){
   var c=$('pv-ubic'); if(!c) return;
   if(!ubPermitido()){ c.innerHTML=''; return; }
@@ -3153,11 +3153,11 @@ function pvUbic(pid){
   $('pv-cam').onclick=function(){ ubPanelPoner(pid); };
   if(u) $('pv-ver').onclick=function(){ UBF.tab='buscar'; UBF.q=pid; ubGuardarF(); $('panel').hidden=true; $('velo').hidden=true; ir('ubic',{desde:1}); };
 }
-// (v95) PALÉS DESDOBLADOS / SELECCIONADOS QUE SE SIGUIERON USANDO (Joaquín, 20/11).
-// Al desdoblar, el palé se cierra y sus quesos pasan a palés nuevos con etiqueta
+// (v95) PALETS DESDOBLADOS / SELECCIONADOS QUE SE SIGUIERON USANDO (Joaquín, 20/11).
+// Al desdoblar, el palet se cierra y sus quesos pasan a palets nuevos con etiqueta
 // nueva. Si se siguió escaneando la etiqueta vieja, la pintura, el envasado o el
-// movimiento quedaron en un palé que ya no existe y al venderlo no cuadra.
-// Salen: los palés con registros DESPUÉS de cerrarse, y los registros (que no
+// movimiento quedaron en un palet que ya no existe y al venderlo no cuadra.
+// Salen: los palets con registros DESPUÉS de cerrarse, y los registros (que no
 // son el propio cierre) grabados con sala DESDOBLADO o SELECCIONADO.
 function _esCierre(r){
   var s=secDe(r), d=nrm(r['SALA DESTINO']);
@@ -3185,14 +3185,14 @@ function cerradosLista(){
   return out.sort(function(a,b){ return ordN(a.t, b.t); });
 }
 function vistaCerrados(){
-  $('t-tit').textContent='Palés desdoblados usados';
-  $('t-sub').textContent='Palés cerrados (desdoblados o seleccionados) a los que después se les siguió registrando con la etiqueta vieja';
+  $('t-tit').textContent='Palets desdoblados usados';
+  $('t-sub').textContent='Palets cerrados (desdoblados o seleccionados) a los que después se les siguió registrando con la etiqueta vieja';
   var L=cerradosLista();
-  var h='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)">Al desdoblar un palé, sus quesos pasan a <b>palés nuevos</b> con etiqueta nueva y el viejo queda cerrado. '
-    +'Aquí salen los palés viejos que <b>se siguieron usando</b>: pintura, envasado o movimientos hechos con la etiqueta vieja. Pincha uno para ver su historial. '
-    +'Desde la v627 la app ya no deja escanear un palé cerrado.</div>';
+  var h='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)">Al desdoblar un palet, sus quesos pasan a <b>palets nuevos</b> con etiqueta nueva y el viejo queda cerrado. '
+    +'Aquí salen los palets viejos que <b>se siguieron usando</b>: pintura, envasado o movimientos hechos con la etiqueta vieja. Pincha uno para ver su historial. '
+    +'Desde la v627 la app ya no deja escanear un palet cerrado.</div>';
   if(!L.length){ $('cont').innerHTML=h+'<div class="vacio">No hay ninguno. 👍</div>'; return; }
-  h+='<p style="font-weight:700;color:var(--brand);margin:6px 0">'+L.length+' palés</p><div class="tbl-wrap" style="max-height:none"><table><thead><tr><th>Palé</th><th>Cerrado</th><th>Palés nuevos</th><th>Lo que se hizo después</th><th>Último movimiento real</th></tr></thead><tbody>';
+  h+='<p style="font-weight:700;color:var(--brand);margin:6px 0">'+L.length+' palets</p><div class="tbl-wrap" style="max-height:none"><table><thead><tr><th>Palet</th><th>Cerrado</th><th>Palets nuevos</th><th>Lo que se hizo después</th><th>Último movimiento real</th></tr></thead><tbody>';
   L.forEach(function(x,i){
     h+='<tr data-i="'+i+'"><td class="mono">'+esc(x.pid.split('*')[0])+'<br><small>'+esc(clavePalet(x.pid))+'</small></td>'
       +'<td>'+(x.cierre?fDia(x.cierre.__f)+'<br><small>'+esc((secDe(x.cierre)==='SELECCIÓN'?'seleccionado':'desdoblado')+' · '+(x.cierre['OPERARIO']||''))+'</small>':'<small>sin registro de desdoblamiento</small>')+'</td>'
@@ -3205,11 +3205,11 @@ function vistaCerrados(){
 }
 // ═══════════════════════════════════════════════════════════════════════════
 // (v98) PASAR REGISTRO DEL PAPEL — Calidad / Admin (Joaquín, 23/11)
-// (v114) Para TODAS las secciones de palé: pintura, 1ª capa, 2ª capa, volteo y
-// movimiento (Joaquín, 28/11: un palé de minis tiernos ya vendido seguía en la
+// (v114) Para TODAS las secciones de palet: pintura, 1ª capa, 2ª capa, volteo y
+// movimiento (Joaquín, 28/11: un palet de minis tiernos ya vendido seguía en la
 // cámara y no había forma de apuntar el movimiento desde el escritorio).
 // Todo se ELIGE, nada se teclea: fecha en calendario, operario de la lista,
-// producto y lote de la lista, palé de los que existen, sala de la lista. No
+// producto y lote de la lista, palet de los que existen, sala de la lista. No
 // descuenta stock y no toca el lote activo de los móviles. Queda marcado en
 // observaciones quién lo pasó.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -3260,7 +3260,7 @@ function ppLotes(prod){
   });
   return Object.keys(m).map(function(l){ return m[l]; }).sort(function(a,b){ return (b.ult||0)-(a.ult||0) || (a.lote<b.lote?-1:1); });
 }
-// Sala en la que estaba el palé justo antes de esa fecha.
+// Sala en la que estaba el palet justo antes de esa fecha.
 function ppSalaEn(pid, t){
   var u='', tu=-1, base=pid.split('*')[0].replace(/\s/g,'');
   ROWS.forEach(function(r){ var p=pidDe(r); if(!p || p.split('*')[0].replace(/\s/g,'')!==base) return; var d=String(r['SALA DESTINO']||'').trim(); if(d && r.__t<=t && r.__t>=tu){ tu=r.__t; u=d; } });
@@ -3349,20 +3349,20 @@ function vistaPapel(){
   }
   if(d.dest!==undefined){
     // (v125) En Movimiento se pregunta también DE DÓNDE viene (Joaquín, 28/11), para no
-    // equivocarse. Se propone la sala en la que estaba el palé ese día según los registros.
+    // equivocarse. Se propone la sala en la que estaba el palet ese día según los registros.
     if(d.id==='MOVIMIENTO' && !PP.orig && PP.pales.length){ var _t0=ppTiempo(); if(_t0) PP.orig=ppSalaEn(PP.pales[0].pid, _t0.getTime())||''; }
     h+='<div class="filt">'+(d.id==='MOVIMIENTO'?('<label '+lab+'>Viene de<select id="pp-orig" '+inp.replace('min-width:180px','min-width:240px')+'><option value="">— Elige —</option>'
       +Object.keys(SLBL).filter(function(k){ return k!=='9.VENTA'; }).map(function(k){ return '<option value="'+esc(k)+'"'+(PP.orig===k?' selected':'')+'>'+esc(SLBL[k])+'</option>'; }).join('')+'</select></label>'):'')
       +'<label '+lab+'>'+(d.id==='MOVIMIENTO'?'Llevado a':'Sala destino')+'<select id="pp-dest" '+inp.replace('min-width:180px','min-width:240px')+'><option value="">— Elige —</option>'
       +Object.keys(SLBL).map(function(k){ return '<option value="'+esc(k)+'"'+(PP.dest===k?' selected':'')+'>'+esc(SLBL[k])+'</option>'; }).join('')+'</select></label></div>';
   }
-  // Palés
+  // Palets
   h+='<div class="filt" style="align-items:flex-start;flex-direction:column">'
-    +'<label '+lab+'>Palé<span style="display:flex;gap:8px"><input type="search" id="pp-q" placeholder="Número del palé (al menos 5 cifras)" '+inp.replace('min-width:180px','min-width:320px')+'><button class="btn" id="pp-buscar">Buscar</button></span></label>'
+    +'<label '+lab+'>Palet<span style="display:flex;gap:8px"><input type="search" id="pp-q" placeholder="Número del palet (al menos 5 cifras)" '+inp.replace('min-width:180px','min-width:320px')+'><button class="btn" id="pp-buscar">Buscar</button></span></label>'
     +'<div id="pp-res" style="width:100%">'+PP.busca.map(function(p,i){ return '<button class="btn" data-add="'+i+'" style="margin:3px 6px 3px 0;font-family:monospace">'+esc(p)+' <small style="color:var(--muted)">'+esc(clavePalet(p))+'</small></button>'; }).join('')+'</div>';
   if(PP.pales.length){
     var t=ppTiempo(), conNA=(d.id==='PINTURA'||d.id==='1ª CAPA');
-    h+='<table style="margin-top:6px"><thead><tr><th>Palé</th><th>Queso</th><th style="text-align:right">Piezas</th><th>Sala ese día</th>'+(conNA?'<th>No aptas</th>':'')+'<th></th></tr></thead><tbody>'
+    h+='<table style="margin-top:6px"><thead><tr><th>Palet</th><th>Queso</th><th style="text-align:right">Piezas</th><th>Sala ese día</th>'+(conNA?'<th>No aptas</th>':'')+'<th></th></tr></thead><tbody>'
       +PP.pales.map(function(x,i){ var inf=parsearId(x.pid), sala=t?ppSalaEn(x.pid, t.getTime()):'', ya=(d.id==='MOVIMIENTO'||d.id==='VOLTEO')?[]:ppYaHecho(x.pid);
         return '<tr><td class="mono">'+esc(x.pid)+(ya.length?'<br><small style="color:#a11">ya tiene '+esc(d.t.toLowerCase())+' del '+ya.map(function(r){ return fDia(r.__f); }).join(', ')+'</small>':'')+'</td><td>'+esc(clavePalet(x.pid))+'</td><td class="num">'+(inf.piezas||'')+'</td><td>'+esc(sala?sl(sala):(t?'—':'elige día y hora'))+'</td>'
           +(conNA?'<td><input type="number" min="0" data-na="'+i+'" value="'+esc(x.na||0)+'" style="width:70px;font-size:15px;padding:4px"></td>':'')+'<td><button class="btn" data-quita="'+i+'">Quitar</button></td></tr>'; }).join('')
@@ -3382,10 +3382,10 @@ function vistaPapel(){
   if($('pp-orig')) $('pp-orig').onchange=function(){ PP.orig=this.value; };
   $('pp-obs').oninput=function(){ PP.obs=this.value; };
   function buscar(){
-    var q=String($('pp-q').value||'').replace(/\s/g,''); if(q.length<5){ $('pp-err').textContent='Pon al menos 5 cifras del palé.'; return; }
+    var q=String($('pp-q').value||'').replace(/\s/g,''); if(q.length<5){ $('pp-err').textContent='Pon al menos 5 cifras del palet.'; return; }
     var set={}; ROWS.forEach(function(r){ var p=pidDe(r); if(p && p.replace(/\s/g,'').indexOf(q)>=0) set[p]=1; });
     var l=tzUnicos(Object.keys(set)).sort();
-    if(!l.length){ PP.busca=[]; vistaPapel(); $('pp-err').textContent='No hay ningún palé con '+q+'.'; return; }
+    if(!l.length){ PP.busca=[]; vistaPapel(); $('pp-err').textContent='No hay ningún palet con '+q+'.'; return; }
     if(l.length===1){ ppAdd(l[0]); return; }
     PP.busca=l.slice(0,30); vistaPapel(); try{ $('pp-q').value=q; }catch(e){}
   }
@@ -3409,14 +3409,14 @@ function ppGuardar(){
   if(d.prod && !PP.prod){ err.textContent='Elige el producto.'; return; }
   if(d.prod && !PP.lote){ err.textContent='Elige el lote.'; return; }
   if(d.dest!==undefined && !PP.dest){ err.textContent=(d.id==='MOVIMIENTO'?'Elige a dónde se llevó.':'Elige la sala destino.'); return; }
-  // (v125) Palé escrito en la casilla pero sin pulsar «Buscar»: se busca aquí. Si es
+  // (v125) Palet escrito en la casilla pero sin pulsar «Buscar»: se busca aquí. Si es
   // uno solo, se añade y se sigue; si hay varios, hay que elegirlo.
   if(!PP.pales.length){
     var _q=String(($('pp-q')||{}).value||'').replace(/\s/g,''), _set={};
     if(_q.length>=5){ ROWS.forEach(function(r){ var p=pidDe(r); if(p && p.replace(/\s/g,'').indexOf(_q)>=0) _set[p]=1; }); }
     var _l=_q.length>=5?tzUnicos(Object.keys(_set)):[];
     if(_l.length===1){ PP.pales.push({pid:_l[0], na:0}); if(d.id==='MOVIMIENTO' && !PP.orig) PP.orig=ppSalaEn(_l[0], t.getTime())||''; vistaPapel(); err=$('pp-err'); if(d.id==='MOVIMIENTO' && !PP.orig){ err.textContent='Elige de dónde viene.'; return; } }
-    else { err.textContent=_q.length>=5?(_l.length?'Hay varios palés con '+_q+': pulsa «Buscar» y elige el bueno.':'No hay ningún palé con '+_q+'.'):'Añade al menos un palé (escribe el número y pulsa «Buscar»).'; return; }
+    else { err.textContent=_q.length>=5?(_l.length?'Hay varios palets con '+_q+': pulsa «Buscar» y elige el bueno.':'No hay ningún palet con '+_q+'.'):'Añade al menos un palet (escribe el número y pulsa «Buscar»).'; return; }
   }
   if(d.id==='MOVIMIENTO'){
     if(!PP.orig){ err.textContent='Elige de dónde viene.'; return; }
@@ -3595,16 +3595,16 @@ function etqCargarInventario(){
     .catch(function(e){ ETQ.cargando=false; ETQ.prog=''; alert('No se ha podido cargar: '+e.message); vistaEtiq(); });
 }
 function vistaPale(){
-  $('t-tit').textContent='Historial de palé';
-  $('t-sub').textContent='Todos los registros de un palé, en orden';
-  $('cont').innerHTML='<div class="filt"><label>ID del palé (o parte del número)<input type="search" id="hp-q" style="min-width:360px;font-size:18px" placeholder="Ej: 226334122108"></label><button class="btn pri" id="hp-ok">🔎 Buscar</button></div><div id="hp-res"></div>';
+  $('t-tit').textContent='Historial de palet';
+  $('t-sub').textContent='Todos los registros de un palet, en orden';
+  $('cont').innerHTML='<div class="filt"><label>ID del palet (o parte del número)<input type="search" id="hp-q" style="min-width:360px;font-size:18px" placeholder="Ej: 226334122108"></label><button class="btn pri" id="hp-ok">🔎 Buscar</button></div><div id="hp-res"></div>';
   function buscar(){
     var q=String($('hp-q').value||'').replace(/\s/g,''); if(q.length<5){ $('hp-res').innerHTML='<div class="vacio">Pon al menos 5 cifras.</div>'; return; }
     var set={}; ROWS.forEach(function(r){ var p=pidDe(r); if(p && p.replace(/\s/g,'').indexOf(q)>=0) set[p]=1; });
     var l=Object.keys(set).sort();
-    if(!l.length){ $('hp-res').innerHTML='<div class="vacio">No hay ningún palé con '+esc(q)+'.</div>'; return; }
+    if(!l.length){ $('hp-res').innerHTML='<div class="vacio">No hay ningún palet con '+esc(q)+'.</div>'; return; }
     if(l.length===1) verPale(l[0]);
-    $('hp-res').innerHTML='<div class="tbl-wrap"><table><thead><tr><th>Palé</th><th>Lote</th><th>Tipo · variedad · formato</th><th style="text-align:right">Piezas</th><th>Fabricado</th><th>Última ubicación</th></tr></thead><tbody>'
+    $('hp-res').innerHTML='<div class="tbl-wrap"><table><thead><tr><th>Palet</th><th>Lote</th><th>Tipo · variedad · formato</th><th style="text-align:right">Piezas</th><th>Fabricado</th><th>Última ubicación</th></tr></thead><tbody>'
       +l.map(function(p,k){ var i=parsearId(p); return '<tr data-k="'+k+'"><td class="mono">'+esc(p)+'</td><td class="mono">'+esc(i.isDO&&i.loteCorto?i.loteCorto:i.lote)+'</td><td>'+esc(clavePalet(p))+'</td><td class="num">'+(i.piezas||'')+'</td><td>'+dmy(fechaFabKey(p))+'</td><td>'+esc(tzUbic(p))+'</td></tr>'; }).join('')+'</tbody></table></div>';
     $('hp-res').querySelector('tbody').onclick=function(ev){ var tr=ev.target.closest('tr'); if(tr) verPale(l[+tr.getAttribute('data-k')]); };
   }
@@ -3656,7 +3656,7 @@ function tiLotes(m){
 }
 function vistaTrazInv(){
   $('t-tit').textContent='Trazabilidad inversa';
-  $('t-sub').textContent='De un lote de material a los lotes de queso y palés donde se usó';
+  $('t-sub').textContent='De un lote de material a los lotes de queso y palets donde se usó';
   var grupos={}; TI_MATS.forEach(function(m){ (grupos[m.g]=grupos[m.g]||[]).push(m); });
   var sel='<select id="ti-mat" style="min-width:280px"><option value="">— Elige el material —</option>'+Object.keys(grupos).map(function(g){ return '<optgroup label="'+esc(g)+'">'+grupos[g].map(function(m){ return '<option value="'+esc(m.id)+'"'+(TI.mat===m.id?' selected':'')+'>'+esc(m.n)+'</option>'; }).join('')+'</optgroup>'; }).join('')+'</select>';
   // (v15) Material → Artículo → lote (Joaquín, 30/10): con 74 lotes de fermento
@@ -3681,7 +3681,7 @@ function tiLista(){
   TI._lista=l;
   if(!l.length){ $('ti-res').innerHTML='<div class="vacio">No hay lotes de '+esc(m.n.toLowerCase())+(q?' con «'+esc(TI.q)+'»':'')+'.</div>'; return; }
   var nc=m.cat?5:6;
-  var h='<div style="font-weight:700;color:var(--brand);margin:0 0 8px">'+l.length+' lote'+(l.length>1?'s':'')+' de '+esc(TI.art||m.n.toLowerCase())+' · pincha uno y se abre debajo; pincha otra vez para cerrarlo</div><div class="tbl-wrap" style="max-height:none"><table id="ti-tab"><thead><tr><th>Lote</th><th>'+(m.cat?'Artículo':'Producto')+'</th><th>Primer uso</th><th>Último uso</th><th style="text-align:right">'+(m.cat?'Partes':'Palés')+'</th>'+(m.cat?'':'<th style="text-align:right">Piezas</th>')+'</tr></thead><tbody>';
+  var h='<div style="font-weight:700;color:var(--brand);margin:0 0 8px">'+l.length+' lote'+(l.length>1?'s':'')+' de '+esc(TI.art||m.n.toLowerCase())+' · pincha uno y se abre debajo; pincha otra vez para cerrarlo</div><div class="tbl-wrap" style="max-height:none"><table id="ti-tab"><thead><tr><th>Lote</th><th>'+(m.cat?'Artículo':'Producto')+'</th><th>Primer uso</th><th>Último uso</th><th style="text-align:right">'+(m.cat?'Partes':'Palets')+'</th>'+(m.cat?'':'<th style="text-align:right">Piezas</th>')+'</tr></thead><tbody>';
   l.forEach(function(o,i){
     h+='<tr data-i="'+i+'"><td class="mono"><span class="ti-fl">▸</span> <b>'+esc(o.lote)+'</b></td><td>'+esc(o.prod||'—')+'</td><td>'+dmy(o.prim)+'</td><td>'+dmy(o.ult)+'</td><td class="num">'+(m.cat?tiPartesDe(o).length:Object.keys(o.pales).length)+'</td>'+(m.cat?'':'<td class="num">'+fmtN(Math.round(o.pz))+'</td>')+'</tr>';
   });
@@ -3713,7 +3713,7 @@ function tiDetalle(m, o){
   if(!m.cat){
     // (v110) UNA FILA POR CONSUMO (cada registro de envasado/tratamiento con ese
     // lote), Joaquín 25/11: al pasar el ratón se marca y al pincharla se abre el
-    // REGISTRO. El lote de queso y el palé siguen siendo enlaces a su trazabilidad.
+    // REGISTRO. El lote de queso y el palet siguen siendo enlaces a su trazabilidad.
     // Los sin QR (cuñas, quesos antiguos) sacan lote, tipo y formato del registro.
     TI._regs=o.regs.slice().sort(function(a,b){ return a.__t-b.__t; });
     var lotesQ={}, nP={}, nS=0;
@@ -3728,8 +3728,8 @@ function tiDetalle(m, o){
         +'<td class="r">'+fmtN(piezasDe(r))+'</td><td class="mono">'+(sinQR?'<span class="sinv">sin QR</span>':'<a href="#" class="lnk" data-pale="'+esc(pid)+'">'+esc(pid)+'</a>')+'</td><td>'+esc(r['OPERARIO']||'')+'</td></tr>';
     });
     var nL=Object.keys(lotesQ).length, np=Object.keys(nP).length;
-    h+='<p style="font-size:13px;color:var(--muted);margin:0 0 6px">'+TI._regs.length+' registro'+(TI._regs.length===1?'':'s')+' · '+nL+' lote'+(nL===1?'':'s')+' de queso · '+np+' palé'+(np===1?'':'s')+(nS?' · '+nS+' sin QR':'')+'. Pincha una línea para ver el registro; el lote de queso o el palé, para su trazabilidad.</p>'
-      +'<table class="ptab"><thead><tr><th>Usado el</th><th>Registro</th><th>Lote de queso</th><th>Fabricado</th><th>Tipo · variedad · formato</th><th class="r">Piezas</th><th>Palé</th><th>Operario</th></tr></thead><tbody>'
+    h+='<p style="font-size:13px;color:var(--muted);margin:0 0 6px">'+TI._regs.length+' registro'+(TI._regs.length===1?'':'s')+' · '+nL+' lote'+(nL===1?'':'s')+' de queso · '+np+' palet'+(np===1?'':'s')+(nS?' · '+nS+' sin QR':'')+'. Pincha una línea para ver el registro; el lote de queso o el palet, para su trazabilidad.</p>'
+      +'<table class="ptab"><thead><tr><th>Usado el</th><th>Registro</th><th>Lote de queso</th><th>Fabricado</th><th>Tipo · variedad · formato</th><th class="r">Piezas</th><th>Palet</th><th>Operario</th></tr></thead><tbody>'
       +filas.join('')+'</tbody></table></div>';
     $('ti-det').innerHTML=h; tiEnlaces(); return;
   }
@@ -3742,7 +3742,7 @@ function tiDetalle(m, o){
     +ps.map(function(p,i){ return '<tr class="nolink"><td>'+dmy(p.f)+'</td><td class="mono">'+esc(p.id)+'</td><td class="r">'+fNum(cant[p.id])+' '+esc(uni)+'</td><td id="ti-c'+i+'" class="sinv">…</td><td id="ti-l'+i+'" class="sinv">…</td><td><button class="btn" data-parte="'+esc(p.id)+'" data-fecha="'+esc(p.f)+'">Abrir parte ↗</button></td></tr>'; }).join('')
     +'</tbody></table></div>';
   $('ti-det').innerHTML=h; tiEnlaces();
-  // Lotes con palés en los registros, por "AA SEMANA DÍA" + cuba
+  // Lotes con palets en los registros, por "AA SEMANA DÍA" + cuba
   var lotesR={}; ROWS.forEach(function(r){ var d=pidDe(r).split('*')[0].replace(/\s/g,'').replace(/\D/g,''); if(d.length>=7) lotesR[d.substring(0,7)]=1; });
   ps.forEach(function(p,i){
     if(!p.f) return;
@@ -3756,7 +3756,7 @@ function tiDetalle(m, o){
       [pr.cuba, pr.cuba_fisica].forEach(function(cb){ if(cand.length || cb===undefined || cb==='') return;
         Object.keys(lotesR).forEach(function(l){ if(l.substring(1,6)===cf && l.charAt(6)===String(cb) && cand.indexOf(l)<0) cand.push(l); }); });
       L.className='';
-      L.innerHTML=cand.length?cand.map(function(l){ return '<a href="#" class="lnk mono" data-lq="'+esc(l)+'">'+esc(l)+'</a>'; }).join(' '):'<span class="sinv">sin palés de esa cuba en los registros</span>';
+      L.innerHTML=cand.length?cand.map(function(l){ return '<a href="#" class="lnk mono" data-lq="'+esc(l)+'">'+esc(l)+'</a>'; }).join(' '):'<span class="sinv">sin palets de esa cuba en los registros</span>';
     }).catch(function(){ var c=$('ti-c'+i); if(c) c.textContent='(sin conexión)'; });
   });
 }
@@ -3775,7 +3775,7 @@ function tiEnlaces(){
 // Tres listas; se marca lo que está mal y se corrige de una vez, con el mismo
 // envío de edición que usa Calidad en TraceQueso (ID + _UPDATE: solo cambian
 // las casillas que se mandan; queda anotado quién lo hizo).
-//   1) Envasados guardados con un ID que no es de palé (lote + 00 + formato +
+//   1) Envasados guardados con un ID que no es de palet (lote + 00 + formato +
 //      piezas, o el lote tecleado como ID) → pasan a «sin QR»: ID vacío y el
 //      lote (largo!corto) en LOTE QUESO.
 //   2) Envasados sin QR con sala puesta (la cogían de otro queso) → sala vacía.
@@ -3795,7 +3795,7 @@ function loteDeId(r){
 }
 // (v120) Un envasado con los MISMOS condimentos que el envasado anterior de la
 // misma persona ese mismo día es sospechoso: hasta la v684 del móvil se
-// quedaban puestos del palé de antes (Joaquín, 28/11: dos palés de oveja de 3 kg
+// quedaban puestos del palet de antes (Joaquín, 28/11: dos palets de oveja de 3 kg
 // sin nada salieron con manteca y finas hierbas del pedido anterior).
 function rvCondTxt(r){ return CONDS.map(function(c){ return String(r[c[0]]||'').trim(); }).join('|'); }
 function rvArrastre(r){
@@ -3823,15 +3823,15 @@ function rvListas(){
 }
 function vistaRevision(){
   $('t-tit').textContent='Limpieza de envasados antiguos';
-  $('t-sub').textContent='Limpieza de envasados antiguos: IDs que no son de palé, salas cogidas de otro queso y condimentos que no tocaban';
+  $('t-sub').textContent='Limpieza de envasados antiguos: IDs que no son de palet, salas cogidas de otro queso y condimentos que no tocaban';
   var L=rvListas();
   var h='<div class="tabs">'
-    +'<button data-rt="ids" class="'+(RV.tab==='ids'?'on':'')+'">IDs que no son de palé'+(L.ids.length?'<span class="n">'+L.ids.length+'</span>':'')+'</button>'
+    +'<button data-rt="ids" class="'+(RV.tab==='ids'?'on':'')+'">IDs que no son de palet'+(L.ids.length?'<span class="n">'+L.ids.length+'</span>':'')+'</button>'
     +'<button data-rt="sala" class="'+(RV.tab==='sala'?'on':'')+'">Sin QR con sala'+(L.sala.length?'<span class="n">'+L.sala.length+'</span>':'')+'</button>'
     +'<button data-rt="cond" class="'+(RV.tab==='cond'?'on':'')+'">Condimentos'+(L.cond.length?'<span class="n">'+L.cond.length+'</span>':'')+'</button></div>';
-  var txt={ids:'Registros guardados con un número que <b>no es un palé</b>: el lote tecleado como ID, lote + 00 + formato + piezas, o <b>cualquier ID del año 24 o 25</b> (entonces no había QR). Al corregir pasan a <b>sin QR</b>: se quita el ID y se deja el lote (largo y corto) en «Lote queso».',
+  var txt={ids:'Registros guardados con un número que <b>no es un palet</b>: el lote tecleado como ID, lote + 00 + formato + piezas, o <b>cualquier ID del año 24 o 25</b> (entonces no había QR). Al corregir pasan a <b>sin QR</b>: se quita el ID y se deja el lote (largo y corto) en «Lote queso».',
            sala:'Envasados de quesos <b>sin QR</b> que tienen sala puesta. Hasta la v494 esa sala se cogía de <b>otro queso</b>, así que no vale. Al corregir, la sala se queda en blanco.',
-           cond:'Envasados con lote de <b>manteca, romero, finas hierbas o pimienta</b>. Hasta la v495 se ponían solos, y hasta la v684 del móvil se quedaban puestos del palé anterior, aunque el queso no los llevara. <b>Marca solo los que NO llevaba</b> ese queso: se borrará ese lote.'}[RV.tab];
+           cond:'Envasados con lote de <b>manteca, romero, finas hierbas o pimienta</b>. Hasta la v495 se ponían solos, y hasta la v684 del móvil se quedaban puestos del palet anterior, aunque el queso no los llevara. <b>Marca solo los que NO llevaba</b> ese queso: se borrará ese lote.'}[RV.tab];
   h+='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)">'+txt+'</div>'
     +'<div class="filt"><label>Desde<input type="date" id="rv-desde" value="'+esc(RV.desde)+'"></label><label>Hasta<input type="date" id="rv-hasta" value="'+esc(RV.hasta)+'"></label>'
     +(RV.tab==='cond'?'<button class="btn" id="rv-repite">Marcar los que repiten el anterior</button>':'')
@@ -3910,8 +3910,8 @@ function rvAplicar(){
 var HERR=[
   {id:'cambios',  t:'Cambios recientes', d:'Lo que se ha modificado o borrado en los registros estos días. Permite deshacerlo.'},
   {id:'corlote',  t:'Corregir lote antifúngico', d:'Cambiar de golpe el lote de 1ª capa cuando se cambió el contenedor y no se cambió en la app.'},
-  {id:'revision', t:'Limpieza de envasados antiguos', d:'IDs que no son de palé, salas cogidas de otro queso y condimentos que no tocaban.'},
-  {id:'cerrados', t:'Palés desdoblados usados', d:'Palés desdoblados o seleccionados a los que después se les siguió registrando con la etiqueta vieja.'}
+  {id:'revision', t:'Limpieza de envasados antiguos', d:'IDs que no son de palet, salas cogidas de otro queso y condimentos que no tocaban.'},
+  {id:'cerrados', t:'Palets desdoblados usados', d:'Palets desdoblados o seleccionados a los que después se les siguió registrando con la etiqueta vieja.'}
 ];
 function esHerr(v){ return HERR.some(function(x){ return x.id===v; }); }
 function vistaHerr(){
@@ -3924,10 +3924,10 @@ function vistaHerr(){
 }
 // ═══════════════════════════════════════════════════════════════════════════
 // (v139) CORREGIR LOTE DE ANTIFÚNGICO DE 1ª CAPA (Joaquín, 09/12)
-// Se cambió el contenedor y nadie pulsó «Cambiar lote»: muchos palés quedaron
+// Se cambió el contenedor y nadie pulsó «Cambiar lote»: muchos palets quedaron
 // con el lote del contenedor anterior. Aquí se ve qué lote lleva cada registro
 // de 1ª capa entre dos fechas, se marca lo que está mal y se cambia de golpe.
-// Solo se sustituye el lote mal puesto dentro de LOTE PRODUCTO: en los palés de
+// Solo se sustituye el lote mal puesto dentro de LOTE PRODUCTO: en los palets de
 // transición («viejo|nuevo») se respeta el otro lote. En OBSERVACIONES queda la
 // marca de quién lo cambió y cuándo. Mismo envío que Registros (ID + _UPDATE).
 // ═══════════════════════════════════════════════════════════════════════════
@@ -3941,12 +3941,12 @@ function vistaCorLote(){
   if(!CL.desde){ var d=new Date(); d.setDate(d.getDate()-15); CL.desde=isoDia(d); }
   var regs=ROWS.filter(function(r){ if(!clEsC1(r) || !r.__f) return false; var f=isoDia(r.__f); return !(CL.desde && f<CL.desde) && !(CL.hasta && f>CL.hasta); })
     .sort(function(a,b){ return (a.__t||0)-(b.__t||0); });
-  // Resumen: cada lote, de cuándo a cuándo y cuántos palés
+  // Resumen: cada lote, de cuándo a cuándo y cuántos palets
   var res={}, orden=[];
   regs.forEach(function(r){ clLotes(r).forEach(function(l){ if(!res[l]){ res[l]={n:0,ini:r.__f,fin:r.__f}; orden.push(l); } res[l].n++; res[l].fin=r.__f; }); });
-  var h='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)">Registros de <b>1ª capa</b> con el lote de antifúngico que llevan. Elige el <b>lote mal puesto</b>, escribe el <b>lote correcto</b>, marca los palés y pulsa «Cambiar lote». En los palés de cambio de contenedor (dos lotes) solo se cambia el mal puesto.</div>'
+  var h='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)">Registros de <b>1ª capa</b> con el lote de antifúngico que llevan. Elige el <b>lote mal puesto</b>, escribe el <b>lote correcto</b>, marca los palets y pulsa «Cambiar lote». En los palets de cambio de contenedor (dos lotes) solo se cambia el mal puesto.</div>'
     +'<div class="filt"><label>Desde<input type="date" id="cl-desde" value="'+esc(CL.desde)+'"></label><label>Hasta<input type="date" id="cl-hasta" value="'+esc(CL.hasta)+'"></label></div>';
-  h+='<table style="margin-bottom:14px"><thead><tr><th>Lote antifúngico</th><th>Primer palé</th><th>Último palé</th><th style="text-align:right">Palés</th></tr></thead><tbody>'
+  h+='<table style="margin-bottom:14px"><thead><tr><th>Lote antifúngico</th><th>Primer palet</th><th>Último palet</th><th style="text-align:right">Palets</th></tr></thead><tbody>'
     +(orden.length?orden.map(function(l){ var x=res[l]; return '<tr class="nolink"><td class="mono"><b>'+esc(l)+'</b></td><td>'+fDia(x.ini)+' '+fHora(x.ini)+'</td><td>'+fDia(x.fin)+' '+fHora(x.fin)+'</td><td class="num">'+x.n+'</td></tr>'; }).join(''):'<tr class="nolink"><td colspan="4">No hay registros de 1ª capa en esas fechas.</td></tr>')
     +'</tbody></table>';
   var sug={}; orden.forEach(function(l){ sug[l]=1; });
@@ -3966,7 +3966,7 @@ function vistaCorLote(){
   CL._regs=regs; clTabla(regs);
 }
 function clTabla(regs){
-  var t='<table><thead><tr><th></th><th>Fecha</th><th>Operario</th><th>Palé</th><th>Tipo · formato</th><th style="text-align:right">Pzas</th><th>Lote antifúngico</th><th>Quedará</th></tr></thead><tbody>';
+  var t='<table><thead><tr><th></th><th>Fecha</th><th>Operario</th><th>Palet</th><th>Tipo · formato</th><th style="text-align:right">Pzas</th><th>Lote antifúngico</th><th>Quedará</th></tr></thead><tbody>';
   regs.forEach(function(r){
     var k=String(r['ID']||''), tiene=CL.mal && clLotes(r).indexOf(CL.mal)>=0;
     t+='<tr class="nolink"'+(tiene?'':' style="color:var(--ink3,#999)"')+'><td>'+(tiene&&k?'<input type="checkbox" class="cl-ck" data-k="'+esc(k)+'"'+(CL.sel[k]?' checked':'')+'>':'')+'</td>'
@@ -3984,7 +3984,7 @@ function clAplicar(regs){
   if(!CL.bien){ alert('Escribe el lote correcto.'); return; }
   if(CL.bien===CL.mal){ alert('El lote correcto es igual que el mal puesto.'); return; }
   var lista=regs.filter(function(r){ return CL.sel[String(r['ID']||'')] && clLotes(r).indexOf(CL.mal)>=0; });
-  if(!lista.length){ alert('No hay ningún palé marcado.'); return; }
+  if(!lista.length){ alert('No hay ningún palet marcado.'); return; }
   if(!confirm('Se va a cambiar el lote '+CL.mal+' por '+CL.bien+' en '+lista.length+' registro'+(lista.length>1?'s':'')+' de 1ª capa.\n\nQueda anotado que lo has hecho tú. ¿Seguir?')) return;
   var b=$('cl-ok'); b.disabled=true; var hechos=0, fallos=0, i=0, hoy=fDia(new Date()), quien=(CU&&CU.n)||'';
   (function sig(){
@@ -3998,11 +3998,11 @@ function clAplicar(regs){
   })();
 }
 // ═══════════════════════════════════════════════════════════════════════════
-// (v39) UBICACIÓN DE PALÉS EN CÁMARAS — versión de escritorio (Joaquín, 01/11)
+// (v39) UBICACIÓN DE PALETS EN CÁMARAS — versión de escritorio (Joaquín, 01/11)
 // ───────────────────────────────────────────────────────────────────────────
 // Ubicar (escanear y colocar) se sigue haciendo en el MÓVIL. Aquí se MIRA:
 //   · Plano de cada cámara (cada pie del color del tipo, inicial de variedad)
-//   · Buscar un palé (zona, fila, pie y altura, marcado en el plano)
+//   · Buscar un palet (zona, fila, pie y altura, marcado en el plano)
 //   · Cuadre con el stock (en cámara sin ubicar / ubicados que ya no están)
 //   · Hoja por fila para imprimir (como la de papel)
 // Datos: GET ?tipo=ubicaciones (hoja UBICACIONES, Ubicaciones.gs), lo mismo
@@ -4034,7 +4034,7 @@ function ubCol(t){ return UB_COLOR[String(t||'').trim().toUpperCase()]||'#6a6a6a
 function ubOrdenPies(z){ var n=UB_ZONAS[z].pies, a=[]; for(var p=1;p<=n;p++) a.push(p); return UB_ZONAS[z].pasillo==='der'?a.reverse():a; }
 function ubMax(z,f,p){
   if(z==='CM1' && f===17 && p<=2) return 3;   // (02/11) bajo los ventiladores: P1 y P2 de 3; P3 admite 4 (Joaquín)
-  if(z==='CM1' && f===1 && p>=4) return 0;    // (28/11) P4 y P5 de la F01: obstáculo, no caben palés (Joaquín)
+  if(z==='CM1' && f===1 && p>=4) return 0;    // (28/11) P4 y P5 de la F01: obstáculo, no caben palets (Joaquín)
   if(z==='CM1' && f===16 && p===1) return 3;  // (02/12) P1 de la F16 (pasillo): caben 3 de 108; un 4.º solo si es pequeño (Joaquín)
   if(z==='CM4' && f===17) return p>=4?0:3;
   if(z==='CF1'){ if(f<=2) return 0; if(f>=12 && p<=4) return 3; return 4; }
@@ -4044,7 +4044,7 @@ function ubMax(z,f,p){
 function ubCapFila(z,f){ var t=0; for(var p=1;p<=UB_ZONAS[z].pies;p++) t+=ubMax(z,f,p); return t; }
 function ubCod(z,f,p,a){ return z+'-F'+pad(f)+(p?'-P'+p:'')+(a?'-A'+a:''); }
 function ubVar(id){ var v=(parsearId(id).variedad||'').trim(); v=(v&&v!=='—')?v.toUpperCase():''; if(v==='ACEITE') return ubSinAceite(id)?'':v; if(!v && ubConAceite(id)) return 'ACEITE'; return v; }
-// (v114) Palé «*ACEITE» que se PINTÓ o se ENVASÓ sin aceite: en la ubicación sale sin
+// (v114) Palet «*ACEITE» que se PINTÓ o se ENVASÓ sin aceite: en la ubicación sale sin
 // la «A» ni «ACEITE» (Joaquín, 28/11), igual que en el móvil (v680). El ID no cambia.
 var _UB_SINACE={n:-1, m:{}, con:{}};
 function ubConAceite(id){ ubSinAceite(id); return !!_UB_SINACE.con[ubDigPale(id)]; }   // sin variedad pero envasado en aceite → «A»
@@ -4063,7 +4063,7 @@ function ubSinAceite(id){
   }
   return !!_UB_SINACE.m[ubDigPale(id)];
 }
-// Misma clave de palé que el móvil (matchPaleId): cifras sin espacios + variedad.
+// Misma clave de palet que el móvil (matchPaleId): cifras sin espacios + variedad.
 function ubKey(id){ var b=String(id||'').split('!')[0], p=b.split('*'); return p[0].replace(/\s/g,'')+(p[1]&&p[1].trim()?'*'+p[1].trim().toUpperCase():''); }
 function ubNormSala(s){
   if(!s) return ''; s=String(s).trim().toUpperCase();
@@ -4074,8 +4074,8 @@ function ubNormSala(s){
   if(s.indexOf('VENTA')>=0) return '9.VENTA'; return s;
 }
 
-// ── Estado de cada palé según los registros (misma regla que el móvil, v444):
-// manda la sala del último registro que MUEVE el palé (movimiento, volteo,
+// ── Estado de cada palet según los registros (misma regla que el móvil, v444):
+// manda la sala del último registro que MUEVE el palet (movimiento, volteo,
 // 1ª capa, venta); si no hay, la del último que solo la copia. Salido = alguna
 // SALA DESTINO de venta o selección.
 var UBE={n:-1, m:{}};
@@ -4111,7 +4111,7 @@ function ubCargar(cb){
   }).catch(function(e){ UB.err=e.message||String(e); }).then(function(){ UB.cargando=false; if(cb) cb(); });
 }
 // ¿Sigue valiendo la ubicación? Como en el móvil: si los registros dicen que el
-// palé ya está en otra sala (o se vendió), el hueco está libre.
+// palet ya está en otra sala (o se vendió), el hueco está libre.
 function ubEstadoDe(u){ return ubEstados()[ubKey(u.id)]||null; }
 function ubVigente(u){
   if(!u || !UB_ZONAS[u.zona]) return false;
@@ -4122,7 +4122,7 @@ function ubVigente(u){
   return e.sala===UB_ZONAS[u.zona].sala;
 }
 // (v46) PICKING: zona sin huecos DENTRO de la Cámara de Frío (Joaquín, 02/11).
-// El palé sigue en la sala 6.CAMARA FRIO (stock, avisos de tiernos…); solo se
+// El palet sigue en la sala 6.CAMARA FRIO (stock, avisos de tiernos…); solo se
 // apunta que está en el picking (incluye la zona de la izquierda al entrar, donde
 // se deja lo que se va a envasar). Se pone desde el móvil (Movimiento / Recolocar)
 // o desde aquí (Recolocar, cuadre, historial).
@@ -4140,9 +4140,9 @@ function ubEspDeSala(sala){ return Object.keys(UB_ESP).filter(function(z){ retur
 function ubEspHTML(z){
   var l=ubEnEsp(z).sort(function(a,b){ return String(fechaFabKey(a.id)||'').localeCompare(String(fechaFabKey(b.id)||'')); }), pz=0;
   l.forEach(function(u){ pz+=ubPz(u); });
-  var h='<div class="card" style="padding:10px 16px;margin-top:10px"><h3 style="margin:0 0 6px">'+UB_ESP[z].ico+' '+UB_ESP[z].nom+' <small>'+l.length+' palé'+(l.length===1?'':'s')+' · '+fmtN(pz)+' piezas · dentro de la '+esc(UB_PLANOS[UB_ESP[z].sala].nombre)+', sin fila</small></h3>';
-  if(!l.length) return h+'<div class="vacio" style="padding:10px">No hay palés apuntados en '+UB_ESP[z].nom+'.</div></div>';
-  return h+'<div class="tbl-wrap" style="max-height:420px"><table class="ub-esp-t"><thead><tr><th>Palé</th><th>Tipo · variedad · formato</th><th>Lote</th><th style="text-align:right">Pzas</th><th>Fabricado</th><th>Apuntado</th></tr></thead><tbody>'
+  var h='<div class="card" style="padding:10px 16px;margin-top:10px"><h3 style="margin:0 0 6px">'+UB_ESP[z].ico+' '+UB_ESP[z].nom+' <small>'+l.length+' palet'+(l.length===1?'':'s')+' · '+fmtN(pz)+' piezas · dentro de la '+esc(UB_PLANOS[UB_ESP[z].sala].nombre)+', sin fila</small></h3>';
+  if(!l.length) return h+'<div class="vacio" style="padding:10px">No hay palets apuntados en '+UB_ESP[z].nom+'.</div></div>';
+  return h+'<div class="tbl-wrap" style="max-height:420px"><table class="ub-esp-t"><thead><tr><th>Palet</th><th>Tipo · variedad · formato</th><th>Lote</th><th style="text-align:right">Pzas</th><th>Fabricado</th><th>Apuntado</th></tr></thead><tbody>'
     +l.map(function(u){ var i=parsearId(u.id); return '<tr data-id="'+esc(u.id)+'" style="cursor:pointer"><td class="mono">'+esc(u.id)+'</td><td><i class="ub-dot" style="background:'+ubCol(i.tipo)+'"></i>'+esc(clavePalet(u.id))+'</td><td class="mono">'+esc(i.loteCorto||i.lote||'')+'</td><td class="num">'+fmtN(ubPz(u))+'</td><td>'+dmy(fechaFabKey(u.id))+'</td><td>'+(u.fecha?fDia(new Date(u.fecha)):'')+(u.quien?' · '+esc(u.quien):'')+'</td></tr>'; }).join('')+'</tbody></table></div></div>';
 }
 function ubEnlEsp(root){ root.querySelectorAll('.ub-esp-t tbody tr[data-id]').forEach(function(tr){ tr.onclick=function(){ verPale(ubIdReg(tr.getAttribute('data-id'))); }; }); }
@@ -4153,7 +4153,7 @@ var UBF={tab:'buscar', sala:'6.CAMARA FRIO', q:'', zona:'CF1', filas:{}, solo:tr
 try{ var _ubf=JSON.parse(sessionStorage.getItem('tqof_ubf')||'null'); if(_ubf) for(var _k in _ubf) UBF[_k]=_ubf[_k]; }catch(e){}
 function ubGuardarF(){ try{ sessionStorage.setItem('tqof_ubf', JSON.stringify(UBF)); }catch(e){} }
 function vistaUbic(){
-  $('t-tit').textContent='Ubicación de palés';
+  $('t-tit').textContent='Ubicación de palets';
   $('t-sub').textContent='Cámara de Frío y de Maduración · zona, fila, pie y altura (se ubica desde el móvil; desde aquí se recoloca y se regulariza)';
   if(!UB.hora){
     $('cont').innerHTML='<div class="vacio">'+(UB.err?('⚠️ No se han podido traer las ubicaciones ('+esc(UB.err)+').<br><br><button class="btn pri" onclick="ubCargar(vistaUbic)">Reintentar</button>'):'Cargando ubicaciones…')+'</div>';
@@ -4174,7 +4174,7 @@ function vistaUbic(){
     +'<div class="kpi kc'+(nCad?' alerta':'')+'" data-k="cad"><span>Ubicados que ya no están</span><b>'+nCad+'</b></div>'
     +'<div class="kpi rec">Datos de las '+fHora(UB.hora)+' <button class="btn" id="ub-rec">⟳ Recargar</button></div></div>';
   h+='<div class="tabs">'
-    +'<button data-ut="buscar" class="'+(UBF.tab==='buscar'?'on':'')+'">🔎 Buscar palé</button>'
+    +'<button data-ut="buscar" class="'+(UBF.tab==='buscar'?'on':'')+'">🔎 Buscar palet</button>'
     +'<button data-ut="plano" class="'+(UBF.tab==='plano'?'on':'')+'">🗺️ Plano de la cámara</button>'
     +(ubPermitido()?'<button data-ut="recolocar" class="'+(UBF.tab==='recolocar'?'on':'')+'">🔁 Recolocar</button>':'')
     +(ubPermitido()?'<button data-ut="mover" class="'+(UBF.tab==='mover'?'on':'')+'">⇄ Mover entre filas</button>':'')
@@ -4244,7 +4244,7 @@ function ubPlanoHTML(sala, op){
       var max=ubMax(c.z,f,c.p), l=pies[c.z+'|'+f+'|'+c.p]||[], es=mk&&mk.zona===c.z&&mk.fila===f&&mk.pie===c.p, enF=mk&&mk.zona===c.z&&mk.fila===f;
       var est='width:'+cw+'px;height:'+ch+'px;font-size:'+Math.max(9,Math.round(cw*0.42))+'px;';
       var at=op.click?' data-pie="'+c.z+'|'+f+'|'+c.p+'"':'';
-      var tit=' title="'+ubCod(c.z,f,c.p)+(l.length?' · '+l.length+' palé'+(l.length>1?'s':''):(max?' · libre':' · no se usa'))+'"';
+      var tit=' title="'+ubCod(c.z,f,c.p)+(l.length?' · '+l.length+' palet'+(l.length>1?'s':''):(max?' · libre':' · no se usa'))+'"';
       if(es) est+='outline:3px solid var(--brand);outline-offset:-1px;position:relative;z-index:1;';
       else if(enF) est+='box-shadow:inset 0 0 0 2px #c98b8b;';
       if(l.length){
@@ -4262,7 +4262,7 @@ function ubPlanoHTML(sala, op){
     else if(c.t!=='pie') h+='<td></td>';
   }); h+='</tr>';
   h+='</table></div><div class="ub-eje">▼ puerta · entrada</div>';
-  h+='<div class="ub-tc">Total ubicado en la cámara: <b>'+fmtN(totC)+' piezas</b> en '+ub.length+' palés</div>';
+  h+='<div class="ub-tc">Total ubicado en la cámara: <b>'+fmtN(totC)+' piezas</b> en '+ub.length+' palets</div>';
   h+='<div class="ub-ley">'+Object.keys(tipos).sort(function(a,b){ return tipos[b]-tipos[a]; }).map(function(t){ return '<span><i style="background:'+ubCol(t)+'"></i>'+esc(t)+' ('+tipos[t]+')</span>'; }).join('')
     +(Object.keys(letra).length?'<span style="color:var(--muted)">'+Object.keys(letra).map(function(v){ return '<b>'+esc(letra[v])+'</b> '+esc(v); }).join(' · ')+'</span>':'')+'</div>';
   return h+'</div>';
@@ -4287,7 +4287,7 @@ function ubEspecialHTML(c,f,cw,ch){
   return '<td colspan="'+c.n+'" rowspan="'+rs+'" style="padding:0;vertical-align:top">'+h+'</td>';
 }
 // Rejilla de una fila vista desde la puerta: pies en columnas, alturas en filas.
-// (v41) Lo que se lee en grande de cada palé (Joaquín, 01/11): en el manchego
+// (v41) Lo que se lee en grande de cada palet (Joaquín, 01/11): en el manchego
 // (D.O.) el LOTE CORTO; en oveja, mezcla y demás, la FECHA de fabricación. Las
 // piezas, debajo y más pequeñas.
 function ubEtiq(id){
@@ -4315,13 +4315,13 @@ function ubRango(lista){
 function ubPz(u){ var e=ubEstadoDe(u); return e?e.pz:(parsearId(u.id).piezas||0); }
 function ubFilaHTML(z,f,marcaId,poner,pieSel){
   // pieSel (v50): en el panel de un pie, las cabeceras P1..Pn se pueden pinchar para ver otro pie
-  // poner (v44): ID del palé al que se da hueco → los huecos libres se pueden pinchar (data-poner)
+  // poner (v44): ID del palet al que se da hueco → los huecos libres se pueden pinchar (data-poner)
   var pies={}, nA=4;
   ubVigentes().filter(function(u){ return u.zona===z && u.fila===f; }).forEach(function(u){ if(u.altura<1) return; (pies[u.pie]=pies[u.pie]||{})[u.altura]=u; if(u.altura>nA) nA=u.altura; });
-  // (v51) En el aire: palé sin palés debajo hasta A4 (suelo). No son estanterías.
+  // (v51) En el aire: palet sin palets debajo hasta A4 (suelo). No son estanterías.
   var aire={}, nAire=[]; Object.keys(pies).forEach(function(pp){ var m=pies[pp]; Object.keys(m).forEach(function(a){ a=+a; for(var b=a+1;b<=4;b++){ if(!m[b]){ aire[m[a].id]=1; nAire.push('P'+pp+'-A'+a); break; } } }); });
   var orden=ubOrdenPies(z), pas=UB_ZONAS[z].pasillo;
-  var h='<table class="ub-fila"><tr><th></th>'+(pas==='izq'?'<th class="pas">pasillo</th>':'')+orden.map(function(p){ return pieSel===undefined?'<th>P'+p+'</th>':'<th data-ubpie="'+p+'" title="Ver los palés del pie '+p+'" style="cursor:pointer;text-decoration:underline dotted;'+(p===pieSel?'background:var(--brand);color:#fff;border-radius:6px;':'')+'">P'+p+'</th>'; }).join('')+(pas==='der'?'<th class="pas">pasillo</th>':'')+'</tr>';
+  var h='<table class="ub-fila"><tr><th></th>'+(pas==='izq'?'<th class="pas">pasillo</th>':'')+orden.map(function(p){ return pieSel===undefined?'<th>P'+p+'</th>':'<th data-ubpie="'+p+'" title="Ver los palets del pie '+p+'" style="cursor:pointer;text-decoration:underline dotted;'+(p===pieSel?'background:var(--brand);color:#fff;border-radius:6px;':'')+'">P'+p+'</th>'; }).join('')+(pas==='der'?'<th class="pas">pasillo</th>':'')+'</tr>';
   for(var a=1;a<=nA;a++){
     h+='<tr><th>A'+a+'</th>'+(pas==='izq'?'<td class="pas"></td>':'');
     orden.forEach(function(p){
@@ -4340,8 +4340,8 @@ function ubFilaHTML(z,f,marcaId,poner,pieSel){
   orden.forEach(function(p){ var t=0; Object.keys(pies[p]||{}).forEach(function(a){ t+=ubPz(pies[p][a]); nP++; }); tot+=t; h+='<td>'+(t?fmtN(t):'')+'</td>'; });
   h+=(pas==='der'?'<td class="pas"></td>':'')+'</tr>';
   var rg=ubRango(ubVigentes().filter(function(u){ return u.zona===z && u.fila===f; }));
-  if(nAire.length) h+='</table><div style="color:#c0392b;font-weight:700;font-size:13px;margin:4px 0">⚠️ En el aire (sin palé debajo): '+nAire.join(', ')+'. No son estanterías: colócalo encima de otro o en el suelo (A4).</div><table style="display:none">';
-  return h+'</table><div class="ub-totf">Fila '+ubCod(z,f)+': <b>'+fmtN(tot)+' piezas</b> en '+nP+' palé'+(nP===1?'':'s')+' · caben '+ubCapFila(z,f)
+  if(nAire.length) h+='</table><div style="color:#c0392b;font-weight:700;font-size:13px;margin:4px 0">⚠️ En el aire (sin palet debajo): '+nAire.join(', ')+'. No son estanterías: colócalo encima de otro o en el suelo (A4).</div><table style="display:none">';
+  return h+'</table><div class="ub-totf">Fila '+ubCod(z,f)+': <b>'+fmtN(tot)+' piezas</b> en '+nP+' palet'+(nP===1?'':'s')+' · caben '+ubCapFila(z,f)
     +rg.map(function(r){ return '<div class="ub-rg"><i class="ub-dot" style="background:'+ubCol(r.t)+'"></i><b>'+esc(r.t)+'</b>'+(rg.length>1?' ('+fmtN(r.pz)+' pzas)':'')+': <b>'+esc(r.txt)+'</b></div>'; }).join('')+'</div>';
 }
 function ubEnlFila(root){ root.querySelectorAll('.ub-p[data-id]').forEach(function(td){ td.onclick=function(){ verPale(ubIdReg(td.getAttribute('data-id'))); }; }); }
@@ -4350,7 +4350,7 @@ function ubIdReg(id){ var e=ubEstados()[ubKey(id)]; return e?e.id:id; }
 
 function _ubTopH(){ var t=document.querySelector('.top'); return t?t.offsetHeight:70; }
 function ubTabPlano(){
-  var h=ubSelSala()+'<div class="card" id="ub-card" style="padding:8px 16px 10px"><h3 style="margin:0 0 2px">'+esc(UB_PLANOS[UBF.sala].nombre)+' <small>pincha un pie para ver sus palés · más claro = pie a medias · rayado = no se usa</small></h3>'+ubPlanoHTML(UBF.sala,{click:true, alto:(window.innerHeight||900)-_ubTopH()-14})+'</div>';
+  var h=ubSelSala()+'<div class="card" id="ub-card" style="padding:8px 16px 10px"><h3 style="margin:0 0 2px">'+esc(UB_PLANOS[UBF.sala].nombre)+' <small>pincha un pie para ver sus palets · más claro = pie a medias · rayado = no se usa</small></h3>'+ubPlanoHTML(UBF.sala,{click:true, alto:(window.innerHeight||900)-_ubTopH()-14})+'</div>';
   ubEspDeSala(UBF.sala).forEach(function(z){ h+='<div id="ub-esp-'+z+'">'+ubEspHTML(z)+'</div>'; });
   $('ub-body').innerHTML=h; ubEnlSala(ubTabPlano); ubEnlEsp($('ub-body'));
   if(UBF.verPick){ var _pk=$('ub-esp-'+UBF.verPick); UBF.verPick=0; if(_pk){ setTimeout(function(){ try{ _pk.scrollIntoView({block:'start'}); }catch(e){} },60); return; } }
@@ -4388,7 +4388,7 @@ function ubAjustarPanel(z,f){
 }
 function ubPanelFila(z,f){
   $('p-tit').textContent='Fila '+ubCod(z,f);
-  $('p-sub').textContent=UB_PLANOS[UB_ZONAS[z].sala].nombre+' · vista desde la puerta · pincha un palé para ver su historial';
+  $('p-sub').textContent=UB_PLANOS[UB_ZONAS[z].sala].nombre+' · vista desde la puerta · pincha un palet para ver su historial';
   $('p-body').innerHTML=ubFilaHTML(z,f);
   ubEnlFila($('p-body'));
   $('panel').hidden=false; $('velo').hidden=false;
@@ -4398,14 +4398,14 @@ function ubPanelPie(z,f,p){
   var l=ubVigentes().filter(function(u){ return u.zona===z && u.fila===f && u.pie===p; }).sort(function(a,b){ return a.altura-b.altura; });
   $('p-tit').textContent='Pie '+ubCod(z,f,p);
   var npF=ubVigentes().filter(function(u){ return u.zona===z && u.fila===f; }).length;
-  $('p-sub').textContent=UB_PLANOS[UB_ZONAS[z].sala].nombre+' · caben '+ubMax(z,f,p)+' palés en este pie · fila: '+npF+' de '+ubCapFila(z,f);
+  $('p-sub').textContent=UB_PLANOS[UB_ZONAS[z].sala].nombre+' · caben '+ubMax(z,f,p)+' palets en este pie · fila: '+npF+' de '+ubCapFila(z,f);
   var h='';
   if(!l.length) h+='<p class="sinv">Este pie está libre.</p>';
-  else { h+='<table class="ptab"><thead><tr><th>Altura</th><th>Fabricado</th><th>Tipo · variedad · formato</th><th class="r">Pzas</th><th>Palé</th><th>Ubicado</th></tr></thead><tbody>';
+  else { h+='<table class="ptab"><thead><tr><th>Altura</th><th>Fabricado</th><th>Tipo · variedad · formato</th><th class="r">Pzas</th><th>Palet</th><th>Ubicado</th></tr></thead><tbody>';
     l.forEach(function(u,k){ var e=ubEstadoDe(u), fab=fechaFabKey(u.id);
-      // (v54) Orden de columnas de Joaquín: altura, fabricado, tipo, piezas, palé, ubicado
+      // (v54) Orden de columnas de Joaquín: altura, fabricado, tipo, piezas, palet, ubicado
       h+='<tr data-k="'+k+'"><td><b>A'+u.altura+'</b>'+(u.altura===1?' <small>arriba</small>':'')+'</td><td>'+(fab?dmy(fab):'')+'</td><td>'+esc(clavePalet(u.id))+'</td><td class="r"><b>'+(e?e.pz:(parsearId(u.id).piezas||''))+'</b></td><td class="mono">'+esc(u.id)+'</td><td>'+(u.fecha?fDia(new Date(u.fecha)):'')+(u.quien?' · '+esc(u.quien):'')+'</td></tr>'; });
-    h+='</tbody></table><p style="font-size:13px;color:var(--muted)">Pincha un palé para ver su historial.</p>'; }
+    h+='</tbody></table><p style="font-size:13px;color:var(--muted)">Pincha un palet para ver su historial.</p>'; }
   h+='<h3 class="pbt">Fila '+ubCod(z,f)+' entera <small>vista desde la puerta · pincha P1, P2… para ver otro pie</small></h3>'+ubFilaHTML(z,f,null,null,p);
   $('p-body').innerHTML=h;
   $('p-body').querySelectorAll('th[data-ubpie]').forEach(function(th){ th.onclick=function(){ ubPanelPie(z,f,+th.getAttribute('data-ubpie')); }; });
@@ -4415,9 +4415,9 @@ function ubPanelPie(z,f,p){
   ubAjustarPanel(z,f);
 }
 
-// ── Buscar un palé ──
+// ── Buscar un palet ──
 function ubBuscar(){
-  var h='<div class="filt"><label>ID del palé (pega el ID o parte del número)<input type="search" id="ub-q" value="'+esc(UBF.q)+'" style="min-width:380px;font-size:18px" placeholder="Ej: 226334122108"></label><button class="btn pri" id="ub-ok">🔎 Buscar</button></div><div id="ub-res"></div>';
+  var h='<div class="filt"><label>ID del palet (pega el ID o parte del número)<input type="search" id="ub-q" value="'+esc(UBF.q)+'" style="min-width:380px;font-size:18px" placeholder="Ej: 226334122108"></label><button class="btn pri" id="ub-ok">🔎 Buscar</button></div><div id="ub-res"></div>';
   $('ub-body').innerHTML=h;
   function ir2(){
     UBF.q=$('ub-q').value.trim(); ubGuardarF();
@@ -4430,17 +4430,17 @@ function ubBuscar(){
         +'<div style="font-size:15px;margin-top:4px">Dentro de la '+esc(UB_PLANOS[UB_ESP[u.zona].sala].nombre)+', sin fila</div>'
         +'<div style="font-size:14px;color:var(--muted);margin-top:4px"><span class="mono">'+esc(u.id)+'</span> · '+esc(clavePalet(u.id))+' · '+(e?e.pz:(parsearId(u.id).piezas||''))+' pzas'+(fechaFabKey(u.id)?' · fabricado '+dmy(fechaFabKey(u.id)):'')+'</div>'
         +'<div style="font-size:13px;color:var(--muted);margin-top:2px">Apuntado '+(u.fecha?'el '+fDia(new Date(u.fecha)):'')+(u.quien?' por '+esc(u.quien):'')+'</div>'
-        +'<button class="btn" data-hist="'+esc(u.id)+'" style="margin-top:10px">📜 Historial del palé</button></div>'; }).join('');
+        +'<button class="btn" data-hist="'+esc(u.id)+'" style="margin-top:10px">📜 Historial del palet</button></div>'; }).join('');
       r.querySelectorAll('[data-hist]').forEach(function(b){ b.onclick=function(){ verPale(ubIdReg(b.getAttribute('data-hist'))); }; });
       return;
     }
     if(!l.length){
       var est=Object.keys(ubEstados()).map(function(k){ return UBE.m[k]; }).filter(function(e){ return e.id.replace(/\s/g,'').indexOf(q)>=0; });
-      r.innerHTML='<div class="vacio">Ningún palé con '+esc(q)+' tiene ubicación en cámara.'+(est.length?('<br><br>'+est.slice(0,8).map(function(e){ return '<span class="mono">'+esc(e.id)+'</span> · '+(e.salio?'vendido / salido':(e.sala?('ahora en <b>'+esc(sl(e.sala))+'</b>'):'sin sala'))+(UB_PLANOS[e.sala]?' · <b style="color:var(--bad)">sin ubicar</b>':''); }).join('<br>')):'')+'</div>';
+      r.innerHTML='<div class="vacio">Ningún palet con '+esc(q)+' tiene ubicación en cámara.'+(est.length?('<br><br>'+est.slice(0,8).map(function(e){ return '<span class="mono">'+esc(e.id)+'</span> · '+(e.salio?'vendido / salido':(e.sala?('ahora en <b>'+esc(sl(e.sala))+'</b>'):'sin sala'))+(UB_PLANOS[e.sala]?' · <b style="color:var(--bad)">sin ubicar</b>':''); }).join('<br>')):'')+'</div>';
       return;
     }
     if(l.length>1){
-      r.innerHTML='<div class="tbl-wrap" style="max-height:none;margin-bottom:12px"><table><thead><tr><th>Palé</th><th>Ubicación</th><th>Tipo · variedad · formato</th><th style="text-align:right">Pzas</th></tr></thead><tbody>'
+      r.innerHTML='<div class="tbl-wrap" style="max-height:none;margin-bottom:12px"><table><thead><tr><th>Palet</th><th>Ubicación</th><th>Tipo · variedad · formato</th><th style="text-align:right">Pzas</th></tr></thead><tbody>'
         +l.map(function(u,k){ return '<tr data-k="'+k+'"><td class="mono">'+esc(u.id)+'</td><td class="mono"><b>'+esc(u.codigo||ubCod(u.zona,u.fila,u.pie,u.altura))+'</b></td><td>'+esc(clavePalet(u.id))+'</td><td class="num">'+((ubEstadoDe(u)||{}).pz||'')+'</td></tr>'; }).join('')+'</tbody></table></div><div id="ub-uno"></div>';
       r.querySelector('tbody').onclick=function(ev){ var tr=ev.target.closest('tr'); if(tr) ubUno(l[+tr.getAttribute('data-k')], $('ub-uno')); };
       return;
@@ -4457,7 +4457,7 @@ function ubUno(u, dest){
     +'<div style="font-size:15px;margin-top:4px">'+esc(UB_PLANOS[sala].nombre)+' · zona <b>'+u.zona+'</b> · fila <b>'+u.fila+'</b> · pie <b>'+u.pie+'</b>'+(u.pie===1?' (junto al pasillo)':'')+' · altura <b>'+u.altura+'</b>'+(nom[u.altura]?' ('+nom[u.altura]+')':'')+'</div>'
     +'<div style="font-size:14px;color:var(--muted);margin-top:4px"><span class="mono">'+esc(u.id)+'</span> · '+esc(clavePalet(u.id))+' · '+(e?e.pz:(parsearId(u.id).piezas||''))+' pzas'+(fechaFabKey(u.id)?' · fabricado '+dmy(fechaFabKey(u.id)):'')+'</div>'
     +'<div style="font-size:13px;color:var(--muted);margin-top:2px">Ubicado '+(u.fecha?'el '+fDia(new Date(u.fecha)):'')+(u.quien?' por '+esc(u.quien):'')+'</div>'
-    +'<button class="btn" id="ub-hist" style="margin-top:10px">📜 Historial del palé</button></div>'
+    +'<button class="btn" id="ub-hist" style="margin-top:10px">📜 Historial del palet</button></div>'
     +'<div style="flex:1;min-width:280px"><h3 class="pbt" style="margin-top:0">Fila '+ubCod(u.zona,u.fila)+' <small>vista desde la puerta</small></h3>'+ubFilaHTML(u.zona,u.fila,u.id)+'</div></div>'
     +ubPlanoHTML(sala,{marca:u, max:34})+'</div>';
   dest.innerHTML=h;
@@ -4481,8 +4481,8 @@ function ubCuadre(sala){
 }
 function ubTabCuadre(){
   var c=ubCuadre(UBF.sala), ver=UBF.cuVer||'sin';
-  var h=ubSelSala()+'<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)">Se compara dónde dicen los <b>registros</b> que está cada palé con lo que se ha <b>ubicado</b> en el móvil. '
-    +'<b>Sin ubicar</b>: el stock lo pone en esta cámara pero nadie lo ha colocado en una fila ni en picking. <b>Ya no están</b>: tienen ubicación aquí, pero un registro posterior lo saca de la cámara (o se vendió); en el móvil ese hueco ya cuenta como libre. Si el palé sigue físicamente ahí, falta corregir un registro.</div>'
+  var h=ubSelSala()+'<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)">Se compara dónde dicen los <b>registros</b> que está cada palet con lo que se ha <b>ubicado</b> en el móvil. '
+    +'<b>Sin ubicar</b>: el stock lo pone en esta cámara pero nadie lo ha colocado en una fila ni en picking. <b>Ya no están</b>: tienen ubicación aquí, pero un registro posterior lo saca de la cámara (o se vendió); en el móvil ese hueco ya cuenta como libre. Si el palet sigue físicamente ahí, falta corregir un registro.</div>'
     +'<div class="chips" id="cu-ch" style="margin-bottom:10px"><button data-v="sin" class="'+(ver==='sin'?'on':'')+'">En cámara sin ubicar ('+c.sin.length+')</button><button data-v="cad" class="'+(ver==='cad'?'on':'')+'">Ubicados que ya no están ('+c.caducadas.length+')</button></div>';
   var l;
   if(ver==='sin'){
@@ -4492,23 +4492,23 @@ function ubTabCuadre(){
     if(UBF.cuHoy) l=l.filter(function(e){ return e.tSala>=_h0.getTime(); });
     if(c.sin.length) h+='<div class="chips" id="cu-hoy" style="margin:-4px 0 8px"><button data-h="0" class="'+(UBF.cuHoy?'':'on')+'">Todos ('+c.sin.length+')</button><button data-h="1" class="'+(UBF.cuHoy?'on':'')+'">Entraron hoy ('+nHoy+')</button></div>';
     if(l.length && ubPermitido()) h+='<div class="card" id="cu-col" style="padding:10px 16px;margin-bottom:10px"></div>';
-    if(!l.length) h+='<div class="vacio">'+(UBF.cuHoy?'Hoy no ha entrado ninguno sin ubicar. 👍':'Todos los palés que el stock pone en esta cámara están ubicados. 👍')+'</div>';
+    if(!l.length) h+='<div class="vacio">'+(UBF.cuHoy?'Hoy no ha entrado ninguno sin ubicar. 👍':'Todos los palets que el stock pone en esta cámara están ubicados. 👍')+'</div>';
     else { var pz=0; l.forEach(function(e){ pz+=e.pz; });
-      h+='<p style="font-size:14px;color:var(--muted);margin:0 0 6px">'+l.length+' palés · '+fmtN(pz)+' piezas · del que lleva más tiempo en la cámara al último que entró.</p>'
-        +'<div class="tbl-wrap"><table id="cu-t"><thead><tr><th>Palé</th><th>Tipo · variedad · formato</th><th>Lote</th><th style="text-align:right">Pzas</th><th>Fabricado</th><th>En la cámara desde</th>'+(ubPermitido()?'<th></th>':'')+'</tr></thead><tbody>'
+      h+='<p style="font-size:14px;color:var(--muted);margin:0 0 6px">'+l.length+' palets · '+fmtN(pz)+' piezas · del que lleva más tiempo en la cámara al último que entró.</p>'
+        +'<div class="tbl-wrap"><table id="cu-t"><thead><tr><th>Palet</th><th>Tipo · variedad · formato</th><th>Lote</th><th style="text-align:right">Pzas</th><th>Fabricado</th><th>En la cámara desde</th>'+(ubPermitido()?'<th></th>':'')+'</tr></thead><tbody>'
         +l.map(function(e,k){ var i=parsearId(e.id); return '<tr data-k="'+k+'"'+(ubPermitido()?' style="cursor:pointer" title="Pincha para elegirlo y luego pincha su hueco arriba"':'')+'><td class="mono"><a href="#" data-ficha="'+k+'">'+esc(e.id)+'</a></td><td><i class="ub-dot" style="background:'+ubCol(i.tipo)+'"></i>'+esc(clavePalet(e.id))+'</td><td class="mono">'+esc(i.loteCorto||i.lote)+'</td><td class="num">'+fmtN(e.pz)+'</td><td>'+dmy(fechaFabKey(e.id))+'</td><td>'+(e.tSala>0?fDia(new Date(e.tSala)):'')+'</td>'+(ubPermitido()?'<td><button class="btn" data-ubicar="'+k+'">📍 Ubicar</button></td>':'')+'</tr>'; }).join('')+'</tbody></table></div>';
     }
   } else {
     l=c.caducadas;
     if(!l.length) h+='<div class="vacio">Ninguna ubicación de esta cámara está desfasada. 👍</div>';
-    // (v111) Liberar de una vez los huecos de los palés que ya salieron (Joaquín, 27/11).
+    // (v111) Liberar de una vez los huecos de los palets que ya salieron (Joaquín, 27/11).
     // Desde la API 36 se liberan solos al registrar la salida; esto limpia los de antes.
-    else h+=(ubPermitido()?'<div style="margin:0 0 10px"><button class="btn" id="cu-lib">Liberar estos '+l.length+' huecos</button> <small style="color:var(--muted)">Quita la ubicación a los palés que ya no están; el hueco queda libre.</small></div>':'')
-      +'<div class="tbl-wrap"><table id="cu-t"><thead><tr><th>Palé</th><th>Ubicado en</th><th>Ubicado</th><th>Según los registros, ahora</th><th>Desde</th></tr></thead><tbody>'
+    else h+=(ubPermitido()?'<div style="margin:0 0 10px"><button class="btn" id="cu-lib">Liberar estos '+l.length+' huecos</button> <small style="color:var(--muted)">Quita la ubicación a los palets que ya no están; el hueco queda libre.</small></div>':'')
+      +'<div class="tbl-wrap"><table id="cu-t"><thead><tr><th>Palet</th><th>Ubicado en</th><th>Ubicado</th><th>Según los registros, ahora</th><th>Desde</th></tr></thead><tbody>'
       +l.map(function(x,k){ var e=x.e; return '<tr data-k="'+k+'"><td class="mono">'+esc(x.u.id)+'</td><td class="mono"><b>'+esc(x.u.codigo||ubCod(x.u.zona,x.u.fila,x.u.pie,x.u.altura))+'</b></td><td>'+(x.u.fecha?fDia(new Date(x.u.fecha)):'')+(x.u.quien?' · '+esc(x.u.quien):'')+'</td><td><b>'+(e?(e.salio?'Vendido / salido':esc(sl(e.sala)||'sin sala')):'—')+'</b></td><td>'+(e&&e.tSala>0?fDia(new Date(e.tSala)):'')+'</td></tr>'; }).join('')+'</tbody></table></div>';
   }
-  // (v129) Recuperar palés que el servidor dio de BAJA por error (30/11, fila de Paco)
-  if(ubPermitido()) h+='<div class="card" style="padding:10px 16px;margin-top:12px"><b>Recuperar ubicaciones borradas por error</b> <small style="color:var(--muted)">(palés que perdieron su hueco por un fallo o por un registro de salida que luego se eliminó · últimos 7 días)</small><div style="margin-top:6px"><button class="btn" id="cu-rec">Buscar</button></div><div id="cu-rec-r" style="margin-top:6px"></div></div>';
+  // (v129) Recuperar palets que el servidor dio de BAJA por error (30/11, fila de Paco)
+  if(ubPermitido()) h+='<div class="card" style="padding:10px 16px;margin-top:12px"><b>Recuperar ubicaciones borradas por error</b> <small style="color:var(--muted)">(palets que perdieron su hueco por un fallo o por un registro de salida que luego se eliminó · últimos 7 días)</small><div style="margin-top:6px"><button class="btn" id="cu-rec">Buscar</button></div><div id="cu-rec-r" style="margin-top:6px"></div></div>';
   $('ub-body').innerHTML=h; ubEnlSala(ubTabCuadre);
   if($('cu-rec')) $('cu-rec').onclick=function(){
     var r=$('cu-rec-r'); r.textContent='Buscando…';
@@ -4516,11 +4516,11 @@ function ubTabCuadre(){
       var c=(j&&j.candidatos)||[], bj=(j&&j.bajas)||[];
       // (v130) Todas las bajas de las últimas 24 h, agrupadas por quién y sesión, para ver qué pasó
       var gr={}; bj.forEach(function(b){ var k=b.quien+'|'+b.sesion; (gr[k]=gr[k]||{quien:b.quien, sesion:b.sesion, n:0, desde:b.fecha, hasta:b.fecha, huecos:{}}); gr[k].n++; gr[k].hasta=b.fecha; gr[k].huecos[String(b.codigo).replace(/-P\d+-A\d+$/,'')]=1; });
-      var bjH='<details style="margin-top:10px"'+(c.length?'':' open')+'><summary><b>Bajas de los últimos 7 días</b> ('+bj.length+')</summary><div class="tbl-wrap"><table><thead><tr><th>Quién</th><th>Sesión</th><th>Palés</th><th>Filas</th><th>Cuándo</th></tr></thead><tbody>'
+      var bjH='<details style="margin-top:10px"'+(c.length?'':' open')+'><summary><b>Bajas de los últimos 7 días</b> ('+bj.length+')</summary><div class="tbl-wrap"><table><thead><tr><th>Quién</th><th>Sesión</th><th>Palets</th><th>Filas</th><th>Cuándo</th></tr></thead><tbody>'
         +Object.keys(gr).map(function(k){ var g=gr[k]; return '<tr><td>'+esc(g.quien)+'</td><td class="mono">'+esc(g.sesion)+'</td><td class="num">'+g.n+'</td><td class="mono">'+esc(Object.keys(g.huecos).join(', '))+'</td><td>'+esc(g.desde)+(g.hasta!==g.desde?' → '+esc(g.hasta):'')+'</td></tr>'; }).join('')+'</tbody></table></div>'
-        +'<div class="tbl-wrap" style="margin-top:6px"><table><thead><tr><th>Cuándo</th><th>Quién</th><th>Palé</th><th>Hueco</th><th>Sesión</th></tr></thead><tbody>'+bj.slice(-120).reverse().map(function(b){ return '<tr><td>'+esc(b.fecha)+'</td><td>'+esc(b.quien)+'</td><td class="mono">'+esc(b.id)+'</td><td class="mono">'+esc(b.codigo)+'</td><td class="mono">'+esc(b.sesion)+'</td></tr>'; }).join('')+'</tbody></table></div></details>';
+        +'<div class="tbl-wrap" style="margin-top:6px"><table><thead><tr><th>Cuándo</th><th>Quién</th><th>Palet</th><th>Hueco</th><th>Sesión</th></tr></thead><tbody>'+bj.slice(-120).reverse().map(function(b){ return '<tr><td>'+esc(b.fecha)+'</td><td>'+esc(b.quien)+'</td><td class="mono">'+esc(b.id)+'</td><td class="mono">'+esc(b.codigo)+'</td><td class="mono">'+esc(b.sesion)+'</td></tr>'; }).join('')+'</tbody></table></div></details>';
       if(!c.length){ r.innerHTML='<p>No hay ninguno que recuperar con la regla de la sesión.</p>'+bjH; return; }
-      r.innerHTML='<p><b>'+c.length+'</b> palé'+(c.length===1?'':'s')+' para volver a poner en su hueco:</p><div class="tbl-wrap"><table><thead><tr><th>Palé</th><th>Hueco</th><th>Lo puso</th><th></th></tr></thead><tbody>'
+      r.innerHTML='<p><b>'+c.length+'</b> palet'+(c.length===1?'':'s')+' para volver a poner en su hueco:</p><div class="tbl-wrap"><table><thead><tr><th>Palet</th><th>Hueco</th><th>Lo puso</th><th></th></tr></thead><tbody>'
         +c.map(function(x){ return '<tr><td class="mono">'+esc(x.id)+'</td><td class="mono"><b>'+esc(x.codigo)+'</b></td><td>'+esc(x.quien)+'</td><td>'+(x.libre?'':'<span style="color:var(--bad)">hueco ocupado: no se toca</span>')+'</td></tr>'; }).join('')+'</tbody></table></div>'
         +'<button class="btn pri" id="cu-rec-ok" style="margin-top:8px">Volver a ponerlos</button>'+bjH;
       $('cu-rec-ok').onclick=function(){ this.disabled=true; this.textContent='Recuperando…';
@@ -4547,7 +4547,7 @@ function ubTabCuadre(){
 }
 // (v132) COLOCAR SEGUIDOS (Joaquín, 30/11): a Paco se le borraron las ubicaciones de la
 // fila CF2-F10 y los movimientos sí estaban. En vez de hacerle desmontar la fila, desde
-// aquí se elige la fila, se pincha un palé de la lista y luego su hueco (+): se guarda al
+// aquí se elige la fila, se pincha un palet de la lista y luego su hueco (+): se guarda al
 // momento, sin preguntar, y queda elegido el siguiente de la lista.
 function ubCuColocar(l){
   var box=$('cu-col'), sala=UBF.sala, zonas=Object.keys(UB_ZONAS).filter(function(z){ return UB_ZONAS[z].sala===sala; });
@@ -4571,9 +4571,9 @@ function ubCuColocar(l){
   }
   function pintar(){
     var id=sel>=0?l[sel].id:'';
-    box.innerHTML='<b>Colocar en una fila</b> <small style="color:var(--muted)">Pincha un palé de la lista y luego su hueco (+). Se guarda al momento.</small>'
+    box.innerHTML='<b>Colocar en una fila</b> <small style="color:var(--muted)">Pincha un palet de la lista y luego su hueco (+). Se guarda al momento.</small>'
       +'<div class="filt" style="margin:6px 0"><label>Zona<select id="cc-z">'+zonas.map(function(x){ return '<option'+(x===z?' selected':'')+'>'+x+'</option>'; }).join('')+'</select></label><label>Fila<select id="cc-f">'+opF()+'</select></label></div>'
-      +'<div style="font-size:15px;margin:2px 0 4px">'+(id?'Elegido: <b class="mono">'+esc(id)+'</b> · '+esc(clavePalet(id))+' ('+fmtN(l[sel].pz)+')':'<span style="color:var(--muted)">Ningún palé elegido</span>')+'</div>'
+      +'<div style="font-size:15px;margin:2px 0 4px">'+(id?'Elegido: <b class="mono">'+esc(id)+'</b> · '+esc(clavePalet(id))+' ('+fmtN(l[sel].pz)+')':'<span style="color:var(--muted)">Ningún palet elegido</span>')+'</div>'
       +(f?_todos():'')
       +'<div id="cc-rej">'+(f?ubFilaHTML(z,f,null,id||null):'')+'</div>';
     $('cc-z').onchange=function(){ z=this.value; f=0; UBF.cuZ=z; UBF.cuF=0; ubGuardarF(); pintar(); };
@@ -4584,7 +4584,7 @@ function ubCuColocar(l){
     if($('cc-ya')) $('cc-ya').onclick=function(){ var pl=_plan(); if(!pl.length) return; this.disabled=true; this.textContent='Guardando…';
       fetch(API_URL,{method:'POST', body:JSON.stringify({_SHEET:'UBICACION', accion:'mover', pales:pl.map(function(x){ return {id:x.id, zona:z, fila:f, pie:x.p, altura:x.a}; }), _QUIEN:(CU&&CU.n)||'', sesion:'OFCOL'+Date.now()})})
         .then(function(r){ return r.json(); }).then(function(j){
-          if(j && j.ocupados){ alert('No se ha puesto ninguno: estos huecos los tiene otro palé → '+j.ocupados.map(function(o){ return o.codigo; }).join(', ')+'. Pulsa Recargar arriba.'); pintar(); return; }
+          if(j && j.ocupados){ alert('No se ha puesto ninguno: estos huecos los tiene otro palet → '+j.ocupados.map(function(o){ return o.codigo; }).join(', ')+'. Pulsa Recargar arriba.'); pintar(); return; }
           if(!(j && j.ok)){ alert('No se ha guardado: '+((j&&j.error)||'inténtalo otra vez')); pintar(); return; }
           pl.forEach(function(x){ var kk=ubKey(x.id); UB.lista=UB.lista.filter(function(u){ return ubKey(u.id)!==kk; }); UB.lista.push({id:x.id, codigo:ubCod(z,f,x.p,x.a), zona:z, fila:f, pie:x.p, altura:x.a, fecha:Date.now(), quien:(CU&&CU.n)||''}); hechos[x.k]=1; });
           sel=sigue(0); marcar(); pintar();
@@ -4601,7 +4601,7 @@ function ubCuColocar(l){
 // ── (v44) DAR UNA UBICACIÓN / RECOLOCAR DESDE LA OFICINA ──
 // Solo quien tenga ACCESO UBICACION en la hoja de operarios, y Admin.
 // Se elige zona y fila, sale la fila como en el papel y se pincha el hueco
-// libre (+). Si el hueco lo tiene otro palé, se avisa y solo se cambia si se
+// libre (+). Si el hueco lo tiene otro palet, se avisa y solo se cambia si se
 // confirma. Escribe con la misma API que el móvil (accion 'poner').
 function ubPermitido(){ if(!CU) return false; var r=' '+String(CU.rol||'').toUpperCase().replace(/[\/,;|\.\-]+/g,' ')+' '; return r.indexOf(' ADMIN ')>=0 || !!CU.ubicacion; }
 function ubDePale(id){ var k=ubKey(id); return ubVigentes().filter(function(u){ return ubKey(u.id)===k; })[0]||null; }
@@ -4615,7 +4615,7 @@ function ubPoner(id, z, f, p, a, forzar, hecho){
         var _ko=ubKey(j.ocupado), _oc=UB.lista.filter(function(x){ return ubKey(x.id)===_ko; })[0];
         // (v131) Solo sin preguntar si se SABE que ya salió; si la lista no lo tiene, se pregunta (30/11, CF2-F10)
         if(_oc && !ubVigente(_oc)){ ubPoner(id,z,f,p,a,true,hecho); return; }
-        if(confirm('El hueco '+cod+' lo tiene el palé '+j.ocupado+'.\n\n¿Quitarlo de ahí y poner '+id+'?')) ubPoner(id,z,f,p,a,true,hecho); return; }
+        if(confirm('El hueco '+cod+' lo tiene el palet '+j.ocupado+'.\n\n¿Quitarlo de ahí y poner '+id+'?')) ubPoner(id,z,f,p,a,true,hecho); return; }
       if(!(j && j.ok)){ alert('No se ha guardado: '+((j&&j.error)||'inténtalo otra vez')); return; }
       var k=ubKey(id);
       UB.lista=UB.lista.filter(function(x){ return ubKey(x.id)!==k && (esp || (x.codigo||ubCod(x.zona,x.fila,x.pie,x.altura))!==cod); });
@@ -4625,10 +4625,10 @@ function ubPoner(id, z, f, p, a, forzar, hecho){
     }).catch(function(){ alert('Sin conexión: no se ha guardado.'); });
 }
 // Formulario común: zona, fila y la fila con sus huecos. dest = contenedor.
-// (v128) UN PALÉ SOLO SE UBICA EN LA CÁMARA DONDE ESTÁ SEGÚN LOS REGISTROS (Joaquín,
-// 28/11: se pudo ubicar en CM1 un palé que estaba en Cámara Frío). Si está en otra
+// (v128) UN PALET SOLO SE UBICA EN LA CÁMARA DONDE ESTÁ SEGÚN LOS REGISTROS (Joaquín,
+// 28/11: se pudo ubicar en CM1 un palet que estaba en Cámara Frío). Si está en otra
 // sala, primero hay que registrar el movimiento (botón que lleva a Entrada registro
-// con el palé y el origen puestos). Sin ningún registro de sala, se deja elegir.
+// con el palet y el origen puestos). Sin ningún registro de sala, se deja elegir.
 function ubIrMovimiento(id, desde){
   PP.sec='MOVIMIENTO'; PP.prod=''; PP.lote=''; PP.dest=null; PP.orig=(desde&&desde!=='9.VENTA')?desde:''; PP.op=''; PP.obs=''; PP.hecho=null; PP.busca=[];
   PP.pales=[{pid:id, na:0}];
@@ -4637,9 +4637,9 @@ function ubIrMovimiento(id, desde){
 }
 function ubFormPoner(dest, id, alHacer){
   var u=ubDePale(id), e=ubEstados()[ubKey(id)], sala=(e&&e.sala)||'';
-  if(e && e.salio){ dest.innerHTML='<p style="color:var(--bad);font-size:15px;margin:6px 0">Según los registros este palé <b>ya salió</b> (venta o selección): no se puede ubicar.</p>'; return; }
+  if(e && e.salio){ dest.innerHTML='<p style="color:var(--bad);font-size:15px;margin:6px 0">Según los registros este palet <b>ya salió</b> (venta o selección): no se puede ubicar.</p>'; return; }
   if(sala && !UB_PLANOS[sala]){
-    dest.innerHTML='<p style="color:var(--bad);font-size:15px;margin:6px 0">Según los registros este palé está en <b>'+esc(sl(sala))+'</b>. Para ubicarlo en una cámara, primero registra el movimiento.</p><button class="btn pri" id="up-mov">Registrar el movimiento</button>';
+    dest.innerHTML='<p style="color:var(--bad);font-size:15px;margin:6px 0">Según los registros este palet está en <b>'+esc(sl(sala))+'</b>. Para ubicarlo en una cámara, primero registra el movimiento.</p><button class="btn pri" id="up-mov">Registrar el movimiento</button>';
     dest.querySelector('#up-mov').onclick=function(){ ubIrMovimiento(id, sala); }; return;
   }
   var _zonasOk=Object.keys(UB_ZONAS).filter(function(z){ return !sala || UB_ZONAS[z].sala===sala; });
@@ -4650,20 +4650,20 @@ function ubFormPoner(dest, id, alHacer){
     +'<div class="filt" style="margin:6px 0"><label>Zona<select class="up-z">'+_zonasOk.map(function(z){ return '<option'+(z===zDef?' selected':'')+'>'+z+'</option>'; }).join('')+'</select></label>'
     +'<label>Fila<select class="up-f">'+opF(zDef)+'</select></label>'
     +Object.keys(UB_ESP).filter(function(z){ return !sala || UB_ESP[z].sala===sala; }).map(function(z){ return '<button class="btn up-esp" data-esp="'+z+'" style="align-self:flex-end">'+UB_ESP[z].ico+' Poner en '+UB_ESP[z].nom+' · '+UB_ESP[z].cam+'</button>'; }).join('')+'</div>'
-    +'<div class="up-rej"></div><p style="font-size:13px;color:var(--muted);margin:4px 0">Pincha el hueco libre (+) donde está el palé.</p>';
+    +'<div class="up-rej"></div><p style="font-size:13px;color:var(--muted);margin:4px 0">Pincha el hueco libre (+) donde está el palet.</p>';
   var zs=dest.querySelector('.up-z'), fs=dest.querySelector('.up-f'), rj=dest.querySelector('.up-rej');
   var _um=dest.querySelector('#up-mov'); if(_um) _um.onclick=function(ev){ ev.preventDefault(); ubIrMovimiento(id, sala); };
   function pintar(){ var z=zs.value, f=+fs.value; rj.innerHTML=(z&&f)?ubFilaHTML(z,f,id,id):'';
     rj.querySelectorAll('[data-poner]').forEach(function(td){ td.onclick=function(){ var pa=td.getAttribute('data-poner').split('|'), cod=ubCod(z,f,+pa[0],+pa[1]);
-      if(!confirm('¿Poner el palé '+id+' en '+cod+'?')) return;
+      if(!confirm('¿Poner el palet '+id+' en '+cod+'?')) return;
       td.textContent='…'; ubPoner(id, z, f, +pa[0], +pa[1], false, function(c){ pintar(); if(alHacer) alHacer(c); }); }; }); }
   zs.onchange=function(){ fDef=''; fs.innerHTML=opF(zs.value); rj.innerHTML=''; };
   dest.querySelectorAll('.up-esp').forEach(function(b){ b.onclick=function(){ var z=b.getAttribute('data-esp');
-    if(!confirm('¿Poner el palé '+id+' en '+UB_ESP[z].nom+' ('+sl(UB_ESP[z].sala)+')?')) return;
+    if(!confirm('¿Poner el palet '+id+' en '+UB_ESP[z].nom+' ('+sl(UB_ESP[z].sala)+')?')) return;
     b.disabled=true; ubPoner(id, z, 0, 0, 0, false, function(c){ b.disabled=false; pintar(); if(alHacer) alHacer(c); }); }; });
   fs.onchange=pintar; pintar();
 }
-// Panel lateral para un palé (desde el cuadre o el historial)
+// Panel lateral para un palet (desde el cuadre o el historial)
 function ubPanelPoner(id){
   var _u=ubDePale(id), _pk=_u?null:ubEspDePale(id);
   $('p-tit').textContent=((_u||_pk)?'Cambiar ubicación · ':'Dar ubicación · ')+id;
@@ -4672,17 +4672,17 @@ function ubPanelPoner(id){
   ubFormPoner($('up-box'), id, function(cod){ $('p-sub').textContent=clavePalet(id)+' · ubicado en '+cod; $('up-ok').innerHTML='<p style="color:var(--ok,#2e7d32);font-weight:700">✓ Ubicado en '+esc(cod)+'</p>'; });
   $('panel').hidden=false; $('velo').hidden=false;
 }
-// Pestaña Recolocar: se escribe o escanea el palé y se pincha su hueco
+// Pestaña Recolocar: se escribe o escanea el palet y se pincha su hueco
 function ubTabRecolocar(){
-  $('ub-body').innerHTML='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)">Para cambiar palés de hueco <b>dentro de la misma cámara</b>, o dar hueco a los palés antiguos que no lo tienen. Si el palé viene de otra sala, primero hay que registrar el movimiento.</div>'
-    +'<div class="filt"><label>Palé (escribe, pega o escanea el ID)<input type="search" id="rc-q" style="min-width:380px;font-size:18px" placeholder="Ej: 226191113108"></label><button class="btn pri" id="rc-ok">Buscar</button></div><div id="rc-res"></div>';
+  $('ub-body').innerHTML='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)">Para cambiar palets de hueco <b>dentro de la misma cámara</b>, o dar hueco a los palets antiguos que no lo tienen. Si el palet viene de otra sala, primero hay que registrar el movimiento.</div>'
+    +'<div class="filt"><label>Palet (escribe, pega o escanea el ID)<input type="search" id="rc-q" style="min-width:380px;font-size:18px" placeholder="Ej: 226191113108"></label><button class="btn pri" id="rc-ok">Buscar</button></div><div id="rc-res"></div>';
   function ir3(){
     var q=String($('rc-q').value||'').trim(), qd=q.split('!')[0].split('*')[0].replace(/\s/g,''), r=$('rc-res');
     if(qd.length<5){ r.innerHTML='<div class="vacio">Pon al menos 5 cifras.</div>'; return; }
     var est=Object.keys(ubEstados()).map(function(k){ return UBE.m[k]; }).filter(function(e){ return e.id.replace(/\s/g,'').indexOf(qd)>=0 && !e.salio; });
-    if(!est.length){ r.innerHTML='<div class="vacio">No hay ningún palé en stock con '+esc(qd)+'.</div>'; return; }
+    if(!est.length){ r.innerHTML='<div class="vacio">No hay ningún palet en stock con '+esc(qd)+'.</div>'; return; }
     if(est.length>1 && !est.some(function(e){ return e.id.replace(/\s/g,'')===q.replace(/\s/g,''); })){
-      r.innerHTML='<div class="tbl-wrap" style="max-height:320px"><table><thead><tr><th>Palé</th><th>Tipo · variedad · formato</th><th>Ahora</th><th>Ubicación</th></tr></thead><tbody>'
+      r.innerHTML='<div class="tbl-wrap" style="max-height:320px"><table><thead><tr><th>Palet</th><th>Tipo · variedad · formato</th><th>Ahora</th><th>Ubicación</th></tr></thead><tbody>'
         +est.slice(0,50).map(function(e,k){ var u=ubDePale(e.id); return '<tr data-k="'+k+'"><td class="mono">'+esc(e.id)+'</td><td>'+esc(clavePalet(e.id))+'</td><td>'+esc(sl(e.sala)||'—')+'</td><td class="mono">'+(u?'<b>'+esc(u.codigo)+'</b>':'—')+'</td></tr>'; }).join('')+'</tbody></table></div>';
       r.querySelector('tbody').onclick=function(ev){ var tr=ev.target.closest('tr'); if(tr) uno(est[+tr.getAttribute('data-k')].id); };
       return;
@@ -4700,10 +4700,10 @@ function ubTabRecolocar(){
 
 // ── (v45) MOVER ENTRE FILAS (oficina, con permiso de ubicación) ──
 // Dos filas una encima de otra: arriba la de origen y abajo la de destino
-// (pueden ser la misma, para cambiar palés de pie). Se puede:
-//  · pinchar un palé y luego un hueco libre (+) → se mueve ahí;
-//  · arrastrar un palé con el ratón a un hueco libre;
-//  · pinchar un palé y luego otro palé → se intercambian;
+// (pueden ser la misma, para cambiar palets de pie). Se puede:
+//  · pinchar un palet y luego un hueco libre (+) → se mueve ahí;
+//  · arrastrar un palet con el ratón a un hueco libre;
+//  · pinchar un palet y luego otro palet → se intercambian;
 //  · seleccionar varios (un pie entero pinchando su número, o la fila entera) y
 //    «llevar a la fila de abajo»: tal cual (mismo pie y altura) o rellenando los
 //    huecos libres desde el fondo y de abajo arriba, como al llenar con la toro.
@@ -4721,7 +4721,7 @@ function ubTabMover(){
     return h+'</select></label>';
   }
   var nSel=Object.keys(UBM.sel).length;
-  var h='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)"><b>Pincha un palé</b> y luego un <b>hueco libre (+)</b> para moverlo, o <b>arrástralo</b> con el ratón. Pincha un palé y luego <b>otro palé</b> para <b>intercambiarlos</b>. Pinchando el número de un pie (P1, P2…) se selecciona el pie entero; luego, pinchando el número de un pie <b>abajo</b>, se lleva ahí tal cual. Lo de abajo puede ser la misma fila, para cambiar de pie.</div>';
+  var h='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)"><b>Pincha un palet</b> y luego un <b>hueco libre (+)</b> para moverlo, o <b>arrástralo</b> con el ratón. Pincha un palet y luego <b>otro palet</b> para <b>intercambiarlos</b>. Pinchando el número de un pie (P1, P2…) se selecciona el pie entero; luego, pinchando el número de un pie <b>abajo</b>, se lleva ahí tal cual. Lo de abajo puede ser la misma fila, para cambiar de pie.</div>';
   h+='<div class="card" style="padding:10px 16px"><h3 style="margin:0 0 6px">⬆ Fila de origen</h3><div class="filt" style="margin:0 0 6px">'+selZF('o',UBM.zo,UBM.fo)
     +'<button class="btn" id="mv-todo-o">Seleccionar la fila entera</button><button class="btn" id="mv-swap">⇅ Cambiar origen y destino</button></div><div id="mv-gro"></div></div>';
   h+='<div class="card" style="padding:10px 16px;margin-top:10px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
@@ -4747,7 +4747,7 @@ function ubTabMover(){
     });
     cont.querySelectorAll('[data-poner]').forEach(function(td){
       var pa=td.getAttribute('data-poner').split('|');
-      td.onclick=function(){ var ids=Object.keys(UBM.sel); if(ids.length!==1){ msg(ids.length?'Con varios seleccionados usa los botones de «Llevar abajo».':'Primero pincha el palé que quieres mover.'); return; } mover([{id:ids[0], zona:z, fila:f, pie:+pa[0], altura:+pa[1]}]); };
+      td.onclick=function(){ var ids=Object.keys(UBM.sel); if(ids.length!==1){ msg(ids.length?'Con varios seleccionados usa los botones de «Llevar abajo».':'Primero pincha el palet que quieres mover.'); return; } mover([{id:ids[0], zona:z, fila:f, pie:+pa[0], altura:+pa[1]}]); };
       td.ondragover=function(ev){ ev.preventDefault(); td.style.background='#f3d9d9'; };
       td.ondragleave=function(){ td.style.background=''; };
       td.ondrop=function(ev){ ev.preventDefault(); var id=ev.dataTransfer.getData('text/plain'); if(id) mover([{id:id, zona:z, fila:f, pie:+pa[0], altura:+pa[1]}]); };
@@ -4756,7 +4756,7 @@ function ubTabMover(){
     var ths=cont.querySelectorAll('table.ub-fila tr:first-child th'), orden=ubOrdenPies(z), pas=UB_ZONAS[z].pasillo, k0=(pas==='izq'?2:1);
     var esDest=(cont.id==='mv-grd');
     orden.forEach(function(p,i){ var th=ths[k0+i]; if(!th) return; th.style.cursor='pointer'; th.title='Seleccionar el pie '+p;
-      // (v125) Joaquín, 28/11: con palés seleccionados, pinchar el número de un pie
+      // (v125) Joaquín, 28/11: con palets seleccionados, pinchar el número de un pie
       // en la fila de DESTINO los lleva a ese pie, en el mismo orden (el de abajo
       // sigue abajo), encima de lo que ya tenga. Sirve para pasar un pie entero
       // (P3 → P1) dentro de la misma fila o a otra.
@@ -4782,17 +4782,17 @@ function ubTabMover(){
   function mover(lista, sinConfirmar){
     var antes=lista.map(function(m){ var u=ubVigentes().filter(function(x){ return x.id===m.id; })[0]; return u?{id:u.id, zona:u.zona, fila:u.fila, pie:u.pie, altura:u.altura}:null; }).filter(Boolean);
     var res=lista.map(function(m){ return m.id+'  →  '+ubCod(m.zona,m.fila,m.pie,m.altura); });
-    if(!sinConfirmar && !confirm('¿Mover '+lista.length+' palé'+(lista.length===1?'':'s')+'?\n\n'+res.slice(0,12).join('\n')+(res.length>12?'\n… y '+(res.length-12)+' más':''))) return;
+    if(!sinConfirmar && !confirm('¿Mover '+lista.length+' palet'+(lista.length===1?'':'s')+'?\n\n'+res.slice(0,12).join('\n')+(res.length>12?'\n… y '+(res.length-12)+' más':''))) return;
     msg('Guardando…', true);
     fetch(API_URL,{method:'POST', body:JSON.stringify({_SHEET:'UBICACION', accion:'mover', pales:lista, _QUIEN:(CU&&CU.n)||'', sesion:'OF'+Date.now()})})
       .then(function(r){ return r.json(); }).then(function(j){
-        if(j && j.ocupados){ msg('No se ha movido nada: estos huecos los tiene otro palé → '+j.ocupados.map(function(o){ return o.codigo+' ('+o.id+')'; }).join(', ')); return; }
+        if(j && j.ocupados){ msg('No se ha movido nada: estos huecos los tiene otro palet → '+j.ocupados.map(function(o){ return o.codigo+' ('+o.id+')'; }).join(', ')); return; }
         if(!(j && j.ok)){ msg('No se ha guardado: '+((j&&j.error)||'inténtalo otra vez')); return; }
         var mov={}; lista.forEach(function(m){ mov[m.id]=true; });
         UB.lista=UB.lista.filter(function(x){ return !mov[x.id]; });
         lista.forEach(function(m){ UB.lista.push({id:m.id, codigo:ubCod(m.zona,m.fila,m.pie,m.altura), zona:m.zona, fila:m.fila, pie:m.pie, altura:m.altura, fecha:Date.now(), quien:(CU&&CU.n)||''}); });
         UBM.ultimo=antes; UBM.sel={}; window._mvSwapListo=false;
-        ubTabMover(); msg('✓ Movido'+(lista.length>1?'s '+lista.length+' palés':' '+lista[0].id+' a '+ubCod(lista[0].zona,lista[0].fila,lista[0].pie,lista[0].altura)), true);
+        ubTabMover(); msg('✓ Movido'+(lista.length>1?'s '+lista.length+' palets':' '+lista[0].id+' a '+ubCod(lista[0].zona,lista[0].fila,lista[0].pie,lista[0].altura)), true);
       }).catch(function(){ msg('Sin conexión: no se ha guardado.'); });
   }
   function alPie(z,f,p){
@@ -4800,7 +4800,7 @@ function ubTabMover(){
     if(!sel.length) return;
     var hay=ubVigentes().filter(function(u){ return u.zona===z && u.fila===f && u.pie===p && !UBM.sel[u.id]; });
     var max=ubMax(z,f,p), libres=max-hay.length;
-    if(sel.length>libres){ msg('En el pie '+p+' caben '+Math.max(0,libres)+' palé'+(libres===1?'':'s')+' más y has seleccionado '+sel.length+'.'); return; }
+    if(sel.length>libres){ msg('En el pie '+p+' caben '+Math.max(0,libres)+' palet'+(libres===1?'':'s')+' más y has seleccionado '+sel.length+'.'); return; }
     var ocup={}; hay.forEach(function(u){ ocup[u.altura]=1; });
     var alts=[]; for(var a=4;a>4-max;a--) if(!ocup[a]) alts.push(a);   // de abajo arriba
     mover(sel.map(function(u,i){ return {id:u.id, zona:z, fila:f, pie:p, altura:alts[i]}; }));
@@ -4833,10 +4833,10 @@ function ubTabMover(){
   $('mv-rell').onclick=function(){
     if(!UBM.fd){ msg('Elige la fila de destino.'); return; }
     var l=seleccionOrdenada(), hu=huecosLibres(UBM.zd,UBM.fd);
-    if(l.length>hu.length){ msg('En '+ubCod(UBM.zd,UBM.fd)+' solo quedan '+hu.length+' huecos libres y hay '+l.length+' palés seleccionados.'); return; }
+    if(l.length>hu.length){ msg('En '+ubCod(UBM.zd,UBM.fd)+' solo quedan '+hu.length+' huecos libres y hay '+l.length+' palets seleccionados.'); return; }
     mover(l.map(function(u,i){ return {id:u.id, zona:UBM.zd, fila:UBM.fd, pie:hu[i].p, altura:hu[i].a}; }));
   };
-  $('mv-desh').onclick=function(){ if(!UBM.ultimo) return; var a=UBM.ultimo; if(confirm('¿Deshacer el último cambio? Vuelven a su sitio '+a.length+' palé'+(a.length===1?'':'s')+'.')){ mover(a, true); UBM.ultimo=null; } };
+  $('mv-desh').onclick=function(){ if(!UBM.ultimo) return; var a=UBM.ultimo; if(confirm('¿Deshacer el último cambio? Vuelven a su sitio '+a.length+' palet'+(a.length===1?'':'s')+'.')){ mover(a, true); UBM.ultimo=null; } };
 }
 
 // ── Hojas por fila (como la de papel) ──
@@ -4844,12 +4844,12 @@ function ubHojas(){
   var z=UB_ZONAS[UBF.zona]?UBF.zona:'CF1', vig=ubVigentes(), n={};
   vig.forEach(function(u){ if(u.zona===z) n[u.fila]=(n[u.fila]||0)+1; });
   var h='<div class="filt"><label>Zona<select id="hj-z">'+Object.keys(UB_ZONAS).map(function(k){ return '<option'+(k===z?' selected':'')+'>'+k+'</option>'; }).join('')+'</select></label>'
-    +'<button class="btn" id="hj-con">Marcar las que tienen palés</button><button class="btn" id="hj-todas">Marcar todas</button><button class="btn" id="hj-nin">Desmarcar</button><div style="flex:1"></div>'
+    +'<button class="btn" id="hj-con">Marcar las que tienen palets</button><button class="btn" id="hj-todas">Marcar todas</button><button class="btn" id="hj-nin">Desmarcar</button><div style="flex:1"></div>'
     +'<button class="btn pri" id="hj-imp">🖨 Imprimir las marcadas</button></div>'
-    +'<p style="font-size:14px;color:var(--muted);margin:0 0 8px">Una hoja por fila, como la de papel: los pies en columnas (vistos desde la puerta) y las alturas en filas, con la partida, el nº de palé y las piezas. Sirve para el inventario: lo que no cuadre se apunta a mano.</p>'
+    +'<p style="font-size:14px;color:var(--muted);margin:0 0 8px">Una hoja por fila, como la de papel: los pies en columnas (vistos desde la puerta) y las alturas en filas, con la partida, el nº de palet y las piezas. Sirve para el inventario: lo que no cuadre se apunta a mano.</p>'
     +'<div class="ub-hjl">';
   for(var f=UB_FILAS; f>=1; f--){ var cap=ubCapFila(z,f); if(!cap) continue; var k=z+'|'+f;
-    h+='<label class="'+(n[f]?'con':'')+'"><input type="checkbox" data-f="'+f+'"'+(UBF.filas[k]?' checked':'')+'> <b>'+ubCod(z,f)+'</b> <span>'+(n[f]||0)+' / '+cap+' palés</span></label>'; }
+    h+='<label class="'+(n[f]?'con':'')+'"><input type="checkbox" data-f="'+f+'"'+(UBF.filas[k]?' checked':'')+'> <b>'+ubCod(z,f)+'</b> <span>'+(n[f]||0)+' / '+cap+' palets</span></label>'; }
   $('ub-body').innerHTML=h+'</div>';
   $('hj-z').onchange=function(){ UBF.zona=this.value; ubGuardarF(); ubHojas(); };
   function marcar(fn){ $('ub-body').querySelectorAll('[data-f]').forEach(function(c){ var f=+c.getAttribute('data-f'), k=z+'|'+f; c.checked=fn(f); if(c.checked) UBF.filas[k]=1; else delete UBF.filas[k]; }); ubGuardarF(); }
@@ -4883,8 +4883,8 @@ function ubImprimirHojas(z, fs){
     }
     t+='<tr class="tt"><th class="a">TOTAL</th>'+(pas==='izq'?'<td class="ps"></td>':'')+orden.map(function(p){ var x=0; Object.keys(pies[p]||{}).forEach(function(a){ x+=ubPz(pies[p][a]); }); return '<td>'+(x?x.toLocaleString('es-ES')+' pzas':'')+'</td>'; }).join('')+(pas==='der'?'<td class="ps"></td>':'')+'</tr>';
     t+='</table>';
-    return '<div class="pag"><div class="cab"><div class="logo"><div class="n1">el hidalgo</div><div class="n2">Q U E S O S</div></div><div class="tit">UBICACIÓN DE PALÉS · '+esc(UB_PLANOS[sala].nombre.toUpperCase())+'<br><span class="cod">FILA '+ubCod(z,f)+'</span></div><div class="hueco">Revisado:<br><br>Fecha:</div></div>'
-      +'<div class="sub">Zona '+z+' · fila '+f+' de 17 (F01 puerta, F17 fondo) · vista desde la puerta · caben '+ubCapFila(z,f)+' palés · ubicados '+tot+' palés, '+pzT.toLocaleString('es-ES')+' piezas</div>'+t
+    return '<div class="pag"><div class="cab"><div class="logo"><div class="n1">el hidalgo</div><div class="n2">Q U E S O S</div></div><div class="tit">UBICACIÓN DE PALETS · '+esc(UB_PLANOS[sala].nombre.toUpperCase())+'<br><span class="cod">FILA '+ubCod(z,f)+'</span></div><div class="hueco">Revisado:<br><br>Fecha:</div></div>'
+      +'<div class="sub">Zona '+z+' · fila '+f+' de 17 (F01 puerta, F17 fondo) · vista desde la puerta · caben '+ubCapFila(z,f)+' palets · ubicados '+tot+' palets, '+pzT.toLocaleString('es-ES')+' piezas</div>'+t
       +ubRango(ubVigentes().filter(function(u){ return u.zona===z && u.fila===f; })).map(function(r){ return '<div class="rg"><b>'+esc(r.t)+'</b> ('+r.pz.toLocaleString('es-ES')+' pzas): '+esc(r.txt)+'</div>'; }).join('')
       +'<div class="pie">Impreso el '+fDia(hoy)+' a las '+fHora(hoy)+(quien?' por '+esc(quien):'')+' · TraceQueso Oficina · datos de ubicación de las '+fHora(UB.hora)+'</div></div>';
   }).join('');
@@ -5452,7 +5452,7 @@ function peQuitarVB(){
 // ═══════════════════════════════════════════════════════════════════════════
 // (v115) STOCK POR SALAS y PLAN DE TRABAJO — versión de escritorio (Joaquín, 28/11)
 // ───────────────────────────────────────────────────────────────────────────
-// Los mismos números que el móvil: la sala, las piezas y la fecha de cada palé
+// Los mismos números que el móvil: la sala, las piezas y la fecha de cada palet
 // y los criterios de qué toca hacer (golpe de frío, volteo, 2ª capa, salida…)
 // salen de PLANM, que es una COPIA LITERAL del código del móvil
 // (tools/copiar-plan-movil.py). Aquí solo se pinta, en formato informe; los
@@ -5496,7 +5496,7 @@ try{ var _stk=JSON.parse(sessionStorage.getItem('tqof_stk')||'null'); if(_stk){ 
 function stkGuardar(){ try{ sessionStorage.setItem('tqof_stk', JSON.stringify({tipo:STK.tipo, sala:STK.sala, q:STK.q})); }catch(e){} }
 function vistaStock(){
   $('t-tit').textContent='Stock por salas';
-  $('t-sub').textContent='Palés que hay ahora en cada sala, en el orden del proceso (lo mismo que el móvil)';
+  $('t-sub').textContent='Palets que hay ahora en cada sala, en el orden del proceso (lo mismo que el móvil)';
   if(!ROWS.length){ $('cont').innerHTML='<div class="vacio">Cargando registros…</div>'; return; }
   var todos=plPales().filter(function(p){ return SALAS_FLUJO.indexOf(p.sala)>=0; });
   var tipos={}; todos.forEach(function(p){ if(p.tipo) tipos[p.tipo]=1; });
@@ -5509,14 +5509,14 @@ function vistaStock(){
   });
   var h='<div class="filt"><label>Sala<select id="sk-sala"><option value="">Todas</option>'+SALAS_FLUJO.map(function(s){ return '<option value="'+s+'"'+(STK.sala===s?' selected':'')+'>'+esc(sl(s))+'</option>'; }).join('')+'</select></label>'
     +'<label>Tipo<select id="sk-tipo"><option value="">Todos</option>'+Object.keys(tipos).sort().map(function(t){ return '<option'+(STK.tipo===t?' selected':'')+'>'+esc(t)+'</option>'; }).join('')+'</select></label>'
-    +'<label>Buscar<input type="search" id="sk-q" placeholder="Lote o palé" value="'+esc(STK.q)+'"></label>'
+    +'<label>Buscar<input type="search" id="sk-q" placeholder="Lote o palet" value="'+esc(STK.q)+'"></label>'
     +'<div style="flex:1"></div><button class="btn" id="sk-abrir">Abrir todo</button><button class="btn" id="sk-cerrar">Cerrar todo</button></div>';
   // Resumen: una fila por sala, una columna por tipo
   var tCols=Object.keys(tipos).sort().filter(function(t){ return !STK.tipo || t===STK.tipo; });
   var tot={n:0,pz:0};
-  h+='<div class="card pagina"><h3>Resumen <small>palés por sala y tipo · piezas</small></h3><div class="tbl-wrap" style="max-height:none;overflow:visible"><table><thead><tr><th>Sala</th>'
+  h+='<div class="card pagina"><h3>Resumen <small>palets por sala y tipo · piezas</small></h3><div class="tbl-wrap" style="max-height:none;overflow:visible"><table><thead><tr><th>Sala</th>'
     +tCols.map(function(t){ return '<th style="text-align:right"><i class="ub-dot" style="background:'+ubCol(t)+'"></i>'+esc(t)+'</th>'; }).join('')
-    +'<th style="text-align:right">Palés</th><th style="text-align:right">Piezas</th></tr></thead><tbody>';
+    +'<th style="text-align:right">Palets</th><th style="text-align:right">Piezas</th></tr></thead><tbody>';
   SALAS_FLUJO.forEach(function(s){
     var ls=pp.filter(function(p){ return p.sala===s; }); if(!ls.length) return;
     var pz=plPz(ls); tot.n+=ls.length; tot.pz+=pz;
@@ -5525,14 +5525,14 @@ function vistaStock(){
   });
   h+='<tr class="nolink" style="border-top:2px solid var(--line)"><td><b>TOTAL</b></td>'+tCols.map(function(t){ return '<td class="num">'+fmtN(pp.filter(function(p){ return p.tipo===t; }).length)+'</td>'; }).join('')
     +'<td class="num"><b>'+fmtN(tot.n)+'</b></td><td class="num"><b>'+fmtN(tot.pz)+'</b></td></tr></tbody></table></div></div>';
-  if(!pp.length) h+='<div class="vacio">No hay palés con ese filtro.</div>';
+  if(!pp.length) h+='<div class="vacio">No hay palets con ese filtro.</div>';
   // Detalle por sala
   SALAS_FLUJO.forEach(function(s){
     var ls=pp.filter(function(p){ return p.sala===s; }); if(!ls.length) return;
     var gr={}; ls.forEach(function(p){ var k=[p.tipo,plVar(p),plFmtTxt(p)].join('|'); (gr[k]||(gr[k]={k:k, m:p, l:[]})).l.push(p); });
     var gk=Object.keys(gr).sort(function(a,b){ return plOrdenGrupo(gr[a].m, gr[b].m); });
-    h+='<div class="card pagina" id="sk-'+s.replace(/\W/g,'')+'"><h3>'+esc(sl(s))+' <small>'+fmtN(ls.length)+' palé'+(ls.length===1?'':'s')+' · '+fmtN(plPz(ls))+' piezas</small></h3>'
-      +'<div class="tbl-wrap" style="max-height:none;overflow:visible"><table class="sk-t" style="table-layout:fixed"><thead><tr><th style="width:28px"></th><th>Queso</th><th style="width:80px;text-align:right">Palés</th><th style="width:90px;text-align:right">Piezas</th><th style="width:240px;padding-left:24px">Lotes</th><th style="width:80px;text-align:right">Días</th></tr></thead><tbody>';
+    h+='<div class="card pagina" id="sk-'+s.replace(/\W/g,'')+'"><h3>'+esc(sl(s))+' <small>'+fmtN(ls.length)+' palet'+(ls.length===1?'':'s')+' · '+fmtN(plPz(ls))+' piezas</small></h3>'
+      +'<div class="tbl-wrap" style="max-height:none;overflow:visible"><table class="sk-t" style="table-layout:fixed"><thead><tr><th style="width:28px"></th><th>Queso</th><th style="width:80px;text-align:right">Palets</th><th style="width:90px;text-align:right">Piezas</th><th style="width:240px;padding-left:24px">Lotes</th><th style="width:80px;text-align:right">Días</th></tr></thead><tbody>';
     gk.forEach(function(k){
       var g=gr[k], ab=!!STK.abiertos[s+'#'+k], dd=g.l.map(plDias).filter(function(d){ return d!==''; });
       var dmin=dd.length?Math.min.apply(null,dd):'', dmax=dd.length?Math.max.apply(null,dd):'';
@@ -5543,7 +5543,7 @@ function vistaStock(){
       if(!ab) return;
       lks.forEach(function(lk){
         var L=lotes[lk];
-        h+='<tr class="nolink"><td></td><td colspan="5" style="background:var(--surface2);font-weight:700;padding-left:22px">'+(plEsDO(g.m)?'Lote ':'Fabricado el ')+esc(lk)+' <span style="font-weight:500;color:var(--muted)">· '+L.l.length+' palé'+(L.l.length===1?'':'s')+' · '+fmtN(plPz(L.l))+' piezas</span></td></tr>';
+        h+='<tr class="nolink"><td></td><td colspan="5" style="background:var(--surface2);font-weight:700;padding-left:22px">'+(plEsDO(g.m)?'Lote ':'Fabricado el ')+esc(lk)+' <span style="font-weight:500;color:var(--muted)">· '+L.l.length+' palet'+(L.l.length===1?'':'s')+' · '+fmtN(plPz(L.l))+' piezas</span></td></tr>';
         L.l.sort(plOrdenId).forEach(function(p){
           var ac=plAcabado(p);
           h+='<tr data-pid="'+esc(p.id)+'"><td></td><td class="mono" style="padding-left:34px;white-space:normal">'+esc(p.id)+(ac?' <span class="sec">'+esc(ac)+'</span>':'')+'</td><td></td><td class="num">'+fmtN(p.piezas)+'</td><td class="mono" style="padding-left:24px">'+(plLote(p)?esc(plLote(p))+' · ':'')+'fab. '+plFab(p)+'</td><td class="num">'+plDias(p)+'</td></tr>';
@@ -5552,7 +5552,7 @@ function vistaStock(){
     });
     h+='</tbody></table></div></div>';
   });
-  h+='<div style="color:var(--muted);font-size:13px">Pincha un queso para ver sus lotes y palés; pincha un palé para ver su historial. Días = desde la fabricación.</div>';
+  h+='<div style="color:var(--muted);font-size:13px">Pincha un queso para ver sus lotes y palets; pincha un palet para ver su historial. Días = desde la fabricación.</div>';
   $('cont').innerHTML=h; plCabFija();
   $('sk-sala').onchange=function(){ STK.sala=this.value; stkGuardar(); vistaStock(); };
   $('sk-tipo').onchange=function(){ STK.tipo=this.value; stkGuardar(); vistaStock(); };
@@ -5592,7 +5592,7 @@ function plDatos(){
   return o;
 }
 var PL_TABS=[['golpe','❄️ Salida Golpe de Frío'],['volteo','🔄 Volteo'],['seleccion','⚖️ Pesaje de Minis'],['anti2','🫧 2ª capa'],['salida','🚪 Salida Secaderos'],['otras','⚠️ Otras salidas']];
-var PL_ANCHO={'Palé':'210px','Queso':'280px','Sala':'130px','Lote':'110px','Piezas':'80px','Fabricado':'110px','Días':'70px','Peso medio':'130px'};
+var PL_ANCHO={'Palet':'210px','Queso':'280px','Sala':'130px','Lote':'110px','Piezas':'80px','Fabricado':'110px','Días':'70px','Peso medio':'130px'};
 function plTabla(cab, filas){
   return '<div class="tbl-wrap" style="max-height:none;overflow:visible"><table style="table-layout:fixed"><thead><tr>'+cab.map(function(c){ var n=c.replace(/^>/,''), w=PL_ANCHO[n]; return '<th style="'+(w?'width:'+w+';':'')+(c.charAt(0)==='>'?'text-align:right':'')+'">'+esc(c.replace(/^>/,''))+'</th>'; }).join('')+'</tr></thead><tbody>'+filas+'</tbody></table></div>';
 }
@@ -5611,41 +5611,41 @@ function vistaPlan(){
   // Resumen arriba, como los botones del móvil
   var h='<div class="kpis mini pl-ks">'+PL_TABS.map(function(t){ var x=D[t[0]];
       var v=t[0]==='seleccion'?(x.n?x.n+' hoy':'✓'):(x.n?(x.d+' d'):'✓');
-      var s=t[0]==='seleccion'?(x.prox+' en 7 días'):(x.n+' palé'+(x.n===1?'':'s'));
+      var s=t[0]==='seleccion'?(x.prox+' en 7 días'):(x.n+' palet'+(x.n===1?'':'s'));
       return '<div class="kpi pl-k'+(x.n&&x.crit?' alerta':'')+(PLT.tab===t[0]?' on':'')+'" data-pt="'+t[0]+'"><span>'+esc(t[1])+'</span><b>'+v+'</b><span style="text-transform:none;letter-spacing:0;font-weight:500">'+s+'</span></div>'; }).join('')+'</div>';
   var x=D[PLT.tab], b='';
   if(PLT.tab==='golpe'){
-    if(!x.l.length) b='<div class="vacio">✅ Ningún palé pendiente de salir del golpe de frío.</div>';
+    if(!x.l.length) b='<div class="vacio">✅ Ningún palet pendiente de salir del golpe de frío.</div>';
     var pf={}; x.l.forEach(function(p){ var k=plIso(p.fechaFab)||'0000-00-00'; (pf[k]||(pf[k]=[])).push(p); });
     Object.keys(pf).sort().forEach(function(k){
       var l=pf[k].sort(plOrdenGrupo), md=l.reduce(function(m,p){ return Math.max(m,PLANM.diasDesdeC1(p)); },0);
-      b+='<div class="card pagina"><h3'+(md>=3?' style="color:var(--bad)"':'')+'>Fabricados el '+(k==='0000-00-00'?'—':dmy(k))+' <small>'+l.length+' palé'+(l.length===1?'':'s')+' · '+fmtN(plPz(l))+' piezas · '+md+' d desde la 1ª capa</small></h3>'
-        +plTabla(['Palé','Queso','Lote','>Piezas','Fabricado','>Días',''], l.map(function(p){ var d=PLANM.diasDesdeC1(p); return plFilaPale(p, d, d>=3, ''); }).join(''))+'</div>';
+      b+='<div class="card pagina"><h3'+(md>=3?' style="color:var(--bad)"':'')+'>Fabricados el '+(k==='0000-00-00'?'—':dmy(k))+' <small>'+l.length+' palet'+(l.length===1?'':'s')+' · '+fmtN(plPz(l))+' piezas · '+md+' d desde la 1ª capa</small></h3>'
+        +plTabla(['Palet','Queso','Lote','>Piezas','Fabricado','>Días',''], l.map(function(p){ var d=PLANM.diasDesdeC1(p); return plFilaPale(p, d, d>=3, ''); }).join(''))+'</div>';
     });
-    b+='<div style="color:var(--muted);font-size:13px">Sale aquí el palé que lleva 2 días o más en el Golpe de Frío desde la 1ª capa. En rojo, 3 días o más.</div>';
+    b+='<div style="color:var(--muted);font-size:13px">Sale aquí el palet que lleva 2 días o más en el Golpe de Frío desde la 1ª capa. En rojo, 3 días o más.</div>';
   } else if(PLT.tab==='volteo'||PLT.tab==='anti2'||PLT.tab==='salida'){
     SECADEROS.forEach(function(s){
       var it=x.l.filter(function(i){ return i.sala===s; });
       var md=it.reduce(function(m,i){ return Math.max(m,i.d); },0);
-      b+='<div class="card pagina"><h3'+(it.some(function(i){ return i.c; })?' style="color:var(--bad)"':'')+'>'+esc(sl(s))+' <small>'+(it.length?(it.length+' palé'+(it.length===1?'':'s')+' · '+fmtN(plPz(it.map(function(i){ return i.p; })))+' piezas · máx. '+md+' d'):'✅ sin pendientes')+'</small></h3>';
+      b+='<div class="card pagina"><h3'+(it.some(function(i){ return i.c; })?' style="color:var(--bad)"':'')+'>'+esc(sl(s))+' <small>'+(it.length?(it.length+' palet'+(it.length===1?'':'s')+' · '+fmtN(plPz(it.map(function(i){ return i.p; })))+' piezas · máx. '+md+' d'):'✅ sin pendientes')+'</small></h3>';
       if(it.length){
         it.sort(function(a,b){ return (b.prio?1:0)-(a.prio?1:0) || ((b.sinVolt||b.tercera)?1:0)-((a.sinVolt||a.tercera)?1:0) || b.d-a.d || plOrdenId(a.p,b.p); });
-        b+=plTabla(['Palé','Queso','Lote','>Piezas','Fabricado','>Días','Nota'], it.map(function(i){ return plFilaPale(i.p, i.d, i.c, i.tercera?'Sin voltear en prensa · 3ª capa':(i.sinVolt?'Sin voltear en prensa':'')); }).join(''));
+        b+=plTabla(['Palet','Queso','Lote','>Piezas','Fabricado','>Días','Nota'], it.map(function(i){ return plFilaPale(i.p, i.d, i.c, i.tercera?'Sin voltear en prensa · 3ª capa':(i.sinVolt?'Sin voltear en prensa':'')); }).join(''));
       }
       b+='</div>';
     });
     b+='<div style="color:var(--muted);font-size:13px">'+({volteo:'Días enteros desde el último registro o la 2ª capa (sin contar ese día ni hoy). Sale a partir de '+C.volteoW+'; en rojo desde '+C.volteoU+'.',
-       anti2:'Palés de 2 y 3 kg con 17 días o más desde la fabricación, sin 2ª capa ni pintura. En rojo desde '+C.anti2C+' días, o si no se volteó en prensa.',
-       salida:'Palés con '+C.secW+' días o más desde la fabricación que siguen en el secadero. En rojo desde '+C.secC+'.'})[PLT.tab]+'</div>';
+       anti2:'Palets de 2 y 3 kg con 17 días o más desde la fabricación, sin 2ª capa ni pintura. En rojo desde '+C.anti2C+' días, o si no se volteó en prensa.',
+       salida:'Palets con '+C.secW+' días o más desde la fabricación que siguen en el secadero. En rojo desde '+C.secC+'.'})[PLT.tab]+'</div>';
   } else if(PLT.tab==='seleccion'){
     var hoy=plHoy();
-    if(!x.l.length) b='<div class="vacio">✅ Sin palés de minis D.O. para pesar esta semana.</div>';
+    if(!x.l.length) b='<div class="vacio">✅ Sin palets de minis D.O. para pesar esta semana.</div>';
     var pf2={}; x.l.forEach(function(i){ var k=plKeyDia(i.f); (pf2[k]||(pf2[k]={f:i.f, l:[]})).l.push(i.p); });
     Object.keys(pf2).sort().forEach(function(k){
       var g=pf2[k], venc=g.f<hoy, esHoy=+g.f===+hoy;
       var tit=g.f.toLocaleDateString('es-ES',{weekday:'long', day:'2-digit', month:'2-digit', year:'numeric'});
-      b+='<div class="card pagina"><h3'+(venc||esHoy?' style="color:var(--bad)"':'')+'>'+(venc?'⚠️ ':'')+esc(tit)+(esHoy?' · hoy':'')+' <small>'+g.l.length+' palé'+(g.l.length===1?'':'s')+' · '+fmtN(plPz(g.l))+' piezas</small></h3>'
-        +plTabla(['Palé','Queso','Sala','Lote','>Piezas','Fabricado','>Días','Peso medio'], g.l.sort(function(a,b){ return plLote(a).localeCompare(plLote(b)) || plOrdenId(a,b); }).map(function(p){
+      b+='<div class="card pagina"><h3'+(venc||esHoy?' style="color:var(--bad)"':'')+'>'+(venc?'⚠️ ':'')+esc(tit)+(esHoy?' · hoy':'')+' <small>'+g.l.length+' palet'+(g.l.length===1?'':'s')+' · '+fmtN(plPz(g.l))+' piezas</small></h3>'
+        +plTabla(['Palet','Queso','Sala','Lote','>Piezas','Fabricado','>Días','Peso medio'], g.l.sort(function(a,b){ return plLote(a).localeCompare(plLote(b)) || plOrdenId(a,b); }).map(function(p){
           return plFilaPale(p, plDias(p), venc, p.pesoMedio?(Number(p.pesoMedio).toFixed(3).replace('.',',')+' kg/pieza'):'', true); }).join(''))+'</div>';
     });
     b+='<div style="color:var(--muted);font-size:13px">D.O. pasteurizado de 1 kg en secadero: el día de pesar sale del peso medio de la 1ª capa. Se ven los atrasados y los de los próximos 7 días.</div>';
@@ -5653,8 +5653,8 @@ function vistaPlan(){
     var G=x.g, blq=[['bajosal','Bajo en sal (más de '+(C.bajoSalD-1)+' días)'],['tiernos','Tiernos (más de '+(C.tiernoD-1)+' días)'],['minis','Superminis (más de '+(C.superminiD-1)+' días)'],['cabra','Minis de cabra para selección ('+PLANM.SEL_CABRA_DIAS_MIN+'-'+PLANM.SEL_CABRA_DIAS_MAX+' días)']];
     blq.forEach(function(q){
       var l=G[q[0]];
-      b+='<div class="card pagina"><h3'+(l.length?' style="color:var(--bad)"':'')+'>'+esc(q[1])+' <small>'+(l.length?(l.length+' palé'+(l.length===1?'':'s')+' · '+fmtN(plPz(l))+' piezas'):'✅ ninguno pendiente')+'</small></h3>';
-      if(l.length) b+=plTabla(['Palé','Queso','Sala','Lote','>Piezas','Fabricado','>Días','Nota'], l.map(function(p){
+      b+='<div class="card pagina"><h3'+(l.length?' style="color:var(--bad)"':'')+'>'+esc(q[1])+' <small>'+(l.length?(l.length+' palet'+(l.length===1?'':'s')+' · '+fmtN(plPz(l))+' piezas'):'✅ ninguno pendiente')+'</small></h3>';
+      if(l.length) b+=plTabla(['Palet','Queso','Sala','Lote','>Piezas','Fabricado','>Días','Nota'], l.map(function(p){
         var d=q[0]==='cabra'?PLANM.diasDesde(p.fechaFab):Math.max(0,PLANM.diasDesde(p.fechaFab)-1), nota='';
         if(q[0]==='cabra'){ var u=PLANM.ultimaSeleccion(p.id); if(u) nota='Marcado el '+dmy(u)+', pero la selección no se ha hecho'; }
         return plFilaPale(p, d, true, nota, true); }).join(''));
@@ -5811,9 +5811,9 @@ function aptoSeleccionCabra(p){
   if(!esMiniCabra(p))return false;
   if(!enSecadero(p))return false;
   // (v471) Ya no cuenta el «marcar como seleccionado» suelto. Joaquín (24/10):
-  // seleccionar de verdad es hacer la SELECCIÓN en Desdoblar, que cierra el palé
+  // seleccionar de verdad es hacer la SELECCIÓN en Desdoblar, que cierra el palet
   // y crea los nuevos; mientras no se haga, el aviso tiene que seguir saliendo.
-  // Un palé seleccionado así deja de estar en el secadero y sale solo del aviso.
+  // Un palet seleccionado así deja de estar en el secadero y sale solo del aviso.
   if(descartadoSeleccion(p.id))return false;
   var d=diasDesde(p.fechaFab);
   return d>=SEL_CABRA_DIAS_MIN && d<=SEL_CABRA_DIAS_MAX;
@@ -5910,16 +5910,16 @@ function diasSeleccionSegunPeso(pesoMedio){
 }
 function diasVolteoAppSite(p){
   // (v447) POR DÍAS DE CALENDARIO, NO POR HORAS.
-  // Antes contaba horas exactas: un palé volteado el día 1 a las 10:00 salía en
+  // Antes contaba horas exactas: un palet volteado el día 1 a las 10:00 salía en
   // el plan el día 5 a las 10:00. A las 6 de la mañana el secadero estaba con el
-  // check verde y a mediodía aparecían palés: el plan de primera hora no era el
+  // check verde y a mediodía aparecían palets: el plan de primera hora no era el
   // plan del día (Joaquín, 10/10). Ahora es el día de hoy menos el día del
   // último registro, sin mirar la hora. Volteado el día 1 → sale el día 6 desde
   // primera hora, con «5 d» (CFG.volteoW=5). Urgente a partir de 7 (volteoC).
   // (v451) DÍAS ENTEROS, COMO SE CUENTAN EN FÁBRICA.
   // El día del volteo no cuenta, ni hoy tampoco: volteado el 6, se cuentan
   // el 7, 8, 9 y 10, y el día 11 lleva 4 (Joaquín, 11/10). Con la v447 salía
-  // «5 d». Es el mismo momento de aviso que antes —el palé sigue saliendo el
+  // «5 d». Es el mismo momento de aviso que antes —el palet sigue saliendo el
   // día 11 a primera hora—, solo cambia el número: umbral 4 (volteoW) y
   // urgente a partir de 6 enteros (volteoU), que es el antiguo 7 de calendario.
   // Fecha de referencia = la más reciente entre el último registro y la 2ª CAPA
@@ -6003,7 +6003,7 @@ function getPlanItems(accion,sala){
       var sv=false; try{ sv=_palLleva3Capa(_getRegsPale(p)); }catch(_){}
       items.push({p:p,d:d,c:sv||d>=CFG.anti2C,sinVolt:sv});
     });
-    // (v582) 3ª capa de los palés sin volteo en prensa, a partir de los 45 días
+    // (v582) 3ª capa de los palets sin volteo en prensa, a partir de los 45 días
     pales.filter(function(p){return p.sala===sala&&!aptoC2AppSite(p)&&apto3CapaAppSite(p);}).forEach(function(p){
       var d=diasDesde(p.fechaFab);
       items.push({p:p,d:d,c:true,tercera:true});
@@ -6034,14 +6034,14 @@ function getSalaActualPale(paleId){
   // (v341) SI EL ÚLTIMO REGISTRO NO DICE SALA, MIRAR HACIA ATRÁS.
   // El fallo corregido en la v340 dejó registros ya escritos en Google con SALA
   // ORIGEN y SALA DESTINO en blanco (los diez de 2ª capa del 21/08, entre otros).
-  // Para esos palés el registro más reciente no dice dónde están, y devolver
+  // Para esos palets el registro más reciente no dice dónde están, y devolver
   // vacío los descolgaba del plan de trabajo y hacía que la siguiente operación
   // volviera a guardarse manca: un registro malo contagiaba a los siguientes.
-  // Un registro sin sala no significa que el palé se haya movido a ninguna parte,
+  // Un registro sin sala no significa que el palet se haya movido a ninguna parte,
   // solo que no se apuntó. Así que se recorre hacia atrás hasta el último que sí
   // lo diga. Si ninguno lo dice, se devuelve vacío como antes.
   // (v444) Con la regla nueva, primero la última sala de un registro que mueve
-  // el palé; si no hay ninguno, se sigue como siempre.
+  // el palet; si no hay ninguno, se sigue como siempre.
   if(_reglaSalaNueva()){
     for(var j=regsP.length-1;j>=0;j--){
       var _sec=String(regsP[j]['SECCIÓN']||'').trim().toUpperCase();
@@ -6057,14 +6057,14 @@ function getSalaActualPale(paleId){
     var sala=sd||sv||so||'';
     if(sala) return sala;
   }
-  // (v358) ÚLTIMO SALVAVIDAS: LA FICHA DEL PALÉ EN MEMORIA.
-  // Puede pasar que el palé tenga registros a la vista pero TODOS con la sala
+  // (v358) ÚLTIMO SALVAVIDAS: LA FICHA DEL PALET EN MEMORIA.
+  // Puede pasar que el palet tenga registros a la vista pero TODOS con la sala
   // en blanco (datos parciales o atrasados en este aparato). Hasta ahora, en
   // ese caso la función se rendía y devolvía vacío sin probar la ficha del
-  // palé, que sí guarda su última sala conocida. Pintura y 2ª capa llevaban
+  // palet, que sí guarda su última sala conocida. Pintura y 2ª capa llevaban
   // este salvavidas añadido por fuera (||p.sala) y por eso acertaban; el
   // envasado no lo llevaba y por eso dejó salas en blanco con los mismos
-  // palés (los envasados del 27/08 que descubrió Joaquín en la hoja). Ahora
+  // palets (los envasados del 27/08 que descubrió Joaquín en la hoja). Ahora
   // el salvavidas vive aquí dentro y protege a los tres caminos por igual.
   var pFin=pales.find(function(x){return matchPaleId(x.id,paleId);});
   return (pFin&&pFin.sala)?pFin.sala:'';
@@ -6079,7 +6079,7 @@ function matchPaleId(rowId, paleId){
   // Si uno tiene variedad y el otro no → NO son el mismo palet
   var k1=normPaleKey(rowId);
   var k2=normPaleKey(paleId);
-  // (v494) UN ID VACÍO (o «SIN QR») NO ES UN PALÉ. Los envasados de quesos
+  // (v494) UN ID VACÍO (o «SIN QR») NO ES UN PALET. Los envasados de quesos
   // antiguos sin QR se guardan con el ID vacío, y antes "vacío = vacío" casaba
   // con TODOS los registros sin ID: el envasado cogía la sala de otro queso
   // (5.SECADERO 3) y el historial mezclaba registros ajenos (Joaquín, 31/10).
@@ -6261,15 +6261,15 @@ function procesarDatos(rows){
     var pid=(row['ID PALET']||'').toString().trim();if(!pid)return;
     // Ignorar palets sin los 12 caracteres iniciales
     if(!/^\d{6}[\d ]/.test(pid))return;
-    // (v512) IDs INVENTADOS FUERA DEL STOCK. Uno del año 24/25 no es un palé
+    // (v512) IDs INVENTADOS FUERA DEL STOCK. Uno del año 24/25 no es un palet
     // (antes de 2026 no había QR): sus registros son de un lote «sin QR» y no
-    // pueden salir como palé en stock, plan ni salas (Joaquín, 01/11).
+    // pueden salir como palet en stock, plan ni salas (Joaquín, 01/11).
     if(_anioAntesQR(pid)) return;
-    // (v514) Joaquín, 01/11: el programa de gestión NUNCA da el palé 00 (empieza
-    // en 1: 1, 2… 10, 15). Un ID con «00» en el nº de palé es inventado (lote +
-    // 00 + formato + piezas) y no es un palé. Se mira solo donde el nº de palé
+    // (v514) Joaquín, 01/11: el programa de gestión NUNCA da el palet 00 (empieza
+    // en 1: 1, 2… 10, 15). Un ID con «00» en el nº de palet es inventado (lote +
+    // 00 + formato + piezas) y no es un palet. Se mira solo donde el nº de palet
     // va en DOS cifras (D.O. y los IDs con espacio); en los de una cifra no se
-    // toca, por no esconder ningún palé real.
+    // toca, por no esconder ningún palet real.
     if(_pale00(pid)) return;
     // Clave normalizada para el map (sin espacios, sin sufijos)
     // Clave normalizada: dígitos base (sin espacios) + variedad si existe
@@ -6296,7 +6296,7 @@ function procesarDatos(rows){
     var fmtFromId=pidInfo.fmt&&pidInfo.fmt!=='—'?pidInfo.fmt:null;
     if(fmtFromId){p.formato=fmtFromId;}else if(fmt&&fmt!=='—'){p.formato=fmt;}
     // (v362) Una fila de VENTA PARCIAL trae en Nº DE PIEZAS las piezas VENDIDAS:
-    // se restan del palé en vez de machacarle el total. Cualquier otra fila
+    // se restan del palet en vez de machacarle el total. Cualquier otra fila
     // sigue como siempre (el último dato de piezas manda).
     if(sec==='VENTA PARCIAL'){ if(pz) p.piezas=Math.max(0,(parseInt(p.piezas,10)||0)-(parseInt(pz,10)||0)); }
     else if(pz)p.piezas=pz;
@@ -6330,7 +6330,7 @@ function procesarDatos(rows){
       p._ultSalaFecha=fechaActual;
       p._ultSalaNoVacia=_sx;
     }
-    // (v444) Además, separadas: la sala de los registros que MUEVEN el palé y la
+    // (v444) Además, separadas: la sala de los registros que MUEVEN el palet y la
     // de los que solo la COPIAN. Ver _salaEsFuerte y el bloque de abajo.
     if(_sx){
       if(_salaEsFuerte(sec,_sx)){
@@ -6369,28 +6369,28 @@ function procesarDatos(rows){
     // de la nave: ni en cámara, ni en secadero, ni en ningún sitio. Y en el
     // control de existencias salía como que faltaba género.
     //
-    // EL CASO REAL (24/09, palé 226386142090*TIERNO): movimiento a Cámara Frío
+    // EL CASO REAL (24/09, palet 226386142090*TIERNO): movimiento a Cámara Frío
     // por la mañana y envasado por la tarde. El envasado se guardó con la sala
-    // en blanco —la tablet no tenía los registros del palé cuando se escaneó,
+    // en blanco —la tablet no tenía los registros del palet cuando se escaneó,
     // por falta de cobertura—, y ese blanco borró la Cámara Frío.
     //
     // UN REGISTRO SIN SALA NO MUEVE EL PALET A NINGUNA PARTE: solo es un dato
     // que no se apuntó. Así que ahora la ubicación es la ÚLTIMA SALA APUNTADA,
     // aunque después haya registros en blanco. Es el mismo criterio que ya usa
-    // getSalaActualPale() desde la v341 para el palé suelto; aquí faltaba.
-    // Esto arregla también los palés ya guardados así, sin tocar Google.
+    // getSalaActualPale() desde la v341 para el palet suelto; aquí faltaba.
+    // Esto arregla también los palets ya guardados así, sin tocar Google.
     //
-    // Lo que NO cambia: un palé cuya última sala apuntada es 9.VENTA sigue
+    // Lo que NO cambia: un palet cuya última sala apuntada es 9.VENTA sigue
     // saliendo del flujo (sala en blanco), igual que antes.
     // ══════════════════════════════════════════════════════════════════════
-    // (v444) LA SALA LA DECIDEN LOS REGISTROS QUE MUEVEN EL PALÉ.
+    // (v444) LA SALA LA DECIDEN LOS REGISTROS QUE MUEVEN EL PALET.
     // Envasado, selección, 2ª capa, pintura y venta parcial no lo mueven: copian
     // la sala donde el aparato CREE que está. Si la tablet no tenía cobertura y
     // no le había llegado el movimiento de Paco (Secadero → Cámara Frío), apunta
-    // la sala vieja, y con la regla de la v417 ese registro devolvía el palé al
+    // la sala vieja, y con la regla de la v417 ese registro devolvía el palet al
     // secadero en todas las pantallas (Joaquín, 08/10). Con la regla nueva la
     // ubicación es la del último MOVIMIENTO / 1ª CAPA / VOLTEO, o la de un cierre
-    // (DESDOBLADO, SELECCIONADO, VENTA); solo si el palé no tiene ninguno de esos
+    // (DESDOBLADO, SELECCIONADO, VENTA); solo si el palet no tiene ninguno de esos
     // —los hijos de un desdoblamiento, por ejemplo— vale la sala copiada.
     // De momento SOLO con el modo PRUEBAS, para comparar con datos reales; los
     // dos resultados se guardan para la lista «Ubicaciones que cambian».
@@ -6408,7 +6408,7 @@ function procesarDatos(rows){
     // FechaFab: fecha del primer registro relevante - 1 día
     // (v513) EL QUESO NACE con la 1ª CAPA de antifúngico o con la SALIDA DEL
     // SALADERO: se fabricó el día anterior. NINGÚN otro registro (pintura,
-    // volteo, envasado…) es su fecha de fabricación (Joaquín, 01/11: un palé con
+    // volteo, envasado…) es su fecha de fabricación (Joaquín, 01/11: un palet con
     // solo una pintura salía «fabricado» el día de la pintura y aparecía en la
     // disponibilidad de agosto-septiembre siendo del año 24).
     var primeraOp=p.ops.find(function(o){
@@ -6463,7 +6463,7 @@ function ultimaSeleccionPale(paleId){
   var regs=rawRows.filter(function(r){
     if(!matchPaleId(r['ID PALET'],paleId)) return false;
     if((r['SECCIÓN']||r['SECCION'])!=='SELECCIÓN') return false;
-    // (v349) Un "pasa sin seleccionar" no es una selección: si contara, el palé
+    // (v349) Un "pasa sin seleccionar" no es una selección: si contara, el palet
     // saldría con el sello verde de seleccionado, que es justo lo contrario.
     return String(r['OBSERVACIONES']||'').toUpperCase().indexOf('SIN SELECCIONAR')<0;
   });
@@ -6489,7 +6489,7 @@ return {cargar:cargar, pales:function(){ return pales; }, CFG:CFG, SEL_CABRA_DIA
 // ahora, y un botón para DESHACER (vuelve a poner lo de antes) o RECUPERAR (un
 // registro borrado). Lo apunta el servidor en la pestaña CAMBIOS (API 39,
 // tipo=cambiosRecientes). Nació al cambiar por error el ID PALET de unos
-// registros desde la ficha: el palé se quedó sin historial.
+// registros desde la ficha: el palet se quedó sin historial.
 // ═══════════════════════════════════════════════════════════════════════════
 var CR={dias:3, quien:'', q:'', lista:null, cargando:false, err:''};
 function crCargar(){
@@ -6518,7 +6518,7 @@ function vistaCambios(){
   var h='<div class="filt"><label>Últimos<select id="cr-d">'+[1,3,7,15,30].map(function(n){ return '<option value="'+n+'"'+(CR.dias===n?' selected':'')+'>'+n+' día'+(n>1?'s':'')+'</option>'; }).join('')+'</select></label>';
   var quienes={}; (CR.lista||[]).forEach(function(c){ if(c.quien) quienes[c.quien]=1; });
   h+='<label>Quién<select id="cr-w"><option value="">Todos</option>'+Object.keys(quienes).sort().map(function(q){ return '<option'+(CR.quien===q?' selected':'')+'>'+esc(q)+'</option>'; }).join('')+'</select></label>'
-    +'<label>Buscar<input type="search" id="cr-q" placeholder="Palé, lote o sección" value="'+esc(CR.q)+'"></label><div style="flex:1"></div><button class="btn" id="cr-r">↻ Volver a mirar</button></div>';
+    +'<label>Buscar<input type="search" id="cr-q" placeholder="Palet, lote o sección" value="'+esc(CR.q)+'"></label><div style="flex:1"></div><button class="btn" id="cr-r">↻ Volver a mirar</button></div>';
   if(CR.cargando){ $('cont').innerHTML=h+'<div class="vacio">Buscando los cambios…</div>'; crEnl(); return; }
   if(CR.err){ $('cont').innerHTML=h+'<div class="vacio">⚠️ No se han podido traer: '+esc(CR.err)+'</div>'; crEnl(); return; }
   var l=CR.lista||[];

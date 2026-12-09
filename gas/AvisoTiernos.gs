@@ -2,16 +2,16 @@
 // (2026-10-22) AVISO POR CORREO: TIERNO AGOTADO EN LA CÁMARA DE FRÍO
 // ──────────────────────────────────────────────────────────────────────────
 // Joaquín mira cada mañana el plan de pedidos para ver si de alguna referencia
-// de tierno no queda ningún palé en la cámara de frío. Quiere que, en cuanto
+// de tierno no queda ningún palet en la cámara de frío. Quiere que, en cuanto
 // pase, le llegue un correo a su cuenta y le salte en el móvil.
 //
 // Cada media hora (enganchado al activador del SCADA, que va cada 10 min) se
 // recalcula lo mismo que la pantalla «Disponibilidad de tiernos» de la app:
 //   · Referencias: las de PED_TIERNOS_REFS de index.html (copiadas abajo).
-//   · Un palé cuenta si su variedad (lo que va tras * en el ID) lleva TIERNO,
+//   · Un palet cuenta si su variedad (lo que va tras * en el ID) lleva TIERNO,
 //     su tipo y formato coinciden, y su sala actual es 6.CAMARA FRIO.
 //   · Sala actual = la ÚLTIMA sala apuntada (SALA DESTINO, o SALA VOLTEO en un
-//     volteo), por fecha; si es VENTA, el palé ha salido. Es la regla v417 de
+//     volteo), por fecha; si es VENTA, el palet ha salido. Es la regla v417 de
 //     la app, la que ve todo el mundo.
 // Avisa solo de lo que no está NI en cámara NI en proceso, y lo repite cada 24 h
 // hasta que se fabrique (ver revisarTiernosCamara).
@@ -42,11 +42,11 @@ function _avisoTiernosSiToca(){
 // Se puede ejecutar a mano desde el editor para probar (manda correo si toca).
 // (2026-10-22, v2) ES UNA ORDEN DE FABRICACIÓN, NO UN AVISO DE STOCK.
 // Joaquín: «el aviso es cuando no lo tengo ni siquiera en proceso». Mientras
-// haya un palé de esa referencia en cámara O en proceso (ya fabricado, aunque
+// haya un palet de esa referencia en cámara O en proceso (ya fabricado, aunque
 // aún se esté curando), no se avisa de nada. Cuando no hay en ningún sitio:
 //   · correo en cuanto se detecta (la revisión va cada 30 min),
 //   · y otro cada 24 h mientras siga igual,
-//   · hasta que aparezca un palé en proceso o en cámara: ahí se olvida.
+//   · hasta que aparezca un palet en proceso o en cámara: ahí se olvida.
 var TIERNOS_REPETIR_H = 24;
 function revisarTiernosCamara(){
   var props = PropertiesService.getScriptProperties();
@@ -93,11 +93,11 @@ function _tiernosMandarCorreo(faltan, est){
   var L = [];
   L.push('Aviso de TraceQueso · ' + hoy);
   L.push('');
-  L.push('De estas referencias de tierno no queda ningún palé en la Cámara de Frío y tampoco hay ninguno en proceso (saladero, golpe de frío ni secaderos):');
+  L.push('De estas referencias de tierno no queda ningún palet en la Cámara de Frío y tampoco hay ninguno en proceso (saladero, golpe de frío ni secaderos):');
   L.push('');
   faltan.forEach(function(x){ L.push('   ▶ ' + x.ref.n); });
   L.push('');
-  L.push('Este aviso se repetirá cada 24 horas hasta que se fabrique: en cuanto haya un palé de la referencia en proceso o en cámara, deja de llegar.');
+  L.push('Este aviso se repetirá cada 24 horas hasta que se fabrique: en cuanto haya un palet de la referencia en proceso o en cámara, deja de llegar.');
   L.push('');
   L.push('Situación de todos los tiernos ahora mismo:');
   est.forEach(function(x){
@@ -109,7 +109,7 @@ function _tiernosMandarCorreo(faltan, est){
     L.push(txt);
   });
   L.push('');
-  L.push('Ojo: el aviso es tan bueno como los registros. Si un palé sale de la cámara y no se registra el movimiento, la app sigue contándolo.');
+  L.push('Ojo: el aviso es tan bueno como los registros. Si un palet sale de la cámara y no se registra el movimiento, la app sigue contándolo.');
   MailApp.sendEmail(CORREO_AVISO_TIERNOS, asunto, L.join('\n'));
 }
 
