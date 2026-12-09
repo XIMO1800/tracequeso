@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v139';
+var VER = 'v140';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -648,13 +648,10 @@ var MENU=[
   {g:'CALIDAD', items:[
     {id:'papel', t:'Entrada registro'},
     {id:'registros', t:'Registros'},
-    {id:'cambios', t:'Cambios recientes'},
     {id:'trazq', t:'Trazabilidad por lote'},
     {id:'trazinv', t:'Trazabilidad inversa'},
     {id:'mat', t:'Material auxiliar'},
-    {id:'cerrados', t:'Palés desdoblados usados'},
-    {id:'revision', t:'Limpieza de envasados antiguos'},
-    {id:'corlote', t:'Corregir lote antifúngico'},
+    {id:'herr', t:'Funcionalidades diversas'},   // (v140) Joaquín 09/12: las herramientas sueltas van aquí dentro
     {t:'Analíticas de leche', pronto:1},
     {t:'Informes de auditoría', pronto:1}
   ]},
@@ -680,7 +677,7 @@ function pintarMenu(){
     g.items.forEach(function(it){
       if(it.url) h+='<button data-url="'+esc(it.url)+'">'+esc(it.t)+'<span class="ext">abre ↗</span></button>';
       else if(it.pronto) h+='<button class="dis">'+esc(it.t)+'<span class="pr">pronto</span></button>';
-      else h+='<button data-v="'+it.id+'" class="'+(VISTA===it.id?'on':'')+'">'+esc(it.t)+(it.id==='mat'&&MAT.cargado?(function(){ var n=matArticulos().filter(function(a){ return a.bajo; }).length; return n?'<span class="nb" title="Artículos bajo mínimo">'+n+'</span>':''; })():'')+'</button>';
+      else h+='<button data-v="'+it.id+'" class="'+((VISTA===it.id||(it.id==='herr'&&esHerr(VISTA)))?'on':'')+'">'+esc(it.t)+(it.id==='mat'&&MAT.cargado?(function(){ var n=matArticulos().filter(function(a){ return a.bajo; }).length; return n?'<span class="nb" title="Artículos bajo mínimo">'+n+'</span>':''; })():'')+'</button>';
     });
     h+='</div>';
   });
@@ -719,6 +716,7 @@ function refrescar(){
   else if(VISTA==='stock') vistaStock();
   else if(VISTA==='plan') vistaPlan();
   else if(VISTA==='cambios') vistaCambios();
+  else if(VISTA==='herr') vistaHerr();
   else vistaInicio();
 }
 
@@ -3904,6 +3902,27 @@ function rvAplicar(){
   })();
 }
 // ═══════════════════════════════════════════════════════════════════════════
+// (v140) FUNCIONALIDADES DIVERSAS (Joaquín, 09/12)
+// Herramientas que han ido saliendo sobre la marcha para arreglar situaciones
+// concretas. Se sacan del menú de Calidad para que no se llene: se entra aquí y
+// se elige. Para añadir una nueva, basta con ponerla en esta lista.
+// ═══════════════════════════════════════════════════════════════════════════
+var HERR=[
+  {id:'cambios',  t:'Cambios recientes', d:'Lo que se ha modificado o borrado en los registros estos días. Permite deshacerlo.'},
+  {id:'corlote',  t:'Corregir lote antifúngico', d:'Cambiar de golpe el lote de 1ª capa cuando se cambió el contenedor y no se cambió en la app.'},
+  {id:'revision', t:'Limpieza de envasados antiguos', d:'IDs que no son de palé, salas cogidas de otro queso y condimentos que no tocaban.'},
+  {id:'cerrados', t:'Palés desdoblados usados', d:'Palés desdoblados o seleccionados a los que después se les siguió registrando con la etiqueta vieja.'}
+];
+function esHerr(v){ return HERR.some(function(x){ return x.id===v; }); }
+function vistaHerr(){
+  $('t-tit').textContent='Funcionalidades diversas';
+  $('t-sub').textContent='Herramientas para arreglar situaciones concretas';
+  $('cont').innerHTML='<table><tbody>'+HERR.map(function(x){
+    return '<tr data-h="'+x.id+'" style="cursor:pointer"><td style="width:300px"><b>'+esc(x.t)+'</b></td><td style="white-space:normal">'+esc(x.d)+'</td><td style="text-align:right;color:var(--brand)">Abrir →</td></tr>';
+  }).join('')+'</tbody></table>';
+  document.querySelectorAll('#cont tr[data-h]').forEach(function(tr){ tr.onclick=function(){ ir(tr.getAttribute('data-h'),{desde:true}); }; });
+}
+// ═══════════════════════════════════════════════════════════════════════════
 // (v139) CORREGIR LOTE DE ANTIFÚNGICO DE 1ª CAPA (Joaquín, 09/12)
 // Se cambió el contenedor y nadie pulsó «Cambiar lote»: muchos palés quedaron
 // con el lote del contenedor anterior. Aquí se ve qué lote lleva cada registro
@@ -6586,7 +6605,7 @@ function crRecuperar(c, btn){
   $('app').hidden=false;
   $('t-who').textContent=nombre;
   $('s-ver').textContent=VER+(puedeGuardar()?' · en pruebas':' · en pruebas · solo mirar');
-  try{ var v=localStorage.getItem('tqof_vista'); if(v==='traz') v='trazq'; if(['registros','mat','traz','trazq','trazinv','pale','revision','ubic','partes','papel','stock','plan','cerrados','cambios'].indexOf(v)>=0) VISTA=v; }catch(e){}
+  try{ var v=localStorage.getItem('tqof_vista'); if(v==='traz') v='trazq'; if(['registros','mat','traz','trazq','trazinv','pale','revision','ubic','partes','papel','stock','plan','cerrados','cambios','corlote','herr'].indexOf(v)>=0) VISTA=v; }catch(e){}
   pintarMenu();
   cargarMat();   // (v17) para el aviso de mínimos en el menú, se esté donde se esté
   $('b-act').onclick=function(){ ponerAlDia(); };
