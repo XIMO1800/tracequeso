@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v141';
+var VER = 'v142';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -3071,12 +3071,42 @@ function verPale(pid){
   if(regs.length) $('p-body').querySelector('tbody').onclick=function(ev){ var tr=ev.target.closest('tr'); if(tr) abrirFicha(regs[+tr.getAttribute('data-r')]); };
   if(puedeGuardar() && ppEsCalidad()){
     var _cp=document.createElement('div'); _cp.id='pv-copia'; _cp.style.marginTop='14px';
-    _cp.innerHTML='<button class="btn" id="pv-copia-b">📋 Copiar registros de otro palet</button>';
+    _cp.innerHTML='<button class="btn" id="pv-copia-b">📋 Copiar registros de otro palet</button>'
+      +(regs.length?' <button class="btn" id="pv-borrar-b" style="margin-left:8px">🗑 Eliminar todos sus registros</button>':'');
     $('p-body').appendChild(_cp);
     $('pv-copia-b').onclick=function(){ pvCopiar(pid, regs); };
+    if(regs.length) $('pv-borrar-b').onclick=function(){ pvBorrarTodo(pid, regs, this); };
   }
   $('panel').hidden=false; $('velo').hidden=false;
   pvUbic(pid);
+}
+// (v143) ELIMINAR TODOS LOS REGISTROS DE UN PALET (Joaquín, 11/12): un palet que no
+// existe (sus registros eran de otro, al que ya se le copiaron). Uno a uno, con el
+// mismo envío que «Eliminar este registro»: queda en CAMBIOS quién lo hizo y se
+// puede deshacer desde Cambios recientes. Si hay envasados, el material vuelve al stock.
+function pvBorrarTodo(pid, regs, btn){
+  if(soloMirar()) return;
+  var lista=regs.filter(function(r){ return String(r['ID']||'').trim(); });
+  if(!lista.length){ alert('Estos registros no tienen ID: no se pueden eliminar desde aquí.'); return; }
+  var env=lista.filter(function(r){ return secDe(r)==='ENVASADO'; }).length;
+  dosBotones('¿Eliminar todos los registros del palet?', '<span class="mono">'+esc(pid)+'</span><br><br>Se eliminan <b>'+lista.length+' registros</b>. El palet dejará de aparecer en el stock y en los historiales.'
+    +(env?'<br><br><b>Ojo:</b> hay '+env+' envasado'+(env>1?'s':'')+': el material que consumieron se <b>devuelve al stock</b>.':'')
+    +'<br><br>Queda anotado que lo has hecho tú y se puede deshacer desde Cambios recientes.', '🗑 Sí, eliminar los '+lista.length, 'No, dejarlo', function(){
+    btn.disabled=true; var i=0, ok=0, mal=0;
+    (function sig(){
+      if(i>=lista.length){
+        _invC=null; guardarCopia(); try{ refrescar(); }catch(e){}
+        alert(ok+' registro'+(ok===1?'':'s')+' eliminado'+(ok===1?'':'s')+'.'+(mal?(' '+mal+' NO se han podido eliminar: vuelve a pulsar el botón.'):''));
+        verPale(pid); return;
+      }
+      var r=lista[i++]; btn.textContent='Eliminando '+i+' de '+lista.length+'…';
+      fetch(API_URL,{method:'POST', body:JSON.stringify({ID:r['ID'], _DELETE:true, _QUIEN:(CU&&CU.n)||''})})
+        .then(function(x){ return x.json(); }).then(function(j){
+          if(!j || !j.ok) throw new Error('no');
+          var id=String(r['ID']).trim(); ROWS=ROWS.filter(function(x){ return String(x['ID']||'').trim()!==id; }); ok++;
+        }).catch(function(){ mal++; }).then(sig);
+    })();
+  });
 }
 // (v135) COPIAR REGISTROS DE OTRO PALET (Joaquín, 01/12): un palet que se separó de
 // otro del mismo lote (piezas que no cuadraban) siguió físicamente con él —volteos,
