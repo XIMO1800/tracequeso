@@ -28,7 +28,7 @@
   --shadow:0 2px 12px rgba(61,40,23,0.10);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{overscroll-behavior-y:contain}   /* (v2.6.520) sin «arrastrar para recargar»: recargaba a media cuba */
+html,body{overscroll-behavior-y:contain}   /* (v2.6.521) sin «arrastrar para recargar»: recargaba a media cuba */
 body{font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:80px}
 .header{background:var(--green);color:white;padding:14px 16px 12px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.15)}
 .header-back{background:rgba(255,255,255,0.15);border:none;color:white;width:36px;height:36px;border-radius:8px;font-size:1.2rem;cursor:pointer;flex-shrink:0}
@@ -1070,7 +1070,7 @@ input[type="email"] {
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0">
     <div style="background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:20px;font-size:0.7rem;font-weight:700;white-space:nowrap" id="hdr-fecha">—</div>
-    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.520</div>
+    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.521</div>
   </div>
 </div>
 <div class="nav-tabs">
@@ -2647,7 +2647,7 @@ function autoGuardarParte(parteId){
   p.dosis1000_override = Object.assign({}, parteActual.dosis1000_override||{});
   p.ferm_seleccionado = parteActual.ferm_seleccionado||null;
   p.reparto_lotes = Object.assign({}, parteActual.reparto_lotes||{});
-  p._mod = Date.now();   // (v2.6.520) hora del último cambio en ESTA tablet: al recargar, lo local más nuevo no lo pisa Google
+  p._mod = Date.now();   // (v2.6.521) hora del último cambio en ESTA tablet: al recargar, lo local más nuevo no lo pisa Google
   persistir();
   // Copia de seguridad en Google (con debounce): si la cuba está a medias, queda
   // respaldada en la nube para no perderla ante un cierre/pifia de la tablet.
@@ -2792,7 +2792,7 @@ function _faltaCubaFisica(id){
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// (v2.6.520) RANGOS DE CALIDAD PARA EL MANCHEGO D.O. (Joaquín, 28/11)
+// (v2.6.521) RANGOS DE CALIDAD PARA EL MANCHEGO D.O. (Joaquín, 28/11)
 // ──────────────────────────────────────────────────────────────────────────
 // En la VERSIÓN DE CALIDAD de un parte D.O. PAST. o D.O. CRUDA, al cerrarla, al
 // guardarla o al firmarla se comprueba:
@@ -2854,8 +2854,8 @@ function _cerrarParteActivoConfirmar(id){
   // qué comparar y el aviso callaba: el 14/11 se cargaron 1.040 g de DELIGHT a
   // un lote al que le quedaban 650 g sin que saltara nada. Ahora, si el stock no
   // se ha traído en esta sesión, se pide primero y el cierre sigue al llegar.
-  var _esRevC = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);   // (v2.6.520) versión de Calidad: sin stock
-  if(_esRevC){ if(!_avisoRangosDO(p,'Cerrar')) return; _cerrarParteTrasLote(p, id); return; }   // (v2.6.520) rangos D.O.
+  var _esRevC = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);   // (v2.6.521) versión de Calidad: sin stock
+  if(_esRevC){ if(!_avisoRangosDO(p,'Cerrar')) return; _cerrarParteTrasLote(p, id); return; }   // (v2.6.521) rangos D.O.
   if(!STOCK_FRESCO && !p._stockComprobando){
     p._stockComprobando = true;
     toast('Comprobando el stock antes de cerrar…');
@@ -2869,7 +2869,7 @@ function _cerrarParteActivoConfirmar(id){
   _cerrarParteTrasLote(p, id);
 }
 function _cerrarParteTrasLote(p, id){
-  var _esRevT = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);   // (v2.6.520)
+  var _esRevT = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);   // (v2.6.521)
   if(!_esRevT && !STOCK_FRESCO){
     if(!confirm('⚠️ NO SE HA PODIDO COMPROBAR EL STOCK\n\nNo ha llegado de Google (¿sin cobertura?), así que no se sabe si hay bastante de cada producto.\n\n¿Cerrar el parte de todos modos?')) return;
   }
@@ -4354,7 +4354,7 @@ function _cuajadaDelParte(d, p){
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// (v2.6.520) ¿SE EQUIVOCÓ EL QUESERO DE CUBA FÍSICA? (Joaquín, 18/11)
+// (v2.6.521) ¿SE EQUIVOCÓ EL QUESERO DE CUBA FÍSICA? (Joaquín, 18/11)
 // La 4ª cuba del 18/11 decía «física 3» y en el archivo de la 3 no había nada a
 // esa hora; en el de la 2 sí. Joaquín lo vio mirando a mano los otros archivos.
 // Ahora lo hace la app: si el parte no cuadra con su cuba (o no hay archivo), se
@@ -4922,7 +4922,7 @@ function aplicarBloqueoQuesero(p){
       // a todas las casillas, y eso dejaba la dosis /1000L muerta: se quedaba en solo
       // lectura para siempre, porque ya nadie la abría al tocarla.
       if(el.classList.contains('dosis1000-input')){
-        // (v2.6.520) Si el quesero está ESCRIBIENDO en ella, no se le cierra: en una
+        // (v2.6.521) Si el quesero está ESCRIBIENDO en ella, no se le cierra: en una
         // cuba con el moldeo hecho (desbloqueada por PIN) cada tecla repasaba el
         // bloqueo y la casilla volvía a solo lectura tras el primer número (Joaquín,
         // 14/12: «solo me deja poner un 1, no 100»).
@@ -5192,7 +5192,7 @@ function _htmlParteImpresion(p){
 }
 
 
-function toast(msg){var t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
+function toast(msg,ms){var t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(window._toastT);window._toastT=setTimeout(function(){t.classList.remove('show');},ms||2200);}
 
 function switchTab(tab){
   if(document.activeElement && document.activeElement.blur){try{document.activeElement.blur();}catch(e){}}
@@ -6285,7 +6285,7 @@ function _ultimoLoteCO2Usado(){
 // ══════════════════════════════════════════════════════════════════════════
 var CO2_LITROS_BOTELLA = 17800;   // 35 kg (albarán Air Liquide) × ~509 L/kg
 function _cerrarBotellaCO2Anterior(loteNuevo){
-  try{ var _pa=PARTES.find(function(x){ return x.id===CUBA_ACTIVA_ID; }); if(_pa && (_pa.version==='revisado' || String(_pa.id||'').indexOf('PR-')===0)) return; }catch(_){}   // (v2.6.520) versión de Calidad: sin stock
+  try{ var _pa=PARTES.find(function(x){ return x.id===CUBA_ACTIVA_ID; }); if(_pa && (_pa.version==='revisado' || String(_pa.id||'').indexOf('PR-')===0)) return; }catch(_){}   // (v2.6.521) versión de Calidad: sin stock
   if(!STOCK_REMOTO || !STOCK_REMOTO.stock || !STOCK_REMOTO.stock.length) return;
   var conLote = PARTES.filter(function(p){
     return p && p.co2 && p.co2.aplicado !== false && String(p.co2.lote||'').trim() && p.id !== CUBA_ACTIVA_ID;
@@ -6308,7 +6308,7 @@ function _cerrarBotellaCO2Anterior(loteNuevo){
   if(!confirm('Has cambiado de botella de CO2.\n\nEl lote anterior ('+ant+') figura todavía con '+fmt(queda)+' L.\n\n'
       +'¿Se ha terminado? Si dices que sí, se pone a cero lo que le queda (queda anotado como ajuste).')) return;
   var llenas = 0;
-  // (v2.6.520) Se pregunta también cuando lo que queda es UNA botella justa: el
+  // (v2.6.521) Se pregunta también cuando lo que queda es UNA botella justa: el
   // 27/11 el lote ES615192623053000 figuraba con 17.800 L (una botella entera sin
   // empezar), no se preguntó y se puso a cero una botella que estaba llena.
   if(queda >= CO2_LITROS_BOTELLA*0.9){
@@ -6609,6 +6609,7 @@ function onDosisBase1000(el){
 }
 
 function calcularDosis(){
+  try{ _programarAjusteReparto(); }catch(e){}   // (v2.6.521)
   var litros=parseFloat(document.getElementById('np-litros').value)||0;
   // ── Recalcular sobres TA al cambiar los litros (v2.6.261) ──
   // Si los litros han cambiado respecto a la última vez, los sobres TA vuelven a la
@@ -7120,6 +7121,52 @@ function _dosisTotalDe(producto){
     }
   }catch(e){}
   return 0;
+}
+
+// (v2.6.521) SI CAMBIA LA DOSIS DE UN PRODUCTO CON REPARTO, EL REPARTO SE AJUSTA
+// (Joaquín, 14/12). Caso real: grana con reparto 275 (lote viejo) + 625 (nuevo) =
+// 900; se baja la dosis y salen 600, pero el reparto seguía en 900 y nadie lo nota.
+// Regla: del lote VIEJO se gastó lo mismo (se terminó); lo que cambia es el NUEVO,
+// que es el último del reparto. Si no cabe (el total nuevo no llega ni a lo del
+// viejo), no se inventa nada: aviso y se abre el reparto para que lo ponga a mano.
+// No actúa mientras se carga la cuba ni mientras se teclea.
+var _repAjusteTimer = null;
+function _programarAjusteReparto(){
+  clearTimeout(_repAjusteTimer);
+  _repAjusteTimer = setTimeout(_ajustarRepartos, 900);
+}
+function _ajustarRepartos(){
+  try{
+    if(!parteActual || !parteActual.reparto_lotes) return;
+    var ae = document.activeElement;
+    if(ae && ae.classList && (ae.classList.contains('dosis1000-input') || ae.classList.contains('dosis-input') || ae.id==='np-litros')){ _programarAjusteReparto(); return; }
+    var cambios = [], noCabe = null;
+    Object.keys(parteActual.reparto_lotes).forEach(function(prod){
+      var rep = parteActual.reparto_lotes[prod];
+      if(!rep || rep.length < 2) return;
+      var total = _dosisTotalDe(prod);
+      var suma = rep.reduce(function(a,r){ return a + (parseFloat(r.cantidad)||0); }, 0);
+      if(window._cargandoForm) return;
+      if(!(total > 0) || Math.abs(suma - total) < 0.01) return;   // el reparto ya suma lo que se usa
+      var viejos = rep.slice(0, -1).reduce(function(a,r){ return a + (parseFloat(r.cantidad)||0); }, 0);
+      var resto = Math.round((total - viejos) * 1000) / 1000;
+      if(resto > 0){
+        rep[rep.length-1].cantidad = resto;
+        cambios.push(prod + ': ' + _repartoTexto(rep));
+      } else if(!noCabe){ noCabe = prod; }
+    });
+    if(cambios.length){
+      try{ persistir(); }catch(e){}
+      try{ if(CUBA_ACTIVA_ID) autoGuardarParte(CUBA_ACTIVA_ID); }catch(e){}
+      _refrescarIngredientes();
+      toast('🔀 Reparto ajustado a la nueva dosis · ' + cambios.join(' · '), 5000);
+    }
+    if(noCabe && window._repNoCabeAvisado !== noCabe+'|'+_dosisTotalDe(noCabe)){
+      window._repNoCabeAvisado = noCabe+'|'+_dosisTotalDe(noCabe);   // un aviso por cambio, no en bucle
+      toast('⚠️ ' + noCabe + ': la dosis nueva es menor que lo del lote viejo. Revisa el reparto.', 6000);
+      try{ abrirRepartoLotes(noCabe); }catch(e){}
+    }
+  }catch(e){ console.error('_ajustarRepartos', e); }
 }
 
 // Devuelve el reparto guardado de un producto, o null si no tiene.
@@ -8994,7 +9041,7 @@ function renderPartes(){
     } else {
       // Oficial: SOLO las revisadas FIRMADAS. Si un día no tiene revisada firmada, no se
       // muestra nada (queda en blanco hasta que Calidad firme el visto bueno).
-      if(p.reactivadoEnHoy===true && !p.cerrado) return false;   // (v2.6.520) en Hoy mientras se corrige
+      if(p.reactivadoEnHoy===true && !p.cerrado) return false;   // (v2.6.521) en Hoy mientras se corrige
       return _esRevisadaOficial(p);
     }
   });
@@ -10154,7 +10201,7 @@ function editarParteCompleto(id, soloLectura){
     var _hoyISO_v = new Date().toISOString().slice(0,10);
     var _esHoy_v = p.fecha===_hoyISO_v || (p.fecha && String(p.fecha).indexOf(_hoyISO_v)>=0);
     var _esRev_v = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);
-    // (v2.6.520) La versión de Calidad también se puede reactivar (Joaquín, 28/11): se
+    // (v2.6.521) La versión de Calidad también se puede reactivar (Joaquín, 28/11): se
     // reactiva la versión desde la que se pulsa. Ver reactivarParteHoy.
     var _puedeReactivar = _esRev_v ? esCalidadOAdmin() : (_esHoy_v || esCalidadOAdmin());
     if(_puedeReactivar){
@@ -11326,7 +11373,7 @@ function guardarParteEditado(id){
   var _adminEditaOriginal = !_esRevision && (p.cerrado === true) && esAdminPuro() && !esCalidadSinAdmin();
   var _esOriginalCerrado = !_esRevision && (p.cerrado === true) && !_adminEditaOriginal;
 
-  // (v2.6.520) La versión de Calidad (la que ya lo es o la que se va a crear) debe
+  // (v2.6.521) La versión de Calidad (la que ya lo es o la que se va a crear) debe
   // cumplir los rangos del manchego D.O.; si no, se avisa antes de guardar.
   if((_esRevision || _esOriginalCerrado) && !_avisoRangosDO(p,'Guardar')) return;
   if(_adminEditaOriginal){
@@ -11498,7 +11545,7 @@ function reactivarParteHoy(id){
   var hoyISO = new Date().toISOString().slice(0,10);
   var esHoy = p.fecha===hoyISO || (p.fecha && String(p.fecha).indexOf(hoyISO)>=0);
   var esRev = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);
-  // (v2.6.520) CADA VERSIÓN SE REACTIVA POR SU LADO (Joaquín, 28/11).
+  // (v2.6.521) CADA VERSIÓN SE REACTIVA POR SU LADO (Joaquín, 28/11).
   //  · Desde el ORIGINAL → se reactiva el original (como siempre: devuelve el stock
   //    y al cerrar lo vuelve a descontar).
   //  · Desde la versión de CALIDAD → se reactiva esa versión. El original no se toca,
@@ -12209,7 +12256,7 @@ function confirmarFirma(){
       toast('Hay datos incompletos — revisa el aviso','warn');
       return;
     }
-    if(!_avisoRangosDO(_datosParaRevisar,'Firmar')) return;   // (v2.6.520) rangos D.O.
+    if(!_avisoRangosDO(_datosParaRevisar,'Firmar')) return;   // (v2.6.521) rangos D.O.
     // Si este parte YA tiene una revisada, firmamos ESA, sin crear otra.
     // Si no existe, creamos la revisada como copia de los datos editados (o del original).
     var _revPrevia = PARTES.find(function(x){
@@ -12484,7 +12531,7 @@ var STOCK_EN_DUDA = false;
 var STOCK_FRESCO = false;   // (v2.6.513) true cuando el stock ha llegado de Google en esta sesión
 
 function enviarReactivacionSheets(parte){
-  if(parte && (parte.version==='revisado' || String(parte.id||'').indexOf('PR-')===0)){ enviarParteSheets(parte); return; }   // (v2.6.520) la versión de Calidad no devuelve stock
+  if(parte && (parte.version==='revisado' || String(parte.id||'').indexOf('PR-')===0)){ enviarParteSheets(parte); return; }   // (v2.6.521) la versión de Calidad no devuelve stock
   var payload=Object.assign({},parte,{_SHEET:'PARTES', _UPDATE:true, _REACTIVAR:true, ID: parte.id});
   STOCK_EN_DUDA = true;
   // (v2.6.366) RECARGAR EL STOCK DESPUÉS DE REACTIVAR.
@@ -12636,7 +12683,7 @@ function cargarPartesSheets(fecha, alTerminar){
       function _nid(x){ return String(x==null?'':x).trim(); }
       var idsSheets={};
       d.data.forEach(function(p){ idsSheets[_nid(p['ID'])] = true; });
-      // (v2.6.520) NO PERDER LO TECLEADO (Joaquín, 14/12): al arrastrar el dedo hacia
+      // (v2.6.521) NO PERDER LO TECLEADO (Joaquín, 14/12): al arrastrar el dedo hacia
       // abajo la tablet recargaba la página y Google pisaba la cuba a medias con su
       // versión vieja (vacía), borrando pH, fermentos… que solo estaban en la tablet.
       // Ahora, en una cuba de HOY sin cerrar, si lo de la tablet es más nuevo que lo
