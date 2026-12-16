@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v143';
+var VER = 'v144';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4029,7 +4029,10 @@ function auCalcular(){
     sal.forEach(function(x){ var n=gEnt(x,['ARTICULO','ARTÍCULO','articulo']), l=gEnt(x,['LOTE','lote']); var k=nrm(n)+'|'+nrm(l);
       if(!hay[k]) hay[k]={nombre:n, lote:l, cant:0, uni:gEnt(x,['UNIDAD','unidad'])}; hay[k].cant+=num(gEnt(x,['CANTIDAD','cantidad'])); });
     Object.keys(esp).forEach(function(k){ var e=esp[k];
-      if(e.sinCant){ add(f,que,e.nombre+': en el parte SIN CANTIDAD', 'No se descuenta nada. Lote '+(e.lote||'—'), true); delete hay[k]; return; }
+      if(e.sinCant){
+        // Un sobre con 0 (p. ej. TA-054 (25) cuando se echaron los de 50) es «no se abrió»: no es fallo.
+        if(/\(\s*\d+\s*\)/.test(e.nombre) && !hay[k]) return;
+        add(f,que,e.nombre+': en el parte SIN CANTIDAD', 'No se descuenta nada. Lote '+(e.lote||'—'), true); delete hay[k]; return; }
       if(!String(e.lote).trim()){ add(f,que,e.nombre+': en el parte SIN LOTE', fNum(e.cant)+' '+(e.uni||'')+' · no se sabe de qué lote descontar', true); return; }
       var h2=hay[k];
       if(!h2){
