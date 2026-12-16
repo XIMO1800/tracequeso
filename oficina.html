@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v146';
+var VER = 'v147';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -5197,7 +5197,7 @@ function _htmlParteImpresion(p){
   // CO2 como fila más de la tabla de auxiliares: cada dato en su columna
   // (caudal Nl/min bajo ml/1000L, tiempo bajo ml utilizados, y proveedor/lote/caducidad
   // alineados con los del cloruro).
-  H.push('<tr><td class="t">CO2</td><td class="t">'+(co.caudal_lh?(e(co.caudal_lh)+' Nl/min'):'')+'</td><td class="t">'+(co.tiempo_seg?(e(co.tiempo_seg)+' s'):'')+'</td><td class="t">'+n(co.proveedor)+'</td><td class="t">'+n(co.lote)+'</td><td class="t">'+_fechaEsp(co.caducidad)+'</td></tr>');
+  H.push('<tr><td class="t">CO2'+(co.botella_acabada?'<br><b>BOTELLA ACABADA</b>':'')+'</td><td class="t">'+(co.caudal_lh?(e(co.caudal_lh)+' Nl/min'):'')+'</td><td class="t">'+(co.tiempo_seg?(e(co.tiempo_seg)+' s'):'')+'</td><td class="t">'+n(co.proveedor)+'</td><td class="t">'+n(co.lote)+'</td><td class="t">'+_fechaEsp(co.caducidad)+'</td></tr>');
   H.push('</table>');
   var fm = p.ferm_meta || {};
   H.push('<div class="sec mt shd"><span class="shl">FERMENTOS LÁCTICOS</span><span class="shc">Hora adición: '+n(fm.hadicion)+'</span><span class="shc">pH: '+n(fm.ph)+'</span><span class="shc">TºC: '+n(fm.temp)+'</span></div>');
