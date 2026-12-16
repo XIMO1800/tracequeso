@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v142';
+var VER = 'v143';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -717,6 +717,7 @@ function refrescar(){
   else if(VISTA==='plan') vistaPlan();
   else if(VISTA==='cambios') vistaCambios();
   else if(VISTA==='herr') vistaHerr();
+  else if(VISTA==='auditstk') vistaAudit();
   else vistaInicio();
 }
 
@@ -3938,6 +3939,7 @@ function rvAplicar(){
 // se elige. Para añadir una nueva, basta con ponerla en esta lista.
 // ═══════════════════════════════════════════════════════════════════════════
 var HERR=[
+  {id:'auditstk', t:'Revisar consumos contra el stock', d:'Compara lo que dicen los partes, envasados, capas y pinturas con lo que de verdad se ha descontado del stock, y saca solo lo que no cuadra.'},
   {id:'cambios',  t:'Cambios recientes', d:'Lo que se ha modificado o borrado en los registros estos días. Permite deshacerlo.'},
   {id:'corlote',  t:'Corregir lote antifúngico', d:'Cambiar de golpe el lote de 1ª capa cuando se cambió el contenedor y no se cambió en la app.'},
   {id:'revision', t:'Limpieza de envasados antiguos', d:'IDs que no son de palet, salas cogidas de otro queso y condimentos que no tocaban.'},
@@ -3951,6 +3953,145 @@ function vistaHerr(){
     return '<tr data-h="'+x.id+'" style="cursor:pointer"><td style="width:300px"><b>'+esc(x.t)+'</b></td><td style="white-space:normal">'+esc(x.d)+'</td><td style="text-align:right;color:var(--brand)">Abrir →</td></tr>';
   }).join('')+'</tbody></table>';
   document.querySelectorAll('#cont tr[data-h]').forEach(function(tr){ tr.onclick=function(){ ir(tr.getAttribute('data-h'),{desde:true}); }; });
+}
+// ═══════════════════════════════════════════════════════════════════════════
+// (v143) REVISAR CONSUMOS CONTRA EL STOCK (Joaquín, 16/12)
+// «Doy por hecho que lo que viene en el parte es lo que se ha descontado, y no
+// siempre era así» (CO2 no aplicado que se descontaba, auxiliares añadidos que no).
+// Compara, para unas fechas:
+//  · PARTES cerrados: cada producto del parte (auxiliares, fermentos, cuajo, CO2)
+//    contra las salidas de stock con su ID PARTE: falta, sobra, otro lote u otra
+//    cantidad. Partes sin cerrar de días pasados (no descuentan nada) y partes
+//    abiertos o versiones de Calidad que SÍ tienen salidas.
+//  · ENVASADOS: aceite y trufa declarados sin su salida; salidas de envasados que
+//    ya no existen.
+//  · 1ª CAPA / 2ª CAPA / PINTURA: lotes usados en los registros que siguen
+//    enteros en el stock (nadie pulsó «Cambiar lote» y no se abrió el envase).
+// Solo lee: no cambia nada. Lo que salga se arregla en su sitio.
+// ═══════════════════════════════════════════════════════════════════════════
+var AU={desde:'', hasta:'', res:null, corriendo:false};
+function _auUni(u){ u=String(u||'').trim().toLowerCase().replace(/\.$/,''); if(u==='gr'||u==='gramos'||u==='g') return 'g'; if(u==='kg'||u==='kilos'||u==='kgs') return 'kg'; if(u==='ml') return 'ml'; if(u==='l'||u==='litros'||u==='lt'||u==='lts') return 'l'; return u; }
+function _auConv(cant, de, a){ de=_auUni(de); a=_auUni(a); if(!de||!a||de===a) return cant;
+  if((de==='g'&&a==='kg')||(de==='ml'&&a==='l')) return cant/1000; if((de==='kg'&&a==='g')||(de==='l'&&a==='ml')) return cant*1000;
+  if((de==='g'&&a==='l')||(de==='ml'&&a==='kg')) return cant/1000; if((de==='g'&&a==='ml')||(de==='ml'&&a==='g')) return cant; return null; }
+function _auFecha(v){ var s=String(v||''); var m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return m[0]; m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(m) return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2); try{ var d=new Date(s); if(!isNaN(d)) return isoDia(d); }catch(e){} return ''; }
+function vistaAudit(){
+  $('t-tit').textContent='Revisar consumos contra el stock';
+  $('t-sub').textContent='Lo que dicen los registros frente a lo que se ha descontado';
+  if(!AU.desde){ var d=new Date(); d.setDate(d.getDate()-30); AU.desde=isoDia(d); }
+  if(!AU.hasta) AU.hasta=isoDia(new Date());
+  var h='<div class="filt"><label>Desde<input type="date" id="au-d" value="'+esc(AU.desde)+'"></label><label>Hasta<input type="date" id="au-h" value="'+esc(AU.hasta)+'"></label>'
+    +'<button class="btn pri" id="au-go">'+(AU.corriendo?'Revisando…':'🔎 Revisar')+'</button>'
+    +'<span style="color:var(--ink3,#888);font-size:12px">Solo mira, no cambia nada. Tarda un poco: baja todos los partes y el stock.</span></div><div id="au-res"></div>';
+  $('cont').innerHTML=h;
+  $('au-d').onchange=function(){ AU.desde=this.value; }; $('au-h').onchange=function(){ AU.hasta=this.value; };
+  $('au-go').onclick=auRevisar;
+  if(AU.res) auPintar();
+}
+function auRevisar(){
+  if(AU.corriendo) return; AU.corriendo=true; AU.res=null; vistaAudit(); $('au-res').innerHTML='<div class="vacio">Bajando partes y stock…</div>';
+  var listo=0; function fin(){ if(++listo<2) return; AU.corriendo=false; try{ AU.res=auCalcular(); }catch(e){ AU.res={err:e.message}; } if(VISTA==='auditstk') vistaAudit(); }
+  ptCargar(fin);
+  MAT.cargado=false; cargarMat(true);
+  (function esperaMat(){ if(MAT.cargando || !MAT.cargado){ if(MAT.err) return fin(); return setTimeout(esperaMat,400); } fin(); })();
+}
+function auCalcular(){
+  var D=AU.desde, H=AU.hasta, out=[], hoy=isoDia(new Date());
+  function add(f, donde, que, det, grave){ out.push({f:f, donde:donde, que:que, det:det||'', grave:!!grave}); }
+  if(PT.err) add('', 'Partes', 'No se han podido bajar los partes', PT.err, true);
+  if(MAT.err) add('', 'Stock', 'No se ha podido bajar el stock', MAT.err, true);
+  // Salidas por ID PARTE
+  var salPor={};
+  (MAT.sal||[]).forEach(function(x){ var id=String(gEnt(x,['ID PARTE','ID_PARTE','idParte'])||'').trim(); if(!id) return; (salPor[id]=salPor[id]||[]).push(x); });
+  // ── PARTES ──
+  var idsPartes={};
+  (PT.rows||[]).forEach(function(p){
+    var id=String(p.id||'').trim(); if(!id) return; idsPartes[id]=1;
+    var f=String(p.fecha||'').slice(0,10); if(f<D||f>H) return;
+    var que='Parte '+fDia(new Date(f+'T12:00'))+' · cuba '+(p.cuba||'?')+' · '+[p.tipo,p.variedad].filter(Boolean).join(' ');
+    var sal=salPor[id]||[];
+    if(ptEsRev(p)){ if(sal.length) add(f,que+' (versión Calidad)','La versión de Calidad tiene descuentos de stock y no debería', sal.length+' salidas', true); return; }
+    if(!p.cerrado){
+      if(sal.length) add(f,que,'Parte SIN CERRAR que tiene descuentos de stock', 'Se descontó y luego se reactivó sin volver a cerrar: '+sal.length+' salidas', true);
+      else if(f<hoy) add(f,que,'Parte sin cerrar de un día pasado: no ha descontado nada', 'Ciérralo si ya está terminado');
+      return;
+    }
+    // Lo que el parte dice
+    var esp={};
+    function mete(it){ if(!it||!it.nombre) return; var c=parseFloat(String(it.consumo_total==null?'':it.consumo_total).replace(',','.'))||0;
+      var k=nrm(it.nombre)+'|'+nrm(it.lote); if(!esp[k]) esp[k]={nombre:it.nombre, lote:it.lote||'', cant:0, uni:it.unidad||'', sinCant:false}; esp[k].cant+=c; if(!(c>0)) esp[k].sinCant=true; }
+    (p.auxiliares||[]).forEach(mete); (p.fermentos||[]).forEach(mete); if(p.cuajo) mete(p.cuajo); (p.cuajos_extra||[]).forEach(mete);
+    var co=p.co2||{};
+    if(co.aplicado!==false && String(co.lote||'').trim() && (parseFloat(co.tiempo_seg)||0)>0 && (parseFloat(co.caudal_lh)||0)>0)
+      mete({nombre:'CO2', lote:co.lote, consumo_total:Math.round(co.tiempo_seg/60*co.caudal_lh*100)/100, unidad:'L'});
+    // Lo descontado
+    var hay={};
+    sal.forEach(function(x){ var n=gEnt(x,['ARTICULO','ARTÍCULO','articulo']), l=gEnt(x,['LOTE','lote']); var k=nrm(n)+'|'+nrm(l);
+      if(!hay[k]) hay[k]={nombre:n, lote:l, cant:0, uni:gEnt(x,['UNIDAD','unidad'])}; hay[k].cant+=num(gEnt(x,['CANTIDAD','cantidad'])); });
+    Object.keys(esp).forEach(function(k){ var e=esp[k];
+      if(e.sinCant){ add(f,que,e.nombre+': en el parte SIN CANTIDAD', 'No se descuenta nada. Lote '+(e.lote||'—'), true); delete hay[k]; return; }
+      if(!String(e.lote).trim()){ add(f,que,e.nombre+': en el parte SIN LOTE', fNum(e.cant)+' '+(e.uni||'')+' · no se sabe de qué lote descontar', true); return; }
+      var h2=hay[k];
+      if(!h2){
+        var otro=Object.keys(hay).filter(function(k2){ return k2.split('|')[0]===nrm(e.nombre); })[0];
+        if(otro){ add(f,que,e.nombre+': descontado de OTRO LOTE', 'Parte: '+e.lote+' · Stock: '+hay[otro].lote, true); delete hay[otro]; }
+        else add(f,que,e.nombre+': está en el parte pero NO se ha descontado', fNum(e.cant)+' '+(e.uni||'')+' · lote '+e.lote, true);
+        return;
+      }
+      var conv=_auConv(e.cant, e.uni, h2.uni);
+      if(conv!==null && conv>0 && Math.abs(conv-h2.cant) > Math.max(0.02*conv, 0.01))
+        add(f,que,e.nombre+': cantidad distinta', 'Parte: '+fNum(conv)+' '+(h2.uni||'')+' · Descontado: '+fNum(h2.cant)+' '+(h2.uni||'')+' · lote '+e.lote, true);
+      delete hay[k];
+    });
+    Object.keys(hay).forEach(function(k){ var h2=hay[k]; add(f,que,h2.nombre+': descontado pero NO está en el parte', fNum(h2.cant)+' '+(h2.uni||'')+' · lote '+h2.lote, true); });
+  });
+  // Salidas de partes que ya no existen
+  Object.keys(salPor).forEach(function(id){
+    if(!/^PR?-/.test(id) || idsPartes[id] || !(PT.rows||[]).length) return;
+    var x=salPor[id][0], f=_auFecha(gEnt(x,['FECHA','fecha'])); if(f && (f<D||f>H)) return;
+    add(f,'Parte '+id,'Descuentos de un parte que ya NO existe', salPor[id].map(function(y){ return gEnt(y,['ARTICULO','ARTÍCULO'])+' '+fNum(num(gEnt(y,['CANTIDAD'])))+' '+gEnt(y,['UNIDAD']); }).join(' · '), true);
+  });
+  // ── ENVASADOS ──
+  var rowsEnv={}, minRows='9999';
+  ROWS.forEach(function(r){ if(!r.__f) return; var f=isoDia(r.__f); if(f<minRows) minRows=f; if(secDe(r)==='ENVASADO' && r['ID']) rowsEnv[String(r['ID']).trim()]=r; });
+  Object.keys(rowsEnv).forEach(function(id){ var r=rowsEnv[id], f=isoDia(r.__f); if(f<D||f>H) return;
+    var sal=salPor[id]||[];
+    [['ACEITE','LOTE ACEITE','CANTIDAD ACEITE (g)'],['TRUFA','LOTE TRUFA','CANTIDAD TRUFA']].forEach(function(c){
+      var lote=String(r[c[1]]||'').trim(), cant=num(r[c[2]]); if(!lote || !(cant>0)) return;
+      if(!sal.some(function(x){ return nrm(gEnt(x,['ARTICULO','ARTÍCULO']))===c[0] && nrm(gEnt(x,['LOTE']))===nrm(lote); }))
+        add(f,'Envasado '+fDia(r.__f)+' · '+(r['OPERARIO']||'')+' · '+pidDe(r), c[0]+': en el envasado pero NO se ha descontado', 'Lote '+lote+' · '+fNum(cant)+' g por unidad', true);
+    });
+  });
+  Object.keys(salPor).forEach(function(id){
+    if(/^(PR?-|C-|G-|SM-)/.test(id) || rowsEnv[id]) return;
+    var x=salPor[id][0], f=_auFecha(gEnt(x,['FECHA','fecha'])); if(!f || f<D || f>H || f<minRows) return;
+    if(ROWS.some(function(r){ return String(r['ID']||'').trim()===id; })) return;
+    add(f,'Envasado '+id,'Descuentos de un envasado que ya NO existe', salPor[id].map(function(y){ return gEnt(y,['ARTICULO','ARTÍCULO'])+' lote '+gEnt(y,['LOTE'])+' · '+fNum(num(gEnt(y,['CANTIDAD'])))+' '+gEnt(y,['UNIDAD']); }).join(' · '), true);
+  });
+  // ── 1ª CAPA · 2ª CAPA · PINTURA: lotes usados que siguen enteros ──
+  var usados={};
+  ROWS.forEach(function(r){ var sc=secDe(r).replace(/[^A-Z0-9]/g,''); var tipo= /^1A?CAPA/.test(sc)?'1ª capa':(/^2A?CAPA/.test(sc)?'2ª capa':(sc.indexOf('PINTURA')===0?'Pintura':'')); if(!tipo||!r.__f) return;
+    var f=isoDia(r.__f); if(f<D||f>H) return;
+    String(r['LOTE PRODUCTO']||'').split(/\||\s\/\s/).forEach(function(l){ l=l.trim(); if(!l) return; var k=nrm(l); if(!usados[k]) usados[k]={lote:l, tipo:tipo, n:0, ini:f, fin:f}; usados[k].n++; if(f<usados[k].ini) usados[k].ini=f; if(f>usados[k].fin) usados[k].fin=f; }); });
+  var stk={}; (MAT.stock||[]).forEach(function(x){ var k=nrm(gEnt(x,['LOTE','lote'])); if(!k) return; var c=num(gEnt(x,['STOCK ACTUAL','stockActual','STOCK'])); (stk[k]=stk[k]||[]).push({art:gEnt(x,['ARTICULO','ARTÍCULO']), c:c, u:gEnt(x,['UNIDAD'])}); });
+  var conSal={}; (MAT.sal||[]).forEach(function(x){ conSal[nrm(gEnt(x,['LOTE','lote']))]=1; });
+  Object.keys(usados).forEach(function(k){ var u=usados[k];
+    if(conSal[k]) return;   // se abrió (o se regularizó) alguna vez
+    var st=(stk[k]||[]).filter(function(x){ return x.c>0; })[0];
+    if(st) add(u.fin, u.tipo+' · lote '+u.lote, 'Lote usado en '+u.n+' palets y su envase SIGUE ENTERO en el stock', st.art+' · '+fNum(st.c)+' '+(st.u||'')+' · usado del '+fDia(new Date(u.ini+'T12:00'))+' al '+fDia(new Date(u.fin+'T12:00'))+' · nadie pulsó «Cambiar lote» o el lote está mal escrito', true);
+  });
+  out.sort(function(a,b){ return String(b.f).localeCompare(String(a.f)); });
+  return {lista:out, hora:new Date()};
+}
+function auPintar(){
+  var r=AU.res, c=$('au-res'); if(!c) return;
+  if(r.err){ c.innerHTML='<div class="aviso">Error al revisar: '+esc(r.err)+'</div>'; return; }
+  if(!r.lista.length){ c.innerHTML='<div class="aviso" style="background:#eef7ee;border-color:#9c9;color:#244">✅ Todo cuadra entre '+fDia(new Date(AU.desde+'T12:00'))+' y '+fDia(new Date(AU.hasta+'T12:00'))+': lo que dicen los registros es lo que se ha descontado.</div>'; return; }
+  var t='<div class="aviso">'+r.lista.length+' cosa'+(r.lista.length>1?'s':'')+' que no cuadra'+(r.lista.length>1?'n':'')+'. Cada una se arregla en su sitio (reactivar y cerrar el parte, corregir el registro o regularizar el lote).</div>'
+    +'<table><thead><tr><th style="width:90px">Fecha</th><th>Dónde</th><th>Qué pasa</th><th>Detalle</th></tr></thead><tbody>'
+    +r.lista.map(function(x){ return '<tr class="nolink"><td>'+(x.f?fDia(new Date(x.f+'T12:00')):'')+'</td><td>'+esc(x.donde)+'</td><td><b>'+esc(x.que)+'</b></td><td style="white-space:normal">'+esc(x.det)+'</td></tr>'; }).join('')
+    +'</tbody></table>';
+  c.innerHTML=t;
 }
 // ═══════════════════════════════════════════════════════════════════════════
 // (v139) CORREGIR LOTE DE ANTIFÚNGICO DE 1ª CAPA (Joaquín, 09/12)
@@ -6635,7 +6776,7 @@ function crRecuperar(c, btn){
   $('app').hidden=false;
   $('t-who').textContent=nombre;
   $('s-ver').textContent=VER+(puedeGuardar()?' · en pruebas':' · en pruebas · solo mirar');
-  try{ var v=localStorage.getItem('tqof_vista'); if(v==='traz') v='trazq'; if(['registros','mat','traz','trazq','trazinv','pale','revision','ubic','partes','papel','stock','plan','cerrados','cambios','corlote','herr'].indexOf(v)>=0) VISTA=v; }catch(e){}
+  try{ var v=localStorage.getItem('tqof_vista'); if(v==='traz') v='trazq'; if(['registros','mat','traz','trazq','trazinv','pale','revision','ubic','partes','papel','stock','plan','cerrados','cambios','corlote','herr','auditstk'].indexOf(v)>=0) VISTA=v; }catch(e){}
   pintarMenu();
   cargarMat();   // (v17) para el aviso de mínimos en el menú, se esté donde se esté
   $('b-act').onclick=function(){ ponerAlDia(); };
