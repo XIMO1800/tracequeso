@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v147';
+var VER = 'v148';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4023,7 +4023,7 @@ function auCalcular(){
     (p.auxiliares||[]).forEach(mete); (p.fermentos||[]).forEach(mete); if(p.cuajo) mete(p.cuajo); (p.cuajos_extra||[]).forEach(mete);
     var co=p.co2||{};
     if(co.aplicado!==false && String(co.lote||'').trim() && (parseFloat(co.tiempo_seg)||0)>0 && (parseFloat(co.caudal_lh)||0)>0)
-      mete({nombre:'CO2', lote:co.lote, consumo_total:Math.round(co.tiempo_seg/60*co.caudal_lh*100)/100, unidad:'L'});
+      mete({nombre:'CO2', lote:co.lote, consumo_total:Math.round(co.tiempo_seg/60*co.caudal_lh*_factorCO2(p.fecha)*100)/100, unidad:'L'});
     // Lo descontado
     var hay={};
     sal.forEach(function(x){ var n=gEnt(x,['ARTICULO','ARTÍCULO','articulo']), l=gEnt(x,['LOTE','lote']); var k=nrm(n)+'|'+nrm(l);
@@ -5122,6 +5122,13 @@ function _fosfatasaTxt(v){
   return s;
 }
 function _fFirmaDia(ts){ return String(ts||'').replace(/[ ,]+\d{1,2}:\d{2}(:\d{2})?\s*$/,'').trim(); }
+// (v148) Caudalímetro de CO2 calibrado a 4 bar trabajando a 6,5: marca 100 y pasan ~122 L/min.
+// Desde el 17/12/2026 los litros de CO2 se cuentan ×1,22 (lo anterior ya está regularizado).
+function _factorCO2(fecha){
+  var f=String(fecha||'').trim(); var m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(m) f=m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);
+  f=f.slice(0,10); return (f && f>='2026-12-17') ? 1.22 : 1;
+}
 function _htmlParteImpresion(p){
   function e(x){ if(x===undefined||x===null) return ''; return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
   function n(x){ return (x===undefined||x===null||x==='')?'':e(x); }
