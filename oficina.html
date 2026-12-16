@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v145';
+var VER = 'v146';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4062,8 +4062,13 @@ function auCalcular(){
     var sal=salPor[id]||[];
     [['ACEITE','LOTE ACEITE','CANTIDAD ACEITE (g)'],['TRUFA','LOTE TRUFA','CANTIDAD TRUFA']].forEach(function(c){
       var lote=String(r[c[1]]||'').trim(), cant=num(r[c[2]]); if(!lote || !(cant>0)) return;
-      if(!sal.some(function(x){ return nrm(gEnt(x,['ARTICULO','ARTÍCULO']))===c[0] && nrm(gEnt(x,['LOTE']))===nrm(lote); }))
-        add(f,'Envasado '+fDia(r.__f)+' · '+(r['OPERARIO']||'')+' · '+pidDe(r), c[0]+': en el envasado pero NO se ha descontado', 'Lote '+lote+' · '+fNum(cant)+' g por unidad', true);
+      if(!sal.some(function(x){ var a=nrm(gEnt(x,['ARTICULO','ARTÍCULO'])); return (a===c[0] || a.indexOf(c[0]+' ')===0) && nrm(gEnt(x,['LOTE']))===nrm(lote); })){
+        var porc=nrm(r['¿SE PORCIONA EL QUESO?'])==='SI', uds=porc?num(r['TOTAL UNIDADES (Cuñas)']):num(r['Nº DE PIEZAS']);
+        var tot=Math.round(cant*uds*100)/100;
+        var ficha=(MAT.stock||[]).filter(function(x){ var a=nrm(gEnt(x,['ARTICULO','ARTÍCULO'])); return nrm(gEnt(x,['LOTE']))===nrm(lote) && (a===c[0] || a.indexOf(c[0]+' ')===0); })[0];
+        add(f,'Envasado '+fDia(r.__f)+' · '+(r['OPERARIO']||'')+' · '+pidDe(r), c[0]+': en el envasado pero NO se ha descontado', 'Lote '+lote+' · '+fNum(cant)+' g × '+uds+(porc?' cuñas':' quesos')+' = '+fNum(tot)+' g', true);
+        if(tot>0) out[out.length-1].fix={id:id, fecha:r['FECHA']||'', materiales:[{categoria:ficha?(gEnt(ficha,['CATEGORIA'])||'CONDIMENTOS'):'CONDIMENTOS', articulo:ficha?gEnt(ficha,['ARTICULO','ARTÍCULO']):c[0], proveedor:ficha?gEnt(ficha,['PROVEEDOR']):'', lote:lote, cantidad:tot, unidad:'g'}]};
+      }
     });
   });
   Object.keys(salPor).forEach(function(id){
@@ -4093,9 +4098,18 @@ function auPintar(){
   if(!r.lista.length){ c.innerHTML='<div class="aviso" style="background:#eef7ee;border-color:#9c9;color:#244">✅ Todo cuadra entre '+fDia(new Date(AU.desde+'T12:00'))+' y '+fDia(new Date(AU.hasta+'T12:00'))+': lo que dicen los registros es lo que se ha descontado.</div>'; return; }
   var t='<div class="aviso">'+r.lista.length+' cosa'+(r.lista.length>1?'s':'')+' que no cuadra'+(r.lista.length>1?'n':'')+'. Cada una se arregla en su sitio (reactivar y cerrar el parte, corregir el registro o regularizar el lote).</div>'
     +'<table><thead><tr><th style="width:90px">Fecha</th><th>Dónde</th><th>Qué pasa</th><th>Detalle</th></tr></thead><tbody>'
-    +r.lista.map(function(x){ return '<tr class="nolink"><td>'+(x.f?fDia(new Date(x.f+'T12:00')):'')+'</td><td>'+esc(x.donde)+'</td><td><b>'+esc(x.que)+'</b></td><td style="white-space:normal">'+esc(x.det)+'</td></tr>'; }).join('')
+    +r.lista.map(function(x,i){ return '<tr class="nolink"><td>'+(x.f?fDia(new Date(x.f+'T12:00')):'')+'</td><td>'+esc(x.donde)+'</td><td><b>'+esc(x.que)+'</b></td><td style="white-space:normal">'+esc(x.det)
+      +(x.fix?(x.hecho?' <b style="color:var(--brand)">· descontado ✓</b>':' <button class="btn" data-fix="'+i+'" style="margin-left:6px;padding:2px 8px">Descontar ahora</button>'):'')+'</td></tr>'; }).join('')
     +'</tbody></table>';
   c.innerHTML=t;
+  // (v146) Envasados sin descontar: se descuentan desde aquí, como lo habría hecho la tablet.
+  c.querySelectorAll('button[data-fix]').forEach(function(b){ b.onclick=function(){
+    if(soloMirar()) return; var x=r.lista[+b.getAttribute('data-fix')]; if(!x||!x.fix) return;
+    b.disabled=true; b.textContent='Descontando…';
+    fetch(API_URL,{method:'POST', body:JSON.stringify({'_SHEET':'SALIDAS_ENVASADO', idEnvasado:x.fix.id, operario:(CU&&CU.n)||'', fecha:x.fix.fecha, materiales:x.fix.materiales})})
+      .then(function(rr){ return rr.json(); }).then(function(j){ if(j && j.ok){ x.hecho=true; auPintar(); } else throw new Error((j&&j.error)||'sin confirmar'); })
+      .catch(function(e){ b.disabled=false; b.textContent='Descontar ahora'; alert('No se ha podido descontar: '+e.message); });
+  }; });
 }
 // ═══════════════════════════════════════════════════════════════════════════
 // (v139) CORREGIR LOTE DE ANTIFÚNGICO DE 1ª CAPA (Joaquín, 09/12)
