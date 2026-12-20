@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v148';
+var VER = 'v149';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4917,6 +4917,7 @@ function ubTabMover(){
     +'<b>'+nSel+' seleccionado'+(nSel===1?'':'s')+'</b>'
     +'<button class="btn pri" id="mv-tal"'+(nSel?'':' disabled')+'>⬇ Llevar abajo tal cual (mismo pie y altura)</button>'
     +'<button class="btn pri" id="mv-rell"'+(nSel?'':' disabled')+'>⬇ Llevar abajo a los huecos libres (desde el fondo)</button>'
+    +'<button class="btn pri" id="mv-fondo"'+((nSel||UBM.fd)?'':' disabled')+' title="Los seleccionados van detrás (hacia la pared) de los que ya hay abajo. Delante, pies completos; el pie a medias, al fondo. Sin nada seleccionado, solo reordena la fila de abajo así.">⤵ '+(nSel?'Llevar abajo detrás de los que hay':'Pie a medias al fondo (fila de abajo)')+'</button>'
     +'<button class="btn" id="mv-nada"'+(nSel?'':' disabled')+'>Quitar selección</button>'
     +'<button class="btn" id="mv-desh"'+(UBM.ultimo?'':' disabled')+'>↶ Deshacer el último cambio</button>'
     +'</div><div id="mv-msg" style="margin-top:6px;font-size:14px"></div></div>';
@@ -5024,6 +5025,25 @@ function ubTabMover(){
     var l=seleccionOrdenada(), hu=huecosLibres(UBM.zd,UBM.fd);
     if(l.length>hu.length){ msg('En '+ubCod(UBM.zd,UBM.fd)+' solo quedan '+hu.length+' huecos libres y hay '+l.length+' palets seleccionados.'); return; }
     mover(l.map(function(u,i){ return {id:u.id, zona:UBM.zd, fila:UBM.fd, pie:hu[i].p, altura:hu[i].a}; }));
+  };
+  // (v149) Joaquín, 20/12: «delante, pies completos; el pie a medias, al fondo, junto a la
+  // pared». Los nuevos (seleccionados) van detrás de los que ya hay en la fila de destino;
+  // luego se reparte todo: desde el pasillo hacia el fondo, pies completos, y lo que sobra
+  // en el pie del fondo. Sin selección, solo reordena así la fila de destino. Como v710 del móvil.
+  $('mv-fondo').onclick=function(){
+    if(!UBM.fd){ msg('Elige la fila de destino.'); return; }
+    var z=UBM.zd, f=UBM.fd, ord=function(a,b){ return (b.pie-a.pie)||(b.altura-a.altura); };
+    var S=seleccionOrdenada(), E=ubVigentes().filter(function(u){ return u.zona===z && u.fila===f && !UBM.sel[u.id]; }).sort(ord);
+    var seq=S.concat(E), n=seq.length; if(!n) return;
+    var pies=ubOrdenPies(z).slice().sort(function(a,b){ return b-a; }).filter(function(p){ return ubMax(z,f,p)>0; });
+    var usa=[], cap=0; for(var i=0;i<pies.length && cap<n;i++){ usa.push(pies[i]); cap+=ubMax(z,f,pies[i]); }
+    if(cap<n){ msg('En '+ubCod(z,f)+' caben '+cap+' palets y serían '+n+'.'); return; }
+    var porPie={}, rest=seq.slice();
+    for(var k=usa.length-1;k>=0;k--){ var p=usa[k], m=(k===0)?rest.length:Math.min(ubMax(z,f,p), rest.length); porPie[p]=rest.splice(rest.length-m, m); }
+    var lista=[];
+    usa.forEach(function(p){ (porPie[p]||[]).forEach(function(u,i){ var a=4-i; if(u.zona!==z || u.fila!==f || u.pie!==p || u.altura!==a) lista.push({id:u.id, zona:z, fila:f, pie:p, altura:a}); }); });
+    if(!lista.length){ msg('La fila ya está así: delante completos y el pie a medias al fondo.', true); return; }
+    mover(lista);
   };
   $('mv-desh').onclick=function(){ if(!UBM.ultimo) return; var a=UBM.ultimo; if(confirm('¿Deshacer el último cambio? Vuelven a su sitio '+a.length+' palet'+(a.length===1?'':'s')+'.')){ mover(a, true); UBM.ultimo=null; } };
 }

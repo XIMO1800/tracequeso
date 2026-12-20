@@ -160,3 +160,9 @@ Caso: Joaquín dio salida a Venta a un palé de la fila equivocada (el servidor,
 CF1-F07 (26 palés, P3 y P5 con 5 por palés pequeños acoplados) → CF1-F11 libre (24 huecos). «A los huecos libres» decía «no caben».
 - `_ubicPMMover` (pie a pie, tocando el pie rosa): si el pie de destino está vacío y su máximo es ≥ el del pie de origen, cabe sin mirar unidades («si entraron allí, entran aquí»).
 - `_ubicPMRellenar`: si no cabe hueco a hueco pero la fila de destino tiene esos pies libres y del mismo tamaño o mayor, ofrece «⇄ Moverlos tal cual, pie a pie» (= `_ubicPMMover(primer pie)`, cada pie a su mismo pie y altura).
+
+### 20/12 · Oficina v149 · «Llevar abajo detrás de los que hay» / «Pie a medias al fondo»
+Mismo criterio que el móvil v710 (delante, junto al pasillo, pies completos; el pie a medias al fondo, junto a la pared), en Mover entre filas:
+- Con palets seleccionados: van DETRÁS (hacia la pared) de los que ya hay en la fila de destino. Se juntan (seleccionados en su orden de carga + los de abajo en el suyo) y se reparten en los pies del fondo que hagan falta: desde el pasillo hacia el fondo pies llenos (`ubMax`), y lo que sobra en el pie del fondo. Alturas de abajo arriba. Solo se envían los que cambian (una acción `mover`).
+- Sin selección: reordena así la fila de destino.
+Caso CF1-F04 (5) → CF1-F03 (5): P6 2, P5 4, P4 4.
