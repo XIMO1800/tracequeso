@@ -166,3 +166,8 @@ Mismo criterio que el móvil v710 (delante, junto al pasillo, pies completos; el
 - Con palets seleccionados: van DETRÁS (hacia la pared) de los que ya hay en la fila de destino. Se juntan (seleccionados en su orden de carga + los de abajo en el suyo) y se reparten en los pies del fondo que hagan falta: desde el pasillo hacia el fondo pies llenos (`ubMax`), y lo que sobra en el pie del fondo. Alturas de abajo arriba. Solo se envían los que cambian (una acción `mover`).
 - Sin selección: reordena así la fila de destino.
 Caso CF1-F04 (5) → CF1-F03 (5): P6 2, P5 4, P4 4.
+
+### 20/12 · v711 · Lo hecho sin cobertura: aviso y «Enviar ahora»
+Joaquín: CF1-F13 llena en el móvil y vacía en la oficina tras Recargar. Lo hecho sin red queda en el móvil (cola `tq_ubic_cola` o sesión de fila `ubicS.pend`). La sesión pendiente solo se reenviaba mientras seguía abierta la pantalla (reintento a los 20 s).
+- `_ubicPendTick` (al abrir la app a los 4 s, cada minuto y al volver la red): cola + sesión de fila pendiente (si tiene menos de 24 h).
+- «Ver cámara» enseña «📡 N cambios de ubicación sin llegar a la oficina» con «Enviar ahora» (`ubicEnviarPendAhora`).
