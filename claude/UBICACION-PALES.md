@@ -171,3 +171,6 @@ Caso CF1-F04 (5) → CF1-F03 (5): P6 2, P5 4, P4 4.
 Joaquín: CF1-F13 llena en el móvil y vacía en la oficina tras Recargar. Lo hecho sin red queda en el móvil (cola `tq_ubic_cola` o sesión de fila `ubicS.pend`). La sesión pendiente solo se reenviaba mientras seguía abierta la pantalla (reintento a los 20 s).
 - `_ubicPendTick` (al abrir la app a los 4 s, cada minuto y al volver la red): cola + sesión de fila pendiente (si tiene menos de 24 h).
 - «Ver cámara» enseña «📡 N cambios de ubicación sin llegar a la oficina» con «Enviar ahora» (`ubicEnviarPendAhora`).
+
+### 20/12 · v712 / Oficina v150 · CF1 F12–F15 a 4 alturas
+La F15 está a 4 con queso envasado y hace de pantalla del chorro de los ventiladores; delante (F12–F14) se monta a 4. `ubicMaxPales`/`ubMax`: CF1 P1–P4 de 3 solo en F16–F17. F12–F15 caben 24.
