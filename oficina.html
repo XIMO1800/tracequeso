@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v150';
+var VER = 'v151';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4279,12 +4279,12 @@ function ubEstados(){
     if(/VENTA|SELECCI/.test(String(r['SALA DESTINO']||'').toUpperCase())) p.salio=true;
     var c=sec.replace(/[^A-Z0-9]/g,'');
     var fuerte=(sec==='MOVIMIENTO'||sec==='VOLTEO'||sec==='1ª CAPA'||c==='1CAPA'||c.indexOf('1ACAPA')===0||(!!sx && !/^[1-8]\./.test(sx)));
-    if(sx){ if(fuerte){ if(t>=p.tf){ p.tf=t; p.sf=sx; } } else if(t>=p.td){ p.td=t; p.sd=sx; } }
+    if(sx){ if(fuerte){ if(t>=p.tf){ p.tf=t; p.sf=sx; p.of=String(r['OPERARIO']||'').trim(); p.sof=ubNormSala(r['SALA ORIGEN']); } } else if(t>=p.td){ p.td=t; p.sd=sx; p.od=String(r['OPERARIO']||'').trim(); p.sod=ubNormSala(r['SALA ORIGEN']); } }
     var pz=parseInt(r['Nº DE PIEZAS'],10)||0;
     if(sec==='VENTA PARCIAL'){ if(pz) p.pz=Math.max(0,p.pz-pz); } else if(pz && t>=p.tUlt){ p.pz=pz; }
     if(t>=p.tUlt) p.tUlt=t;
   });
-  Object.keys(m).forEach(function(k){ var p=m[k], s=p.sf||p.sd; p.sala=(s==='9.VENTA')?'':s; p.tSala=p.sf?p.tf:p.td; if(!p.pz) p.pz=parsearId(p.id).piezas||0; });
+  Object.keys(m).forEach(function(k){ var p=m[k], s=p.sf||p.sd; p.sala=(s==='9.VENTA')?'':s; p.tSala=p.sf?p.tf:p.td; p.quien=(p.sf?p.of:p.od)||''; p.origen=(p.sf?p.sof:p.sod)||''; if(!p.pz) p.pz=parsearId(p.id).piezas||0; });
   UBE={n:ROWS.length, m:m}; return m;
 }
 function ubFalso(id){ var d=String(id).split('*')[0].split('!')[0].replace(/\s/g,''); if(anioAntesQR(d)) return true; return (d.charAt(0)==='3'||d.charAt(0)==='4') && d.substring(6,8)==='00'; }
@@ -4661,7 +4661,7 @@ function ubCuadre(sala){
   ubEnEsp().forEach(function(u){ if(UB_ESP[u.zona].sala===sala) pkK[ubKey(u.id)]=u; });
   Object.keys(est).forEach(function(k){ var e=est[k];
     if(e.salio || e.sala!==sala || ubFalso(e.id)) return;
-    if(pkK[k]) return;                       // (v46) en picking: tiene sitio
+    if(pkK[k]){ if(UBF.cuTr && /PASO/.test(pkK[k].zona)){ e.transito=pkK[k].zona; sin.push(e); } return; }   // (v46) en picking: tiene sitio; (v151) los de tránsito, si se piden
     var u=ubK[k]; if(u && ubVigente(u)) return;
     sin.push(e);
   });
@@ -4680,12 +4680,25 @@ function ubTabCuadre(){
     var _h0=new Date(); _h0.setHours(0,0,0,0); var nHoy=l.filter(function(e){ return e.tSala>=_h0.getTime(); }).length;
     if(UBF.cuHoy) l=l.filter(function(e){ return e.tSala>=_h0.getTime(); });
     if(c.sin.length) h+='<div class="chips" id="cu-hoy" style="margin:-4px 0 8px"><button data-h="0" class="'+(UBF.cuHoy?'':'on')+'">Todos ('+c.sin.length+')</button><button data-h="1" class="'+(UBF.cuHoy?'on':'')+'">Entraron hoy ('+nHoy+')</button></div>';
+    // (v151) Joaquín, 21/12: filtrar por día, operario y sala de origen del movimiento que
+    // lo metió en la cámara, incluir los que se quedaron en tránsito, y marcar con casillas
+    // para colocarlos de una vez en una fila.
+    var _dia=function(e){ return e.tSala>0?fDia(new Date(e.tSala)):''; }, _cnt=function(fn){ var m={}; l.forEach(function(e){ var v=fn(e); if(v) m[v]=(m[v]||0)+1; }); return m; };
+    var cD=_cnt(_dia), cO=_cnt(function(e){ return e.quien; }), cS=_cnt(function(e){ return e.origen; });
+    var _sel=function(id,lab,cnt,v,ord){ var ks=Object.keys(cnt); if(ord) ks.sort(ord); else ks.sort(); return '<label>'+lab+'<select id="'+id+'"><option value="">Todos</option>'+ks.map(function(k){ return '<option value="'+esc(k)+'"'+(k===v?' selected':'')+'>'+esc(k.replace(/^\d+\./,''))+' ('+cnt[k]+')</option>'; }).join('')+'</select></label>'; };
+    var _ordD=function(a,b){ var A=a.split('/'), B=b.split('/'); return (B[2]+B[1]+B[0]).localeCompare(A[2]+A[1]+A[0]); };
+    if(c.sin.length || UBF.cuTr) h+='<div class="filt" id="cu-filt" style="margin:0 0 8px">'+_sel('cu-fd','Día que entró',cD,UBF.cuD,_ordD)+_sel('cu-fo','Operario',cO,UBF.cuO)+_sel('cu-fs','Venía de',cS,UBF.cuS)
+      +'<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="cu-tr"'+(UBF.cuTr?' checked':'')+'> Incluir los de zona de tránsito</label></div>';
+    if(UBF.cuD) l=l.filter(function(e){ return _dia(e)===UBF.cuD; });
+    if(UBF.cuO) l=l.filter(function(e){ return e.quien===UBF.cuO; });
+    if(UBF.cuS) l=l.filter(function(e){ return e.origen===UBF.cuS; });
+    window._cuMarc=window._cuMarc||{}; var _vis={}; l.forEach(function(e){ _vis[e.id]=1; }); Object.keys(window._cuMarc).forEach(function(id){ if(!_vis[id]) delete window._cuMarc[id]; });
     if(l.length && ubPermitido()) h+='<div class="card" id="cu-col" style="padding:10px 16px;margin-bottom:10px"></div>';
     if(!l.length) h+='<div class="vacio">'+(UBF.cuHoy?'Hoy no ha entrado ninguno sin ubicar. 👍':'Todos los palets que el stock pone en esta cámara están ubicados. 👍')+'</div>';
     else { var pz=0; l.forEach(function(e){ pz+=e.pz; });
       h+='<p style="font-size:14px;color:var(--muted);margin:0 0 6px">'+l.length+' palets · '+fmtN(pz)+' piezas · del que lleva más tiempo en la cámara al último que entró.</p>'
-        +'<div class="tbl-wrap"><table id="cu-t"><thead><tr><th>Palet</th><th>Tipo · variedad · formato</th><th>Lote</th><th style="text-align:right">Pzas</th><th>Fabricado</th><th>En la cámara desde</th>'+(ubPermitido()?'<th></th>':'')+'</tr></thead><tbody>'
-        +l.map(function(e,k){ var i=parsearId(e.id); return '<tr data-k="'+k+'"'+(ubPermitido()?' style="cursor:pointer" title="Pincha para elegirlo y luego pincha su hueco arriba"':'')+'><td class="mono"><a href="#" data-ficha="'+k+'">'+esc(e.id)+'</a></td><td><i class="ub-dot" style="background:'+ubCol(i.tipo)+'"></i>'+esc(clavePalet(e.id))+'</td><td class="mono">'+esc(i.loteCorto||i.lote)+'</td><td class="num">'+fmtN(e.pz)+'</td><td>'+dmy(fechaFabKey(e.id))+'</td><td>'+(e.tSala>0?fDia(new Date(e.tSala)):'')+'</td>'+(ubPermitido()?'<td><button class="btn" data-ubicar="'+k+'">📍 Ubicar</button></td>':'')+'</tr>'; }).join('')+'</tbody></table></div>';
+        +'<div class="tbl-wrap"><table id="cu-t"><thead><tr>'+(ubPermitido()?'<th style="width:28px"><input type="checkbox" id="cu-mt" title="Marcar todos los de la lista"></th>':'')+'<th>Palet</th><th>Tipo · variedad · formato</th><th>Lote</th><th style="text-align:right">Pzas</th><th>Fabricado</th><th>En la cámara desde</th><th>Operario</th><th>Venía de</th>'+(ubPermitido()?'<th></th>':'')+'</tr></thead><tbody>'
+        +l.map(function(e,k){ var i=parsearId(e.id); return '<tr data-k="'+k+'"'+(ubPermitido()?' style="cursor:pointer" title="Pincha para elegirlo y luego pincha su hueco arriba"':'')+'>'+(ubPermitido()?'<td><input type="checkbox" data-mk="'+k+'"'+(window._cuMarc[e.id]?' checked':'')+'></td>':'')+'<td class="mono"><a href="#" data-ficha="'+k+'">'+esc(e.id)+'</a>'+(e.transito?' <small style="color:var(--muted)">⏳ tránsito</small>':'')+'</td><td><i class="ub-dot" style="background:'+ubCol(i.tipo)+'"></i>'+esc(clavePalet(e.id))+'</td><td class="mono">'+esc(i.loteCorto||i.lote)+'</td><td class="num">'+fmtN(e.pz)+'</td><td>'+dmy(fechaFabKey(e.id))+'</td><td>'+(e.tSala>0?fDia(new Date(e.tSala))+' '+pad(new Date(e.tSala).getHours())+':'+pad(new Date(e.tSala).getMinutes()):'')+'</td><td>'+esc(e.quien||'')+'</td><td>'+esc(sl(e.origen)||'')+'</td>'+(ubPermitido()?'<td><button class="btn" data-ubicar="'+k+'">📍 Ubicar</button></td>':'')+'</tr>'; }).join('')+'</tbody></table></div>';
     }
   } else {
     l=c.caducadas;
@@ -4727,8 +4740,14 @@ function ubTabCuadre(){
       }).catch(function(){ alert('Sin conexión: no se ha hecho.'); bt.disabled=false; });
   };
   if($('cu-hoy')) $('cu-hoy').onclick=function(ev){ var b=ev.target.closest('[data-h]'); if(!b) return; UBF.cuHoy=b.getAttribute('data-h')==='1'; ubGuardarF(); ubTabCuadre(); };
+  [['cu-fd','cuD'],['cu-fo','cuO'],['cu-fs','cuS']].forEach(function(x){ if($(x[0])) $(x[0]).onchange=function(){ UBF[x[1]]=this.value; ubGuardarF(); ubTabCuadre(); }; });
+  if($('cu-tr')) $('cu-tr').onchange=function(){ UBF.cuTr=this.checked; ubGuardarF(); ubTabCuadre(); };
   var _col=(ver==='sin' && $('cu-col'))?ubCuColocar(l):null;
-  if($('cu-t')) $('cu-t').querySelector('tbody').onclick=function(ev){ var b=ev.target.closest('[data-ubicar]'); if(b){ ubPanelPoner(l[+b.getAttribute('data-ubicar')].id); return; }
+  if($('cu-mt')){ var _todosM=l.length && l.every(function(e){ return window._cuMarc[e.id]; }); $('cu-mt').checked=!!_todosM;
+    $('cu-mt').onchange=function(){ var on=this.checked; l.forEach(function(e){ if(on) window._cuMarc[e.id]=1; else delete window._cuMarc[e.id]; }); $('cu-t').querySelectorAll('[data-mk]').forEach(function(x){ x.checked=on; }); if(_col) _col.repintar(); }; }
+  if($('cu-t')) $('cu-t').querySelector('tbody').onclick=function(ev){
+    var mk=ev.target.closest('[data-mk]'); if(mk){ var e0=l[+mk.getAttribute('data-mk')]; if(mk.checked) window._cuMarc[e0.id]=1; else delete window._cuMarc[e0.id]; if(_col) _col.repintar(); return; }
+    var b=ev.target.closest('[data-ubicar]'); if(b){ ubPanelPoner(l[+b.getAttribute('data-ubicar')].id); return; }
     var fi=ev.target.closest('[data-ficha]'); var tr=ev.target.closest('tr'); if(!tr) return; var x=l[+tr.getAttribute('data-k')];
     if(fi){ ev.preventDefault(); verPale(x.u?ubIdReg(x.u.id):x.id); return; }
     if(_col){ _col.elegir(+tr.getAttribute('data-k')); return; }
@@ -4749,14 +4768,46 @@ function ubCuColocar(l){
   function _plan(){
     var ocup={}; ubVigentes().forEach(function(u){ if(u.zona===z && u.fila===f) ocup[u.pie+'|'+u.altura]=1; });
     var hu=[]; ubOrdenPies(z).slice().sort(function(a,b){ return b-a; }).forEach(function(p){ var mx=ubMax(z,f,p); for(var a=4;a>4-mx;a--) if(!ocup[p+'|'+a]) hu.push({p:p,a:a}); });
-    var pend=[]; l.forEach(function(e,k){ if(!hechos[k]) pend.push({id:e.id, k:k}); });
+    var pend=_pend();
     return pend.slice(0,hu.length).map(function(x,i){ return {id:x.id, k:x.k, p:hu[i].p, a:hu[i].a}; });
   }
+  // (v151) Si hay palets marcados con la casilla, solo esos; si no, todos los de la lista.
+  function _pend(){ var m=window._cuMarc||{}, hay=l.some(function(e,k){ return m[e.id] && !hechos[k]; }), r=[];
+    l.forEach(function(e,k){ if(!hechos[k] && (!hay || m[e.id])) r.push({id:e.id, k:k}); }); return r; }
+  // (v151) «Detrás de los que hay»: los nuevos al fondo (el primero que entró, el más al
+  // fondo) y los que ya estaban en la fila, delante; pies completos desde el pasillo y el
+  // pie a medias al fondo (como «Llevar abajo detrás de los que hay» de Mover entre filas).
+  function _planDetras(){
+    var pend=_pend(), ord=function(a,b){ return (b.pie-a.pie)||(b.altura-a.altura); };
+    var E=ubVigentes().filter(function(u){ return u.zona===z && u.fila===f; }).sort(ord);
+    var seq=pend.map(function(x){ return {id:x.id, k:x.k}; }).concat(E), n=seq.length;
+    var pies=ubOrdenPies(z).slice().sort(function(a,b){ return b-a; }).filter(function(p){ return ubMax(z,f,p)>0; });
+    var usa=[], cap=0; for(var i=0;i<pies.length && cap<n;i++){ usa.push(pies[i]); cap+=ubMax(z,f,pies[i]); }
+    if(cap<n) return {no:cap-E.length};
+    var porPie={}, rest=seq.slice();
+    for(var j=usa.length-1;j>=0;j--){ var p=usa[j], m=(j===0)?rest.length:Math.min(ubMax(z,f,p), rest.length); porPie[p]=rest.splice(rest.length-m, m); }
+    var lista=[], ks=[];
+    usa.forEach(function(p){ (porPie[p]||[]).forEach(function(x,i){ var a=4-i; if(x.k!==undefined){ ks.push(x.k); lista.push({id:x.id, zona:z, fila:f, pie:p, altura:a}); } else if(x.pie!==p || x.altura!==a) lista.push({id:x.id, zona:z, fila:f, pie:p, altura:a}); }); });
+    return {lista:lista, ks:ks, nNue:pend.length, nYa:E.length};
+  }
   function _todos(){
-    var pl=_plan(), nPend=l.filter(function(e,k){ return !hechos[k]; }).length; if(!nPend) return '';
+    var pl=_plan(), nPend=_pend().length; if(!nPend) return '';
+    var pd=_planDetras(), bDet=(pd.lista && pd.nYa)?'<button class="btn" id="cc-det" style="margin-left:6px" title="Los nuevos van al fondo y los '+pd.nYa+' que ya hay se recolocan delante; el pie a medias, al fondo.">⤵ Poner '+(nPend===1?'el':'los '+nPend)+' detrás de los '+pd.nYa+' que hay</button><span id="cc-dsi" hidden> <button class="btn pri" id="cc-dya">Sí, recolocar la fila</button> <button class="btn" id="cc-dno">No</button></span>':'';
+    if(!pl.length) return '<div style="margin:4px 0 8px"><span style="color:var(--bad)">En '+ubCod(z,f)+' no queda ningún hueco libre.</span>'+bDet+'</div>';
     if(!pl.length) return '<div style="margin:4px 0;color:var(--bad)">En '+ubCod(z,f)+' no queda ningún hueco libre.</div>';
     return '<div style="margin:4px 0 8px"><button class="btn pri" id="cc-todos">⬇ Poner '+(pl.length<nPend?pl.length+' de los '+nPend:'los '+nPend)+' en '+ubCod(z,f)+' por orden de llegada</button>'
-      +'<span id="cc-si" hidden><span style="font-size:14px;margin-right:8px">El primero que entró va al fondo abajo (<b class="mono">P'+pl[0].p+'-A'+pl[0].a+'</b>), el último a <b class="mono">P'+pl[pl.length-1].p+'-A'+pl[pl.length-1].a+'</b>.</span><button class="btn pri" id="cc-ya">Sí, ponerlos</button> <button class="btn" id="cc-no">No</button></span></div>';
+      +'<span id="cc-si" hidden><span style="font-size:14px;margin-right:8px">El primero que entró va al fondo abajo (<b class="mono">P'+pl[0].p+'-A'+pl[0].a+'</b>), el último a <b class="mono">P'+pl[pl.length-1].p+'-A'+pl[pl.length-1].a+'</b>.</span><button class="btn pri" id="cc-ya">Sí, ponerlos</button> <button class="btn" id="cc-no">No</button></span>'+bDet+'</div>';
+  }
+  function _mover(lista, ks, bt){
+    bt.disabled=true; bt.textContent='Guardando…';
+    fetch(API_URL,{method:'POST', body:JSON.stringify({_SHEET:'UBICACION', accion:'mover', pales:lista, _QUIEN:(CU&&CU.n)||'', sesion:'OFCOL'+Date.now()})})
+      .then(function(r){ return r.json(); }).then(function(j){
+        if(j && j.ocupados){ alert('No se ha puesto ninguno: estos huecos los tiene otro palet → '+j.ocupados.map(function(o){ return o.codigo; }).join(', ')+'. Pulsa Recargar arriba.'); pintar(); return; }
+        if(!(j && j.ok)){ alert('No se ha guardado: '+((j&&j.error)||'inténtalo otra vez')); pintar(); return; }
+        lista.forEach(function(x){ var kk=ubKey(x.id); UB.lista=UB.lista.filter(function(u){ return ubKey(u.id)!==kk; }); UB.esp=(UB.esp||[]).filter(function(u){ return ubKey(u.id)!==kk; }); UB.lista.push({id:x.id, codigo:ubCod(z,f,x.pie,x.altura), zona:z, fila:f, pie:x.pie, altura:x.altura, fecha:Date.now(), quien:(CU&&CU.n)||''}); });
+        ks.forEach(function(k){ hechos[k]=1; if(window._cuMarc) delete window._cuMarc[l[k].id]; });
+        sel=sigue(0); marcar(); pintar();
+      }).catch(function(){ alert('Sin conexión: no se ha guardado.'); pintar(); });
   }
   function pintar(){
     var id=sel>=0?l[sel].id:'';
@@ -4770,6 +4821,9 @@ function ubCuColocar(l){
     ubEnlFila($('cc-rej'));
     if($('cc-todos')) $('cc-todos').onclick=function(){ $('cc-si').hidden=false; this.hidden=true; };
     if($('cc-no')) $('cc-no').onclick=function(){ pintar(); };
+    if($('cc-det')) $('cc-det').onclick=function(){ $('cc-dsi').hidden=false; this.hidden=true; };
+    if($('cc-dno')) $('cc-dno').onclick=function(){ pintar(); };
+    if($('cc-dya')) $('cc-dya').onclick=function(){ var pd=_planDetras(); if(!pd.lista) return; _mover(pd.lista, pd.ks, this); };
     if($('cc-ya')) $('cc-ya').onclick=function(){ var pl=_plan(); if(!pl.length) return; this.disabled=true; this.textContent='Guardando…';
       fetch(API_URL,{method:'POST', body:JSON.stringify({_SHEET:'UBICACION', accion:'mover', pales:pl.map(function(x){ return {id:x.id, zona:z, fila:f, pie:x.p, altura:x.a}; }), _QUIEN:(CU&&CU.n)||'', sesion:'OFCOL'+Date.now()})})
         .then(function(r){ return r.json(); }).then(function(j){
@@ -4784,7 +4838,7 @@ function ubCuColocar(l){
     marcar();
   }
   pintar();
-  return { elegir:function(k){ if(hechos[k]) return; sel=(sel===k)?-1:k; pintar(); } };
+  return { elegir:function(k){ if(hechos[k]) return; sel=(sel===k)?-1:k; pintar(); }, repintar:function(){ pintar(); } };
 }
 
 // ── (v44) DAR UNA UBICACIÓN / RECOLOCAR DESDE LA OFICINA ──

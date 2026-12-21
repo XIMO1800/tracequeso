@@ -177,3 +177,10 @@ La F15 está a 4 con queso envasado y hace de pantalla del chorro de los ventila
 
 ### 21/12 · v713 · «Encima de Pn» con palet marcado
 CM1-F01: P2 lleno (4) con dos pequeños (37 y 46); cabía un 5.º pero no había «+». Con un palet marcado (Recolocar / Ver cámara), en el recuadro salen botones «⤒ Encima de Pn» para los pies llenos donde cabe por piezas (`ubicUnidades` ≤ `ubicCapPie(max)`). El pie se renumera (los que había bajan una altura: A5 abajo… ) y el marcado queda en A1. `_ubicMoverOpt` (se pinta al momento, cola sin red).
+
+### 21/12 · Oficina v151 · Cuadre: filtros, casillas, tránsito y «detrás de los que hay»
+Joaquín: Paco movió jueves 17 y viernes 18 de Secadero 3 a C. Frío y las ubicaciones no quedaron; los del viernes fueron a CF2-F13 y los del jueves a CF2-F14 detrás de lo que había.
+- `ubEstados` guarda de cada palet el OPERARIO y la SALA ORIGEN del registro que lo metió en la sala (`quien`, `origen`).
+- «En cámara sin ubicar»: selectores Día que entró / Operario / Venía de; casilla «Incluir los de zona de tránsito» (CF-PASO/CM-PASO); columnas Operario y Venía de; hora en «En la cámara desde».
+- Casillas por palet y «marcar todos». Si hay marcados, los botones de «Colocar en una fila» usan solo esos.
+- Nuevo «⤵ Poner los N detrás de los M que hay»: los nuevos al fondo (el primero que entró, el más al fondo), los que ya estaban se recolocan delante; pies completos desde el pasillo y el pie a medias al fondo. Una acción `mover`, con «Sí, recolocar la fila / No».
