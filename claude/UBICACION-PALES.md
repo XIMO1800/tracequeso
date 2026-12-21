@@ -187,3 +187,6 @@ Joaquín: Paco movió jueves 17 y viernes 18 de Secadero 3 a C. Frío y las ubic
 
 ### 21/12 · Oficina v153 · «Detrás de los que hay» contando alturas
 `ubRepartoFondo(z,f,seq)` (oficina): reparto pie a medias al fondo contando alturas de bandejas como el móvil (`ubUnid` ≈ `ubicUnidades`, `ubCapU` ≈ `ubicCapPie`): un pie admite uno más de su máximo si caben por alturas (dos chicos = uno). Lo usan «Poner… detrás de los que hay» (Cuadre) y «Llevar abajo detrás de los que hay» (Mover entre filas). Si no caben, dice cuántos sí y cuántos desmarcar.
+
+### 21/12 · Oficina v154 · «⇅ Ordenar por lote (fila de abajo)»
+Mover entre filas: recoloca la fila de destino por lote (lote más bajo junto al pasillo, el más alto al fondo; dentro del lote por fabricación y como estaban), pies completos y el de medias al fondo, contando alturas (`ubRepartoFondo`). Confirmación con la lista y «Deshacer el último cambio».

@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v153';
+var VER = 'v154';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4997,6 +4997,7 @@ function ubTabMover(){
     +'<button class="btn pri" id="mv-tal"'+(nSel?'':' disabled')+'>⬇ Llevar abajo tal cual (mismo pie y altura)</button>'
     +'<button class="btn pri" id="mv-rell"'+(nSel?'':' disabled')+'>⬇ Llevar abajo a los huecos libres (desde el fondo)</button>'
     +'<button class="btn pri" id="mv-fondo"'+((nSel||UBM.fd)?'':' disabled')+' title="Los seleccionados van detrás (hacia la pared) de los que ya hay abajo. Delante, pies completos; el pie a medias, al fondo. Sin nada seleccionado, solo reordena la fila de abajo así.">⤵ '+(nSel?'Llevar abajo detrás de los que hay':'Pie a medias al fondo (fila de abajo)')+'</button>'
+    +'<button class="btn" id="mv-lote"'+(UBM.fd?'':' disabled')+' title="Recoloca la fila de abajo por lote: el lote más bajo junto al pasillo y el más alto al fondo; pies completos y el de medias al fondo.">⇅ Ordenar por lote (fila de abajo)</button>'
     +'<button class="btn" id="mv-nada"'+(nSel?'':' disabled')+'>Quitar selección</button>'
     +'<button class="btn" id="mv-desh"'+(UBM.ultimo?'':' disabled')+'>↶ Deshacer el último cambio</button>'
     +'</div><div id="mv-msg" style="margin-top:6px;font-size:14px"></div></div>';
@@ -5119,6 +5120,20 @@ function ubTabMover(){
     var lista=[];
     usa.forEach(function(p){ var g=porPie[p]||[], top=Math.max(4,g.length); g.forEach(function(u,i){ var a=top-i; if(u.zona!==z || u.fila!==f || u.pie!==p || u.altura!==a) lista.push({id:u.id, zona:z, fila:f, pie:p, altura:a}); }); });
     if(!lista.length){ msg('La fila ya está así: delante completos y el pie a medias al fondo.', true); return; }
+    mover(lista);
+  };
+  // (v154) Joaquín, 21/12 (CF2-F14 revuelta): «en orden, el 180 al principio en el pasillo
+  // y el 187 al final». Ordena la fila de destino por lote (el más alto al fondo), dentro
+  // del lote por fabricación y como estaban; reparto contando alturas (ubRepartoFondo).
+  $('mv-lote').onclick=function(){
+    if(!UBM.fd) return; var z=UBM.zd, f=UBM.fd;
+    var lo=function(u){ var i=parsearId(u.id); return parseInt(String(i.loteCorto||i.lote||'').replace(/\D/g,''),10)||0; };
+    var E=ubVigentes().filter(function(u){ return u.zona===z && u.fila===f; });
+    if(!E.length) return;
+    var seq=E.slice().sort(function(a,b){ return (lo(b)-lo(a)) || String(fechaFabKey(b.id)||'').localeCompare(String(fechaFabKey(a.id)||'')) || (b.pie-a.pie) || (b.altura-a.altura); });
+    var rp=ubRepartoFondo(z,f,seq); if(!rp){ msg('En '+ubCod(z,f)+' no caben los '+E.length+' palets ni juntando los chicos: sobra alguno que ya no estará en la fila.'); return; }
+    var lista=[]; rp.usa.forEach(function(p){ var g=rp.porPie[p]||[], top=Math.max(4,g.length); g.forEach(function(u,i){ var a=top-i; if(u.pie!==p || u.altura!==a) lista.push({id:u.id, zona:z, fila:f, pie:p, altura:a}); }); });
+    if(!lista.length){ msg('La fila ya está ordenada por lote.', true); return; }
     mover(lista);
   };
   $('mv-desh').onclick=function(){ if(!UBM.ultimo) return; var a=UBM.ultimo; if(confirm('¿Deshacer el último cambio? Vuelven a su sitio '+a.length+' palet'+(a.length===1?'':'s')+'.')){ mover(a, true); UBM.ultimo=null; } };
