@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v158';
+var VER = 'v159';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -650,6 +650,7 @@ var MENU=[
     {id:'registros', t:'Registros'},
     {id:'trazq', t:'Trazabilidad por lote'},
     {id:'trazinv', t:'Trazabilidad inversa'},
+    {id:'fallos', t:'Detectar fallos de registros'},
     {id:'mat', t:'Material auxiliar'},
     {id:'herr', t:'Funcionalidades diversas'},   // (v140) Joaquín 09/12: las herramientas sueltas van aquí dentro
     {t:'Analíticas de leche', pronto:1},
@@ -718,6 +719,7 @@ function refrescar(){
   else if(VISTA==='cambios') vistaCambios();
   else if(VISTA==='herr') vistaHerr();
   else if(VISTA==='auditstk') vistaAudit();
+  else if(VISTA==='fallos') vistaFallos();
   else vistaInicio();
 }
 
@@ -3933,6 +3935,96 @@ function rvAplicar(){
   })();
 }
 // ═══════════════════════════════════════════════════════════════════════════
+// (v159) DETECTAR FALLOS DE REGISTROS (Joaquín, 21/12) — para Calidad.
+// Como la revisión de albaranes de los vendedores: se elige fecha, sección y
+// operario, y se pasan unas comprobaciones que cruzan registros, movimientos y
+// ubicaciones para cazar registros que faltan o que no cuadran. Cada vez que
+// Calidad encuentre un fallo que esto no saque, se añade aquí una comprobación
+// nueva (lista FCHK). Solo consulta: no cambia nada.
+// ═══════════════════════════════════════════════════════════════════════════
+var FF={desde:'', hasta:'', sec:'', op:''};
+function _fK(t){ var d=new Date(t); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function _fPorPale(){   // índice palet → registros (ordenados)
+  if(_fPorPale.n===ROWS.length) return _fPorPale.m;
+  var m={}; ROWS.forEach(function(r){ var id=pidDe(r); if(!id) return; var k=ubKey(id); (m[k]=m[k]||[]).push(r); });
+  Object.keys(m).forEach(function(k){ m[k].sort(function(a,b){ return (a.__t||0)-(b.__t||0); }); });
+  _fPorPale.n=ROWS.length; _fPorPale.m=m; return m;
+}
+var FCHK=[
+  {id:'movsinenv', secs:['MOVIMIENTO','ENVASADO'], t:'Movido de Cámara Frío a Maduración sin envasado',
+   d:'Lo normal al pasar de Cámara de Frío a Maduración es que se haya envasado. Sale si el palet no tiene envasado ese día ni el anterior.',
+   run:function(c){ var out=[]; c.rows.forEach(function(r){ if(secDe(r)!=='MOVIMIENTO' || ubNormSala(r['SALA ORIGEN'])!=='6.CAMARA FRIO' || ubNormSala(r['SALA DESTINO'])!=='7.CAMARA MADURACION') return;
+     var id=pidDe(r); if(!id) return; var t=r.__t, ok=(c.pp[ubKey(id)]||[]).some(function(x){ return secDe(x)==='ENVASADO' && x.__t>=t-36*3600000 && x.__t<=t+12*3600000; });
+     if(!ok) out.push({r:r, pid:id, txt:'Movido a Maduración el '+fDia(r.__f)+' '+fHora(r.__f)+' por '+(r['OPERARIO']||'¿?')+' y no tiene envasado.'}); }); return out; }},
+  {id:'filamedias', secs:['ENVASADO'], t:'Fila envasada a medias',
+   d:'Si ese día se envasaron varios palets de una misma fila (según la ubicación), salen los de esa fila del mismo tipo que no tienen envasado ese día. Sirve para los que vuelven a su sitio.',
+   run:function(c){ var out=[], porDia={};
+     c.rows.forEach(function(r){ if(secDe(r)!=='ENVASADO') return; var id=pidDe(r); if(!id) return; var u=ubDePale(id); if(!u) return; var d=_fK(r.__t), k=d+'|'+u.zona+'|'+u.fila;
+       var g=porDia[k]=porDia[k]||{d:d, z:u.zona, f:u.fila, env:{}, tipos:{}}; g.env[ubKey(id)]=1; g.tipos[clavePalet(id)]=1; });
+     Object.keys(porDia).forEach(function(k){ var g=porDia[k]; if(Object.keys(g.env).length<3) return;
+       ubVigentes().filter(function(u){ return u.zona===g.z && u.fila===g.f && !g.env[ubKey(u.id)] && g.tipos[clavePalet(u.id)]; }).forEach(function(u){
+         var ok=(c.pp[ubKey(u.id)]||[]).some(function(x){ return secDe(x)==='ENVASADO' && _fK(x.__t)===g.d; });
+         if(!ok) out.push({r:null, pid:u.id, txt:'El '+dmy(g.d)+' se envasaron '+Object.keys(g.env).length+' palets de la '+ubCod(g.z,g.f)+' y este ('+(u.codigo||'')+') no tiene envasado.'}); }); });
+     return out; }},
+  {id:'envdoble', secs:['ENVASADO'], t:'Palet envasado dos veces',
+   d:'Un mismo palet con más de un registro de envasado. Puede ser un duplicado o un error de escaneo (se escaneó un palet por otro).',
+   run:function(c){ var out=[], visto={}; c.rows.forEach(function(r){ if(secDe(r)!=='ENVASADO') return; var id=pidDe(r); if(!id) return; var k=ubKey(id); if(visto[k]) return;
+     var l=(c.pp[k]||[]).filter(function(x){ return secDe(x)==='ENVASADO'; }); if(l.length<2) return; visto[k]=1;
+     out.push({r:r, pid:id, txt:l.length+' envasados: '+l.map(function(x){ return fDia(x.__f)+' '+fHora(x.__f)+' ('+(x['OPERARIO']||'¿?')+', '+(x['Nº DE PIEZAS']||'?')+' pzas)'; }).join(' · ')}); }); return out; }},
+  {id:'envpz', secs:['ENVASADO'], t:'Más piezas envasadas que las del palet',
+   d:'El envasado dice más piezas de las que lleva la etiqueta del palet.',
+   run:function(c){ var out=[]; c.rows.forEach(function(r){ if(secDe(r)!=='ENVASADO') return; var id=pidDe(r); if(!id) return; var n=parseInt(r['Nº DE PIEZAS'],10)||0, max=parsearId(id).piezas||0;
+     if(n && max && n>max) out.push({r:r, pid:id, txt:'Envasadas '+n+' piezas y el palet lleva '+max+'.'}); }); return out; }},
+  {id:'trasventa', secs:null, t:'Registro después de salir a venta',
+   d:'Registros hechos a un palet después de su movimiento a Venta. O la venta se registró antes de tiempo o se escaneó un palet por otro.',
+   run:function(c){ var out=[]; c.rows.forEach(function(r){ var id=pidDe(r); if(!id) return; var s=secDe(r); if(s==='VENTA PARCIAL') return;
+     var v=(c.pp[ubKey(id)]||[]).filter(function(x){ return secDe(x)==='MOVIMIENTO' && /VENTA/i.test(String(x['SALA DESTINO']||'')) && x.__t < r.__t-60000; })[0];
+     if(v) out.push({r:r, pid:id, txt:s+' del '+fDia(r.__f)+' '+fHora(r.__f)+' ('+(r['OPERARIO']||'¿?')+'), y el palet salió a venta el '+fDia(v.__f)+'.'}); }); return out; }},
+  {id:'dup', secs:null, t:'Posible registro duplicado',
+   d:'El mismo palet con dos registros de la misma sección en menos de 15 minutos.',
+   run:function(c){ var out=[]; c.rows.forEach(function(r){ var id=pidDe(r); if(!id) return; var s=secDe(r);
+     var o=(c.pp[ubKey(id)]||[]).filter(function(x){ return x!==r && secDe(x)===s && Math.abs((x.__t||0)-(r.__t||0))<15*60000 && (x.__t<r.__t || (x.__t===r.__t && String(x['ID'])<String(r['ID']))); })[0];
+     if(o) out.push({r:r, pid:id, txt:s+' a las '+fHora(r.__f)+' ('+(r['OPERARIO']||'¿?')+') y otro a las '+fHora(o.__f)+' ('+(o['OPERARIO']||'¿?')+').'}); }); return out; }},
+  {id:'mismasala', secs:['MOVIMIENTO'], t:'Movimiento a la misma sala',
+   d:'Movimiento cuyo origen y destino son la misma sala.',
+   run:function(c){ var out=[]; c.rows.forEach(function(r){ if(secDe(r)!=='MOVIMIENTO') return; var o=ubNormSala(r['SALA ORIGEN']), d=ubNormSala(r['SALA DESTINO']);
+     if(o && o===d) out.push({r:r, pid:pidDe(r), txt:'De '+sl(o)+' a '+sl(d)+' el '+fDia(r.__f)+' '+fHora(r.__f)+' ('+(r['OPERARIO']||'¿?')+').'}); }); return out; }},
+  {id:'envsinid', secs:['ENVASADO'], t:'Envasado sin palet ni lote',
+   d:'Envasado sin ID de palet ni lote de queso: no se puede seguir su trazabilidad.',
+   run:function(c){ var out=[]; c.rows.forEach(function(r){ if(secDe(r)!=='ENVASADO' || pidDe(r) || String(r['LOTE QUESO']||'').trim()) return;
+     out.push({r:r, pid:'', txt:'Envasado del '+fDia(r.__f)+' '+fHora(r.__f)+' ('+(r['OPERARIO']||'¿?')+')'+(r['Nº DE PIEZAS']?', '+r['Nº DE PIEZAS']+' pzas':'')+'.'}); }); return out; }}
+];
+function vistaFallos(){
+  $('t-tit').textContent='Detectar fallos de registros';
+  $('t-sub').textContent='Cruza registros, movimientos y ubicaciones para cazar registros que faltan o no cuadran';
+  var hoy=_fK(Date.now()); if(!FF.desde) FF.desde=hoy; if(!FF.hasta) FF.hasta=FF.desde;
+  if(!UB.hora && !UB.cargando) ubCargar(function(){ if(VISTA==='fallos') vistaFallos(); });   // la «fila a medias» usa las ubicaciones
+  var t0=new Date(FF.desde+'T00:00:00').getTime(), t1=new Date(FF.hasta+'T23:59:59').getTime();
+  var enR=ROWS.filter(function(r){ return r.__t>=t0 && r.__t<=t1; });
+  var secs={}, ops={}; enR.forEach(function(r){ var s=secDe(r); if(s) secs[s]=1; var o=String(r['OPERARIO']||'').trim(); if(o) ops[o]=1; });
+  var rows=enR.filter(function(r){ return (!FF.sec || secDe(r)===FF.sec) && (!FF.op || String(r['OPERARIO']||'').trim()===FF.op); });
+  var c={rows:rows, pp:_fPorPale()};
+  var h='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)">Elige las fechas y, si quieres, la sección y el operario. Se pasan las comprobaciones y salen los <b>posibles fallos</b>: no todos lo son, pero conviene mirarlos. Pincha uno para ver el historial del palet. Si encuentras un fallo que aquí no sale, cuéntalo y se añade una comprobación nueva.</div>'
+    +'<div class="filt"><label>Desde<input type="date" id="ff-d" value="'+esc(FF.desde)+'"></label><label>Hasta<input type="date" id="ff-h" value="'+esc(FF.hasta)+'"></label>'
+    +'<label>Sección<select id="ff-s"><option value="">Todas</option>'+Object.keys(secs).sort().map(function(x){ return '<option'+(x===FF.sec?' selected':'')+'>'+esc(x)+'</option>'; }).join('')+'</select></label>'
+    +'<label>Operario<select id="ff-o"><option value="">Todos</option>'+Object.keys(ops).sort().map(function(x){ return '<option'+(x===FF.op?' selected':'')+'>'+esc(x)+'</option>'; }).join('')+'</select></label></div>'
+    +'<p style="color:var(--muted);margin:4px 0 10px">'+rows.length+' registros revisados.</p>';
+  var todos=[];
+  FCHK.forEach(function(k){
+    if(FF.sec && k.secs && k.secs.indexOf(FF.sec)<0) return;
+    var l=[]; try{ l=k.run(c)||[]; }catch(e){ l=[{pid:'', txt:'Error en la comprobación: '+e.message}]; }
+    h+='<div class="card" style="padding:10px 16px;margin-bottom:10px"><div style="display:flex;gap:10px;align-items:baseline"><b style="font-size:16px;color:'+(l.length?'var(--bad)':'var(--ok,#2e7d32)')+'">'+(l.length?'✗ '+l.length:'✓')+'</b><b>'+esc(k.t)+'</b></div><div style="font-size:13px;color:var(--muted);margin:2px 0 6px">'+esc(k.d)+'</div>';
+    if(l.length) h+='<div class="tbl-wrap" style="max-height:none"><table><thead><tr><th>Palet</th><th>Qué pasa</th></tr></thead><tbody>'+l.map(function(x){ var n=todos.push(x)-1; return '<tr data-f="'+n+'" style="cursor:'+(x.pid?'pointer':'default')+'"><td class="mono">'+esc(x.pid||'—')+(x.pid?'<br><small>'+esc(clavePalet(x.pid))+'</small>':'')+'</td><td style="white-space:normal">'+esc(x.txt)+'</td></tr>'; }).join('')+'</tbody></table></div>';
+    h+='</div>';
+  });
+  $('cont').innerHTML=h;
+  $('ff-d').onchange=function(){ FF.desde=this.value||hoy; if(FF.hasta<FF.desde) FF.hasta=FF.desde; vistaFallos(); };
+  $('ff-h').onchange=function(){ FF.hasta=this.value||FF.desde; vistaFallos(); };
+  $('ff-s').onchange=function(){ FF.sec=this.value; vistaFallos(); };
+  $('ff-o').onchange=function(){ FF.op=this.value; vistaFallos(); };
+  document.querySelectorAll('#cont tr[data-f]').forEach(function(tr){ tr.onclick=function(){ var x=todos[+tr.getAttribute('data-f')]; if(x && x.pid) verPale(x.pid); }; });
+}
+// ═══════════════════════════════════════════════════════════════════════════
 // (v140) FUNCIONALIDADES DIVERSAS (Joaquín, 09/12)
 // Herramientas que han ido saliendo sobre la marcha para arreglar situaciones
 // concretas. Se sacan del menú de Calidad para que no se llene: se entra aquí y
@@ -4370,7 +4462,6 @@ function vistaUbic(){
     +(ubPermitido()?'<button data-ut="mover" class="'+(UBF.tab==='mover'?'on':'')+'">⇄ Mover entre filas</button>':'')
     +'<button data-ut="cuadre" class="'+(UBF.tab==='cuadre'?'on':'')+'">⚖️ Cuadre con el stock'+(nCad?'<span class="n">'+nCad+'</span>':'')+'</button>'
     +'<button data-ut="hojas" class="'+(UBF.tab==='hojas'?'on':'')+'">🖨 Hojas por fila</button>'
-    +'<button data-ut="env" class="'+(UBF.tab==='env'?'on':'')+'">📦 Comprobar envasado</button>'
     +'</div><div id="ub-body"></div>';
   $('cont').innerHTML=h;
   $('ub-rec').onclick=function(){ this.disabled=true; this.textContent='Cargando…'; UBE.n=-1; ubCargar(vistaUbic); };
@@ -4379,9 +4470,9 @@ function vistaUbic(){
     if(k==='cf'||k==='cm'||k==='pk'||k==='pa'||k==='pf'){ UBF.tab='plano'; UBF.sala=((k==='cm'||k==='pa')?'7.CAMARA MADURACION':'6.CAMARA FRIO'); if(k==='pk') UBF.verPick='CF-PICKING'; if(k==='pa') UBF.verPick='CM-PASO'; if(k==='pf') UBF.verPick='CF-PASO'; }
     else { UBF.tab='cuadre'; UBF.cuVer=(k==='sin'?'sin':'cad'); }
     ubGuardarF(); vistaUbic(); }; });
-  if(UBF.tab==='recolocar') UBF.tab='buscar';   // (v157) se recoloca desde Buscar palet → «Cambiarlo de sitio»
+  if(UBF.tab==='recolocar'||UBF.tab==='env') UBF.tab='buscar';   // (v159) «Comprobar envasado» pasa a Calidad → Detectar fallos   // (v157) se recoloca desde Buscar palet → «Cambiarlo de sitio»
   if((UBF.tab==='mover'||UBF.tab==='fila') && !ubPermitido()) UBF.tab='buscar';
-  if(UBF.tab==='buscar') ubBuscar(); else if(UBF.tab==='cuadre') ubTabCuadre(); else if(UBF.tab==='hojas') ubHojas(); else if(UBF.tab==='env') ubTabEnv(); else if(UBF.tab==='recolocar') ubTabRecolocar(); else if(UBF.tab==='mover'||UBF.tab==='fila') ubTabMover(); else ubTabPlano();
+  if(UBF.tab==='buscar') ubBuscar(); else if(UBF.tab==='cuadre') ubTabCuadre(); else if(UBF.tab==='hojas') ubHojas(); else if(UBF.tab==='recolocar') ubTabRecolocar(); else if(UBF.tab==='mover'||UBF.tab==='fila') ubTabMover(); else ubTabPlano();
 }
 function ubSelSala(){
   return '<div class="modos">'+[['7.CAMARA MADURACION','🧀','Cámara de Maduración','CM1 · CM2 · CM3 · CM4'],['6.CAMARA FRIO','❄️','Cámara de Frío','CF1 · CF2']].map(function(o){
@@ -4656,68 +4747,6 @@ function ubUno(u, dest){
   $('ub-hist').onclick=function(){ verPale(ubIdReg(u.id)); };
   if($('ub-mov')) $('ub-mov').onclick=function(){ ubPanelPoner(u.id); };   // (v156) desde Buscar, moverlo sin cambiar de pestaña
   ubEnlFila(dest);
-}
-
-// ── (v158) COMPROBAR ENVASADO (Joaquín, 21/12, para calidad) ──
-// Que no se quede un palet envasado sin su registro. Dos formas:
-//  · Una fila: «he envasado toda la CM1-F05 hoy» → de los palets ubicados en esa fila,
-//    cuáles tienen registro de ENVASADO ese día y cuáles no.
-//  · Movimientos: los MOVIMIENTOS de ese día de una sala a otra (p. ej. C. Frío →
-//    C. Maduración, lo habitual al envasar), opcionalmente de un tipo de queso, y si
-//    cada palet tiene su ENVASADO.
-// Solo lee: no cambia nada.
-var UBV={modo:'fila', fecha:'', ant:false, z:'', f:0, so:'6.CAMARA FRIO', sd:'7.CAMARA MADURACION', tipo:''};
-function ubTabEnv(){
-  var hoyK=(function(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); })(new Date());
-  if(!UBV.fecha) UBV.fecha=hoyK; if(!UBV.z) UBV.z=UB_ZONAS[UBF.zona]?UBF.zona:'CM1';
-  var dK=function(t){ var d=new Date(t); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
-  var diaAnt=(function(){ var d=new Date(UBV.fecha+'T12:00:00'); d.setDate(d.getDate()-1); return dK(d.getTime()); })();
-  var vale=function(t){ var k=dK(t); return k===UBV.fecha || (UBV.ant && k===diaAnt); };
-  // Envasados del día (por palet)
-  var env={}; ROWS.forEach(function(r){ if(secDe(r)!=='ENVASADO' || !r.__t || !vale(r.__t)) return; var id=pidDe(r); if(id) env[ubKey(id)]=r; });
-  var salas=Object.keys(SLBL).filter(function(k){ return k!=='9.VENTA'; });
-  var selS=function(id,v){ return '<select id="'+id+'">'+salas.map(function(k){ return '<option value="'+k+'"'+(k===v?' selected':'')+'>'+esc(SLBL[k])+'</option>'; }).join('')+'</select>'; };
-  var h='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)">Para ver que ningún palet envasado se ha quedado <b>sin su registro de envasado</b>. Solo consulta: no cambia nada.</div>'
-    +'<div class="chips" id="ev-m" style="margin-bottom:8px"><button data-m="fila" class="'+(UBV.modo==='fila'?'on':'')+'">Una fila que se ha envasado</button><button data-m="mov" class="'+(UBV.modo==='mov'?'on':'')+'">Movimientos de una sala a otra</button></div>'
-    +'<div class="filt"><label>Día<input type="date" id="ev-d" value="'+esc(UBV.fecha)+'"></label>'
-    +'<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="ev-a"'+(UBV.ant?' checked':'')+'> Vale también el envasado del día anterior</label>';
-  var l=[];
-  if(UBV.modo==='fila'){
-    var opF='<option value="">— fila —</option>'; for(var x=17;x>=1;x--){ if(!ubCapFila(UBV.z,x)) continue; var n=ubVigentes().filter(function(u){ return u.zona===UBV.z && u.fila===x; }).length; if(n) opF+='<option value="'+x+'"'+(x===UBV.f?' selected':'')+'>F'+pad(x)+' · '+n+' palets</option>'; }
-    h+='<label>Zona<select id="ev-z">'+Object.keys(UB_ZONAS).map(function(k){ return '<option'+(k===UBV.z?' selected':'')+'>'+k+'</option>'; }).join('')+'</select></label><label>Fila<select id="ev-f">'+opF+'</select></label></div>';
-    if(UBV.f) l=ubVigentes().filter(function(u){ return u.zona===UBV.z && u.fila===UBV.f; }).sort(function(a,b){ return (a.pie-b.pie)||(a.altura-b.altura); })
-      .map(function(u){ return {id:u.id, donde:u.codigo||ubCod(u.zona,u.fila,u.pie,u.altura), env:env[ubKey(u.id)]||null}; });
-  } else {
-    var tipos={};
-    var movs=ROWS.filter(function(r){ return secDe(r)==='MOVIMIENTO' && r.__t && dK(r.__t)===UBV.fecha && ubNormSala(r['SALA ORIGEN'])===UBV.so && ubNormSala(r['SALA DESTINO'])===UBV.sd && pidDe(r); });
-    movs.forEach(function(r){ var t=parsearId(pidDe(r)).tipo||String(r['TIPO DE QUESO']||''); if(t) tipos[t]=(tipos[t]||0)+1; });
-    if(UBV.tipo && !tipos[UBV.tipo]) UBV.tipo='';
-    h+='<label>De'+selS('ev-so',UBV.so)+'</label><label>A'+selS('ev-sd',UBV.sd)+'</label>'
-      +'<label>Tipo de queso<select id="ev-t"><option value="">Todos</option>'+Object.keys(tipos).sort().map(function(t){ return '<option'+(t===UBV.tipo?' selected':'')+'>'+esc(t)+'</option>'; }).join('')+'</select></label></div>';
-    var vistos={};
-    movs.forEach(function(r){ var id=pidDe(r), k=ubKey(id); if(vistos[k]) return; vistos[k]=1;
-      if(UBV.tipo && (parsearId(id).tipo||String(r['TIPO DE QUESO']||''))!==UBV.tipo) return;
-      l.push({id:id, donde:pad(r.__f.getHours())+':'+pad(r.__f.getMinutes())+' · '+esc(String(r['OPERARIO']||'')), env:env[k]||null}); });
-  }
-  if(UBV.modo==='fila' && !UBV.f) h+='<div class="vacio">Elige la fila.</div>';
-  else if(!l.length) h+='<div class="vacio">'+(UBV.modo==='fila'?'En esa fila no hay palets ubicados.':'Ese día no hay movimientos de '+esc(SLBL[UBV.so])+' a '+esc(SLBL[UBV.sd])+'.')+'</div>';
-  else {
-    var no=l.filter(function(x){ return !x.env; }), si=l.length-no.length;
-    l.sort(function(a,b){ return (a.env?1:0)-(b.env?1:0); });
-    h+='<div style="font-size:18px;margin:6px 0 8px"><b style="color:var(--ok,#2e7d32)">✓ '+si+' con envasado</b> · <b style="color:'+(no.length?'var(--bad)':'var(--muted)')+'">✗ '+no.length+' sin registro de envasado</b> <small style="color:var(--muted)">de '+l.length+' palets</small></div>'
-      +'<div class="tbl-wrap"><table id="ev-t2"><thead><tr><th></th><th>Palet</th><th>Tipo · variedad · formato</th><th>Lote</th><th>'+(UBV.modo==='fila'?'Hueco':'Movimiento')+'</th><th>Envasado</th></tr></thead><tbody>'
-      +l.map(function(x,k){ var i=parsearId(x.id), e=x.env; return '<tr data-k="'+k+'" style="cursor:pointer"><td style="font-size:18px">'+(e?'<span style="color:var(--ok,#2e7d32)">✓</span>':'<span style="color:var(--bad)">✗</span>')+'</td><td class="mono">'+esc(x.id)+'</td><td>'+esc(clavePalet(x.id))+'</td><td class="mono">'+esc(i.loteCorto||i.lote||'')+'</td><td class="mono">'+x.donde+'</td><td>'+(e?(pad(e.__f.getHours())+':'+pad(e.__f.getMinutes())+' · '+esc(String(e['OPERARIO']||''))+(e['Nº DE PIEZAS']?' · '+esc(e['Nº DE PIEZAS'])+' pzas':'')):'<b style="color:var(--bad)">sin registro</b>')+'</td></tr>'; }).join('')+'</tbody></table></div>';
-  }
-  $('ub-body').innerHTML=h;
-  $('ev-m').onclick=function(ev){ var b=ev.target.closest('[data-m]'); if(!b) return; UBV.modo=b.getAttribute('data-m'); ubTabEnv(); };
-  $('ev-d').onchange=function(){ UBV.fecha=this.value||hoyK; ubTabEnv(); };
-  $('ev-a').onchange=function(){ UBV.ant=this.checked; ubTabEnv(); };
-  if($('ev-z')) $('ev-z').onchange=function(){ UBV.z=this.value; UBV.f=0; ubTabEnv(); };
-  if($('ev-f')) $('ev-f').onchange=function(){ UBV.f=+this.value||0; ubTabEnv(); };
-  if($('ev-so')) $('ev-so').onchange=function(){ UBV.so=this.value; ubTabEnv(); };
-  if($('ev-sd')) $('ev-sd').onchange=function(){ UBV.sd=this.value; ubTabEnv(); };
-  if($('ev-t')) $('ev-t').onchange=function(){ UBV.tipo=this.value; ubTabEnv(); };
-  if($('ev-t2')) $('ev-t2').querySelector('tbody').onclick=function(ev){ var tr=ev.target.closest('tr'); if(tr) verPale(ubIdReg(l[+tr.getAttribute('data-k')].id)); };
 }
 
 // ── Cuadre con el stock ──
@@ -7014,7 +7043,7 @@ function crRecuperar(c, btn){
   $('app').hidden=false;
   $('t-who').textContent=nombre;
   $('s-ver').textContent=VER+(puedeGuardar()?' · en pruebas':' · en pruebas · solo mirar');
-  try{ var v=localStorage.getItem('tqof_vista'); if(v==='traz') v='trazq'; if(['registros','mat','traz','trazq','trazinv','pale','revision','ubic','partes','papel','stock','plan','cerrados','cambios','corlote','herr','auditstk'].indexOf(v)>=0) VISTA=v; }catch(e){}
+  try{ var v=localStorage.getItem('tqof_vista'); if(v==='traz') v='trazq'; if(['registros','mat','traz','trazq','trazinv','pale','revision','ubic','partes','papel','stock','plan','cerrados','cambios','corlote','herr','auditstk','fallos'].indexOf(v)>=0) VISTA=v; }catch(e){}
   pintarMenu();
   cargarMat();   // (v17) para el aviso de mínimos en el menú, se esté donde se esté
   $('b-act').onclick=function(){ ponerAlDia(); };

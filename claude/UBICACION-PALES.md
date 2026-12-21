@@ -208,3 +208,6 @@ Pestaña nueva en Ubicación de palets (solo consulta, para cualquiera). Día (+
 - **Una fila que se ha envasado**: palets ubicados en esa fila → ✓ con registro ENVASADO ese día / ✗ sin registro.
 - **Movimientos de una sala a otra** (por defecto C. Frío → C. Maduración) y tipo de queso: cada palet movido ese día → ✓/✗ envasado.
 Los ✗ salen primero; pinchar abre el historial del palet.
+
+### 21/12 · Oficina v159 · «Comprobar envasado» sale de Ubicación → Calidad · «Detectar fallos de registros»
+Joaquín: es un tema de calidad, no de ubicación; como la revisión de albaranes de los vendedores. Menú CALIDAD → «Detectar fallos de registros» (`vistaFallos`, lista `FCHK`): filtros Desde/Hasta/Sección/Operario y comprobaciones: movido C.Frío→Maduración sin envasado; fila envasada a medias (por ubicación); palet envasado dos veces; más piezas envasadas que las del palet; registro después de salir a venta; posible duplicado (<15 min); movimiento a la misma sala; envasado sin palet ni lote. Para añadir una comprobación: un objeto más en `FCHK` {id, secs, t, d, run(c)→[{r,pid,txt}]}.
