@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v152';
+var VER = 'v153';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4756,6 +4756,30 @@ function ubTabCuadre(){
     if(_col){ _col.elegir(+tr.getAttribute('data-k')); return; }
     verPale(x.u?ubIdReg(x.u.id):x.id); };
 }
+// (v153) Reparto «pie a medias al fondo» contando ALTURAS (bandejas), como el móvil:
+// dos palets chicos ocupan el sitio de uno, así que en un pie de 4 pueden ir 5. seq va
+// del primero que se metió (el más al fondo) al último (el más cerca del pasillo).
+function ubUnid(id){
+  var i=parsearId(id), d=i.fmtD, ppb=(d==='1'||d==='5')?12:(d==='4'?4:6), std=(ppb===12)?11:9;
+  var e=ubEstados()[ubKey(id)], pz=(e&&e.pz)||i.piezas||0; if(!pz) return 1;
+  return Math.ceil(Math.ceil(pz/ppb)/2)/std;
+}
+function ubCapU(max){ return max>=4 ? 38/9 : (max===3 ? 30/9 : max*38/36); }
+function ubRepartoFondo(z,f,seq){
+  var pies=ubOrdenPies(z).slice().sort(function(a,b){ return b-a; }).filter(function(p){ return ubMax(z,f,p)>0; });
+  for(var k=1;k<=pies.length;k++){
+    var usa=pies.slice(0,k), rest=seq.slice(), porPie={}, ok=true;
+    for(var j=k-1;j>=0;j--){
+      var p=usa[j], mx=ubMax(z,f,p), g=[], u=0;
+      while(rest.length){ var x=rest[rest.length-1], ux=ubUnid(x.id);
+        var cabe=(j===0) ? (g.length<mx || (g.length<mx+1 && u+ux<=ubCapU(mx)+0.001)) : (g.length<mx || (g.length<mx+1 && u+ux<=ubCapU(mx)+0.001));
+        if(!cabe) break; g.unshift(rest.pop()); u+=ux; }
+      porPie[p]=g;
+    }
+    if(!rest.length) return {porPie:porPie, usa:usa};
+  }
+  return null;
+}
 // (v132) COLOCAR SEGUIDOS (Joaquín, 30/11): a Paco se le borraron las ubicaciones de la
 // fila CF2-F10 y los movimientos sí estaban. En vez de hacerle desmontar la fila, desde
 // aquí se elige la fila, se pincha un palet de la lista y luego su hueco (+): se guarda al
@@ -4783,19 +4807,17 @@ function ubCuColocar(l){
   function _planDetras(){
     var pend=_pend(), ord=function(a,b){ return (b.pie-a.pie)||(b.altura-a.altura); };
     var E=ubVigentes().filter(function(u){ return u.zona===z && u.fila===f; }).sort(ord);
-    var seq=pend.map(function(x){ return {id:x.id, k:x.k}; }).concat(E), n=seq.length;
-    var pies=ubOrdenPies(z).slice().sort(function(a,b){ return b-a; }).filter(function(p){ return ubMax(z,f,p)>0; });
-    var usa=[], cap=0; for(var i=0;i<pies.length && cap<n;i++){ usa.push(pies[i]); cap+=ubMax(z,f,pies[i]); }
-    if(cap<n) return {no:cap-E.length};
-    var porPie={}, rest=seq.slice();
-    for(var j=usa.length-1;j>=0;j--){ var p=usa[j], m=(j===0)?rest.length:Math.min(ubMax(z,f,p), rest.length); porPie[p]=rest.splice(rest.length-m, m); }
+    var seq=pend.map(function(x){ return {id:x.id, k:x.k}; }).concat(E);
+    var rp=ubRepartoFondo(z,f,seq);
+    if(!rp){ var m=pend.length-1; while(m>0 && !ubRepartoFondo(z,f,pend.slice(0,m).map(function(x){ return {id:x.id, k:x.k}; }).concat(E))) m--; return {no:true, nNue:pend.length, nYa:E.length, caben:m}; }
+    var porPie=rp.porPie, usa=rp.usa;
     var lista=[], ks=[];
-    usa.forEach(function(p){ (porPie[p]||[]).forEach(function(x,i){ var a=4-i; if(x.k!==undefined){ ks.push(x.k); lista.push({id:x.id, zona:z, fila:f, pie:p, altura:a}); } else if(x.pie!==p || x.altura!==a) lista.push({id:x.id, zona:z, fila:f, pie:p, altura:a}); }); });
+    usa.forEach(function(p){ var g=porPie[p]||[], top=Math.max(4,g.length); g.forEach(function(x,i){ var a=top-i; if(x.k!==undefined){ ks.push(x.k); lista.push({id:x.id, zona:z, fila:f, pie:p, altura:a}); } else if(x.pie!==p || x.altura!==a) lista.push({id:x.id, zona:z, fila:f, pie:p, altura:a}); }); });
     return {lista:lista, ks:ks, nNue:pend.length, nYa:E.length};
   }
   function _todos(){
     var pl=_plan(), nPend=_pend().length; if(!nPend) return '';
-    var pd=_planDetras(), bDet=(pd.lista && pd.nYa)?'<button class="btn" id="cc-det" style="margin-left:6px" title="Los nuevos van al fondo y los '+pd.nYa+' que ya hay se recolocan delante; el pie a medias, al fondo.">⤵ Poner '+(nPend===1?'el':'los '+nPend)+' detrás de los '+pd.nYa+' que hay</button><span id="cc-dsi" hidden> <button class="btn pri" id="cc-dya">Sí, recolocar la fila</button> <button class="btn" id="cc-dno">No</button></span>':'';
+    var pd=_planDetras(), bDet=(pd.no && pd.nYa)?'<span style="margin-left:8px;color:var(--bad)">Detrás de los '+pd.nYa+' que hay, aun juntando los chicos, caben <b>'+pd.caben+'</b> de los '+pd.nNue+'. Desmarca '+(pd.nNue-pd.caben)+' (o quita de la fila los que ya no estén) y saldrá el botón.</span>':(pd.lista && pd.nYa)?'<button class="btn" id="cc-det" style="margin-left:6px" title="Los nuevos van al fondo y los '+pd.nYa+' que ya hay se recolocan delante; el pie a medias, al fondo.">⤵ Poner '+(nPend===1?'el':'los '+nPend)+' detrás de los '+pd.nYa+' que hay</button><span id="cc-dsi" hidden> <button class="btn pri" id="cc-dya">Sí, recolocar la fila</button> <button class="btn" id="cc-dno">No</button></span>':'';
     if(!pl.length) return '<div style="margin:4px 0 8px"><span style="color:var(--bad)">En '+ubCod(z,f)+' no queda ningún hueco libre.</span>'+bDet+'</div>';
     if(!pl.length) return '<div style="margin:4px 0;color:var(--bad)">En '+ubCod(z,f)+' no queda ningún hueco libre.</div>';
     return '<div style="margin:4px 0 8px"><button class="btn pri" id="cc-todos">⬇ Poner '+(pl.length<nPend?pl.length+' de los '+nPend:'los '+nPend)+' en '+ubCod(z,f)+' por orden de llegada</button>'
@@ -5092,13 +5114,10 @@ function ubTabMover(){
     var z=UBM.zd, f=UBM.fd, ord=function(a,b){ return (b.pie-a.pie)||(b.altura-a.altura); };
     var S=seleccionOrdenada(), E=ubVigentes().filter(function(u){ return u.zona===z && u.fila===f && !UBM.sel[u.id]; }).sort(ord);
     var seq=S.concat(E), n=seq.length; if(!n) return;
-    var pies=ubOrdenPies(z).slice().sort(function(a,b){ return b-a; }).filter(function(p){ return ubMax(z,f,p)>0; });
-    var usa=[], cap=0; for(var i=0;i<pies.length && cap<n;i++){ usa.push(pies[i]); cap+=ubMax(z,f,pies[i]); }
-    if(cap<n){ msg('En '+ubCod(z,f)+' caben '+cap+' palets y serían '+n+'.'); return; }
-    var porPie={}, rest=seq.slice();
-    for(var k=usa.length-1;k>=0;k--){ var p=usa[k], m=(k===0)?rest.length:Math.min(ubMax(z,f,p), rest.length); porPie[p]=rest.splice(rest.length-m, m); }
+    var rp=ubRepartoFondo(z,f,seq); if(!rp){ msg('En '+ubCod(z,f)+' no caben los '+n+' palets, ni contando los chicos.'); return; }
+    var porPie=rp.porPie, usa=rp.usa;
     var lista=[];
-    usa.forEach(function(p){ (porPie[p]||[]).forEach(function(u,i){ var a=4-i; if(u.zona!==z || u.fila!==f || u.pie!==p || u.altura!==a) lista.push({id:u.id, zona:z, fila:f, pie:p, altura:a}); }); });
+    usa.forEach(function(p){ var g=porPie[p]||[], top=Math.max(4,g.length); g.forEach(function(u,i){ var a=top-i; if(u.zona!==z || u.fila!==f || u.pie!==p || u.altura!==a) lista.push({id:u.id, zona:z, fila:f, pie:p, altura:a}); }); });
     if(!lista.length){ msg('La fila ya está así: delante completos y el pie a medias al fondo.', true); return; }
     mover(lista);
   };

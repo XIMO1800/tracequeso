@@ -184,3 +184,6 @@ Joaquín: Paco movió jueves 17 y viernes 18 de Secadero 3 a C. Frío y las ubic
 - «En cámara sin ubicar»: selectores Día que entró / Operario / Venía de; casilla «Incluir los de zona de tránsito» (CF-PASO/CM-PASO); columnas Operario y Venía de; hora en «En la cámara desde».
 - Casillas por palet y «marcar todos». Si hay marcados, los botones de «Colocar en una fila» usan solo esos.
 - Nuevo «⤵ Poner los N detrás de los M que hay»: los nuevos al fondo (el primero que entró, el más al fondo), los que ya estaban se recolocan delante; pies completos desde el pasillo y el pie a medias al fondo. Una acción `mover`, con «Sí, recolocar la fila / No».
+
+### 21/12 · Oficina v153 · «Detrás de los que hay» contando alturas
+`ubRepartoFondo(z,f,seq)` (oficina): reparto pie a medias al fondo contando alturas de bandejas como el móvil (`ubUnid` ≈ `ubicUnidades`, `ubCapU` ≈ `ubicCapPie`): un pie admite uno más de su máximo si caben por alturas (dos chicos = uno). Lo usan «Poner… detrás de los que hay» (Cuadre) y «Llevar abajo detrás de los que hay» (Mover entre filas). Si no caben, dice cuántos sí y cuántos desmarcar.
