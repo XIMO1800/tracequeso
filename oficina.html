@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v157';
+var VER = 'v158';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4370,6 +4370,7 @@ function vistaUbic(){
     +(ubPermitido()?'<button data-ut="mover" class="'+(UBF.tab==='mover'?'on':'')+'">⇄ Mover entre filas</button>':'')
     +'<button data-ut="cuadre" class="'+(UBF.tab==='cuadre'?'on':'')+'">⚖️ Cuadre con el stock'+(nCad?'<span class="n">'+nCad+'</span>':'')+'</button>'
     +'<button data-ut="hojas" class="'+(UBF.tab==='hojas'?'on':'')+'">🖨 Hojas por fila</button>'
+    +'<button data-ut="env" class="'+(UBF.tab==='env'?'on':'')+'">📦 Comprobar envasado</button>'
     +'</div><div id="ub-body"></div>';
   $('cont').innerHTML=h;
   $('ub-rec').onclick=function(){ this.disabled=true; this.textContent='Cargando…'; UBE.n=-1; ubCargar(vistaUbic); };
@@ -4380,7 +4381,7 @@ function vistaUbic(){
     ubGuardarF(); vistaUbic(); }; });
   if(UBF.tab==='recolocar') UBF.tab='buscar';   // (v157) se recoloca desde Buscar palet → «Cambiarlo de sitio»
   if((UBF.tab==='mover'||UBF.tab==='fila') && !ubPermitido()) UBF.tab='buscar';
-  if(UBF.tab==='buscar') ubBuscar(); else if(UBF.tab==='cuadre') ubTabCuadre(); else if(UBF.tab==='hojas') ubHojas(); else if(UBF.tab==='recolocar') ubTabRecolocar(); else if(UBF.tab==='mover'||UBF.tab==='fila') ubTabMover(); else ubTabPlano();
+  if(UBF.tab==='buscar') ubBuscar(); else if(UBF.tab==='cuadre') ubTabCuadre(); else if(UBF.tab==='hojas') ubHojas(); else if(UBF.tab==='env') ubTabEnv(); else if(UBF.tab==='recolocar') ubTabRecolocar(); else if(UBF.tab==='mover'||UBF.tab==='fila') ubTabMover(); else ubTabPlano();
 }
 function ubSelSala(){
   return '<div class="modos">'+[['7.CAMARA MADURACION','🧀','Cámara de Maduración','CM1 · CM2 · CM3 · CM4'],['6.CAMARA FRIO','❄️','Cámara de Frío','CF1 · CF2']].map(function(o){
@@ -4655,6 +4656,68 @@ function ubUno(u, dest){
   $('ub-hist').onclick=function(){ verPale(ubIdReg(u.id)); };
   if($('ub-mov')) $('ub-mov').onclick=function(){ ubPanelPoner(u.id); };   // (v156) desde Buscar, moverlo sin cambiar de pestaña
   ubEnlFila(dest);
+}
+
+// ── (v158) COMPROBAR ENVASADO (Joaquín, 21/12, para calidad) ──
+// Que no se quede un palet envasado sin su registro. Dos formas:
+//  · Una fila: «he envasado toda la CM1-F05 hoy» → de los palets ubicados en esa fila,
+//    cuáles tienen registro de ENVASADO ese día y cuáles no.
+//  · Movimientos: los MOVIMIENTOS de ese día de una sala a otra (p. ej. C. Frío →
+//    C. Maduración, lo habitual al envasar), opcionalmente de un tipo de queso, y si
+//    cada palet tiene su ENVASADO.
+// Solo lee: no cambia nada.
+var UBV={modo:'fila', fecha:'', ant:false, z:'', f:0, so:'6.CAMARA FRIO', sd:'7.CAMARA MADURACION', tipo:''};
+function ubTabEnv(){
+  var hoyK=(function(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); })(new Date());
+  if(!UBV.fecha) UBV.fecha=hoyK; if(!UBV.z) UBV.z=UB_ZONAS[UBF.zona]?UBF.zona:'CM1';
+  var dK=function(t){ var d=new Date(t); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+  var diaAnt=(function(){ var d=new Date(UBV.fecha+'T12:00:00'); d.setDate(d.getDate()-1); return dK(d.getTime()); })();
+  var vale=function(t){ var k=dK(t); return k===UBV.fecha || (UBV.ant && k===diaAnt); };
+  // Envasados del día (por palet)
+  var env={}; ROWS.forEach(function(r){ if(secDe(r)!=='ENVASADO' || !r.__t || !vale(r.__t)) return; var id=pidDe(r); if(id) env[ubKey(id)]=r; });
+  var salas=Object.keys(SLBL).filter(function(k){ return k!=='9.VENTA'; });
+  var selS=function(id,v){ return '<select id="'+id+'">'+salas.map(function(k){ return '<option value="'+k+'"'+(k===v?' selected':'')+'>'+esc(SLBL[k])+'</option>'; }).join('')+'</select>'; };
+  var h='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)">Para ver que ningún palet envasado se ha quedado <b>sin su registro de envasado</b>. Solo consulta: no cambia nada.</div>'
+    +'<div class="chips" id="ev-m" style="margin-bottom:8px"><button data-m="fila" class="'+(UBV.modo==='fila'?'on':'')+'">Una fila que se ha envasado</button><button data-m="mov" class="'+(UBV.modo==='mov'?'on':'')+'">Movimientos de una sala a otra</button></div>'
+    +'<div class="filt"><label>Día<input type="date" id="ev-d" value="'+esc(UBV.fecha)+'"></label>'
+    +'<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="ev-a"'+(UBV.ant?' checked':'')+'> Vale también el envasado del día anterior</label>';
+  var l=[];
+  if(UBV.modo==='fila'){
+    var opF='<option value="">— fila —</option>'; for(var x=17;x>=1;x--){ if(!ubCapFila(UBV.z,x)) continue; var n=ubVigentes().filter(function(u){ return u.zona===UBV.z && u.fila===x; }).length; if(n) opF+='<option value="'+x+'"'+(x===UBV.f?' selected':'')+'>F'+pad(x)+' · '+n+' palets</option>'; }
+    h+='<label>Zona<select id="ev-z">'+Object.keys(UB_ZONAS).map(function(k){ return '<option'+(k===UBV.z?' selected':'')+'>'+k+'</option>'; }).join('')+'</select></label><label>Fila<select id="ev-f">'+opF+'</select></label></div>';
+    if(UBV.f) l=ubVigentes().filter(function(u){ return u.zona===UBV.z && u.fila===UBV.f; }).sort(function(a,b){ return (a.pie-b.pie)||(a.altura-b.altura); })
+      .map(function(u){ return {id:u.id, donde:u.codigo||ubCod(u.zona,u.fila,u.pie,u.altura), env:env[ubKey(u.id)]||null}; });
+  } else {
+    var tipos={};
+    var movs=ROWS.filter(function(r){ return secDe(r)==='MOVIMIENTO' && r.__t && dK(r.__t)===UBV.fecha && ubNormSala(r['SALA ORIGEN'])===UBV.so && ubNormSala(r['SALA DESTINO'])===UBV.sd && pidDe(r); });
+    movs.forEach(function(r){ var t=parsearId(pidDe(r)).tipo||String(r['TIPO DE QUESO']||''); if(t) tipos[t]=(tipos[t]||0)+1; });
+    if(UBV.tipo && !tipos[UBV.tipo]) UBV.tipo='';
+    h+='<label>De'+selS('ev-so',UBV.so)+'</label><label>A'+selS('ev-sd',UBV.sd)+'</label>'
+      +'<label>Tipo de queso<select id="ev-t"><option value="">Todos</option>'+Object.keys(tipos).sort().map(function(t){ return '<option'+(t===UBV.tipo?' selected':'')+'>'+esc(t)+'</option>'; }).join('')+'</select></label></div>';
+    var vistos={};
+    movs.forEach(function(r){ var id=pidDe(r), k=ubKey(id); if(vistos[k]) return; vistos[k]=1;
+      if(UBV.tipo && (parsearId(id).tipo||String(r['TIPO DE QUESO']||''))!==UBV.tipo) return;
+      l.push({id:id, donde:pad(r.__f.getHours())+':'+pad(r.__f.getMinutes())+' · '+esc(String(r['OPERARIO']||'')), env:env[k]||null}); });
+  }
+  if(UBV.modo==='fila' && !UBV.f) h+='<div class="vacio">Elige la fila.</div>';
+  else if(!l.length) h+='<div class="vacio">'+(UBV.modo==='fila'?'En esa fila no hay palets ubicados.':'Ese día no hay movimientos de '+esc(SLBL[UBV.so])+' a '+esc(SLBL[UBV.sd])+'.')+'</div>';
+  else {
+    var no=l.filter(function(x){ return !x.env; }), si=l.length-no.length;
+    l.sort(function(a,b){ return (a.env?1:0)-(b.env?1:0); });
+    h+='<div style="font-size:18px;margin:6px 0 8px"><b style="color:var(--ok,#2e7d32)">✓ '+si+' con envasado</b> · <b style="color:'+(no.length?'var(--bad)':'var(--muted)')+'">✗ '+no.length+' sin registro de envasado</b> <small style="color:var(--muted)">de '+l.length+' palets</small></div>'
+      +'<div class="tbl-wrap"><table id="ev-t2"><thead><tr><th></th><th>Palet</th><th>Tipo · variedad · formato</th><th>Lote</th><th>'+(UBV.modo==='fila'?'Hueco':'Movimiento')+'</th><th>Envasado</th></tr></thead><tbody>'
+      +l.map(function(x,k){ var i=parsearId(x.id), e=x.env; return '<tr data-k="'+k+'" style="cursor:pointer"><td style="font-size:18px">'+(e?'<span style="color:var(--ok,#2e7d32)">✓</span>':'<span style="color:var(--bad)">✗</span>')+'</td><td class="mono">'+esc(x.id)+'</td><td>'+esc(clavePalet(x.id))+'</td><td class="mono">'+esc(i.loteCorto||i.lote||'')+'</td><td class="mono">'+x.donde+'</td><td>'+(e?(pad(e.__f.getHours())+':'+pad(e.__f.getMinutes())+' · '+esc(String(e['OPERARIO']||''))+(e['Nº DE PIEZAS']?' · '+esc(e['Nº DE PIEZAS'])+' pzas':'')):'<b style="color:var(--bad)">sin registro</b>')+'</td></tr>'; }).join('')+'</tbody></table></div>';
+  }
+  $('ub-body').innerHTML=h;
+  $('ev-m').onclick=function(ev){ var b=ev.target.closest('[data-m]'); if(!b) return; UBV.modo=b.getAttribute('data-m'); ubTabEnv(); };
+  $('ev-d').onchange=function(){ UBV.fecha=this.value||hoyK; ubTabEnv(); };
+  $('ev-a').onchange=function(){ UBV.ant=this.checked; ubTabEnv(); };
+  if($('ev-z')) $('ev-z').onchange=function(){ UBV.z=this.value; UBV.f=0; ubTabEnv(); };
+  if($('ev-f')) $('ev-f').onchange=function(){ UBV.f=+this.value||0; ubTabEnv(); };
+  if($('ev-so')) $('ev-so').onchange=function(){ UBV.so=this.value; ubTabEnv(); };
+  if($('ev-sd')) $('ev-sd').onchange=function(){ UBV.sd=this.value; ubTabEnv(); };
+  if($('ev-t')) $('ev-t').onchange=function(){ UBV.tipo=this.value; ubTabEnv(); };
+  if($('ev-t2')) $('ev-t2').querySelector('tbody').onclick=function(ev){ var tr=ev.target.closest('tr'); if(tr) verPale(ubIdReg(l[+tr.getAttribute('data-k')].id)); };
 }
 
 // ── Cuadre con el stock ──

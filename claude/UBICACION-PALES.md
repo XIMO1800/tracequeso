@@ -202,3 +202,9 @@ Joaquín: «mover entre filas» y «cambios dentro de una fila» no son lo mismo
 
 ### 21/12 · Oficina v157 · Fuera «Recolocar un palet»; todo desde Buscar palet
 Se quita la pestaña «Recolocar un palet»: se busca el palet y «🔁 Cambiarlo de sitio» abre el panel (`ubFormPoner`) con zona/fila, picking, tránsito y la rejilla. En la rejilla, además del hueco +, pinchar **otro palet** los intercambia (mover de 2, misma fila u otra).
+
+### 21/12 · Oficina v158 · «📦 Comprobar envasado» (para calidad)
+Pestaña nueva en Ubicación de palets (solo consulta, para cualquiera). Día (+ «vale el del día anterior») y:
+- **Una fila que se ha envasado**: palets ubicados en esa fila → ✓ con registro ENVASADO ese día / ✗ sin registro.
+- **Movimientos de una sala a otra** (por defecto C. Frío → C. Maduración) y tipo de queso: cada palet movido ese día → ✓/✗ envasado.
+Los ✗ salen primero; pinchar abre el historial del palet.
