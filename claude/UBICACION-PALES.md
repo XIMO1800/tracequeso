@@ -190,3 +190,6 @@ Joaquín: Paco movió jueves 17 y viernes 18 de Secadero 3 a C. Frío y las ubic
 
 ### 21/12 · Oficina v154 · «⇅ Ordenar por lote (fila de abajo)»
 Mover entre filas: recoloca la fila de destino por lote (lote más bajo junto al pasillo, el más alto al fondo; dentro del lote por fabricación y como estaban), pies completos y el de medias al fondo, contando alturas (`ubRepartoFondo`). Confirmación con la lista y «Deshacer el último cambio».
+
+### 21/12 · Oficina v155 · Intercambiar dos pies
+Mover entre filas: si lo marcado es un pie entero y se pincha el número de un pie de abajo que tiene palets, se intercambian los dos pies (cada uno conserva su orden de abajo arriba; cuenta alturas para los chicos). Sirve dentro de la misma fila (origen = destino) o entre filas.
