@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v156';
+var VER = 'v157';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4366,7 +4366,6 @@ function vistaUbic(){
     +'<button data-ut="buscar" class="'+(UBF.tab==='buscar'?'on':'')+'">🔎 Buscar palet</button>'
     +'<button data-ut="plano" class="'+(UBF.tab==='plano'?'on':'')+'">🗺️ Plano de la cámara</button>'
     // (v156) Joaquín, 21/12: tres pestañas claras para recolocar: un palet, dentro de una fila, entre filas.
-    +(ubPermitido()?'<button data-ut="recolocar" class="'+(UBF.tab==='recolocar'?'on':'')+'">🔁 Recolocar un palet</button>':'')
     +(ubPermitido()?'<button data-ut="fila" class="'+(UBF.tab==='fila'?'on':'')+'">↔ Cambios dentro de una fila</button>':'')
     +(ubPermitido()?'<button data-ut="mover" class="'+(UBF.tab==='mover'?'on':'')+'">⇄ Mover entre filas</button>':'')
     +'<button data-ut="cuadre" class="'+(UBF.tab==='cuadre'?'on':'')+'">⚖️ Cuadre con el stock'+(nCad?'<span class="n">'+nCad+'</span>':'')+'</button>'
@@ -4379,7 +4378,8 @@ function vistaUbic(){
     if(k==='cf'||k==='cm'||k==='pk'||k==='pa'||k==='pf'){ UBF.tab='plano'; UBF.sala=((k==='cm'||k==='pa')?'7.CAMARA MADURACION':'6.CAMARA FRIO'); if(k==='pk') UBF.verPick='CF-PICKING'; if(k==='pa') UBF.verPick='CM-PASO'; if(k==='pf') UBF.verPick='CF-PASO'; }
     else { UBF.tab='cuadre'; UBF.cuVer=(k==='sin'?'sin':'cad'); }
     ubGuardarF(); vistaUbic(); }; });
-  if((UBF.tab==='recolocar'||UBF.tab==='mover'||UBF.tab==='fila') && !ubPermitido()) UBF.tab='buscar';
+  if(UBF.tab==='recolocar') UBF.tab='buscar';   // (v157) se recoloca desde Buscar palet → «Cambiarlo de sitio»
+  if((UBF.tab==='mover'||UBF.tab==='fila') && !ubPermitido()) UBF.tab='buscar';
   if(UBF.tab==='buscar') ubBuscar(); else if(UBF.tab==='cuadre') ubTabCuadre(); else if(UBF.tab==='hojas') ubHojas(); else if(UBF.tab==='recolocar') ubTabRecolocar(); else if(UBF.tab==='mover'||UBF.tab==='fila') ubTabMover(); else ubTabPlano();
 }
 function ubSelSala(){
@@ -4921,13 +4921,28 @@ function ubFormPoner(dest, id, alHacer){
     +'<div class="filt" style="margin:6px 0"><label>Zona<select class="up-z">'+_zonasOk.map(function(z){ return '<option'+(z===zDef?' selected':'')+'>'+z+'</option>'; }).join('')+'</select></label>'
     +'<label>Fila<select class="up-f">'+opF(zDef)+'</select></label>'
     +Object.keys(UB_ESP).filter(function(z){ return !sala || UB_ESP[z].sala===sala; }).map(function(z){ return '<button class="btn up-esp" data-esp="'+z+'" style="align-self:flex-end">'+UB_ESP[z].ico+' Poner en '+UB_ESP[z].nom+' · '+UB_ESP[z].cam+'</button>'; }).join('')+'</div>'
-    +'<div class="up-rej"></div><p style="font-size:13px;color:var(--muted);margin:4px 0">Pincha el hueco libre (+) donde está el palet.</p>';
+    +'<div class="up-rej"></div><p style="font-size:13px;color:var(--muted);margin:4px 0">Pincha el hueco libre (+) donde está el palet'+(u?', u <b>otro palet</b> para intercambiarlos':'')+'.</p>';
   var zs=dest.querySelector('.up-z'), fs=dest.querySelector('.up-f'), rj=dest.querySelector('.up-rej');
   var _um=dest.querySelector('#up-mov'); if(_um) _um.onclick=function(ev){ ev.preventDefault(); ubIrMovimiento(id, sala); };
   function pintar(){ var z=zs.value, f=+fs.value; rj.innerHTML=(z&&f)?ubFilaHTML(z,f,id,id):'';
     rj.querySelectorAll('[data-poner]').forEach(function(td){ td.onclick=function(){ var pa=td.getAttribute('data-poner').split('|'), cod=ubCod(z,f,+pa[0],+pa[1]);
       if(!confirm('¿Poner el palet '+id+' en '+cod+'?')) return;
-      td.textContent='…'; ubPoner(id, z, f, +pa[0], +pa[1], false, function(c){ pintar(); if(alHacer) alHacer(c); }); }; }); }
+      td.textContent='…'; ubPoner(id, z, f, +pa[0], +pa[1], false, function(c){ pintar(); if(alHacer) alHacer(c); }); }; });
+    // (v157) Joaquín, 21/12: desde «Cambiarlo de sitio», pinchar otro palet los intercambia
+    // (en la misma fila o en otra), sin ir a «Cambios dentro de una fila».
+    var yo=ubDePale(id);
+    if(yo) rj.querySelectorAll('.ub-p[data-id]').forEach(function(td){ var o=td.getAttribute('data-id'); if(ubKey(o)===ubKey(id)) return; td.style.cursor='pointer'; td.title='Intercambiar con este palet';
+      td.onclick=function(ev){ ev.stopPropagation(); var uo=ubVigentes().filter(function(x){ return x.id===o; })[0], ya=ubDePale(id); if(!uo||!ya) return;
+        if(!confirm('¿Intercambiar?\n\n'+id+'  →  '+uo.codigo+'\n'+o+'  →  '+ya.codigo)) return;
+        var lista=[{id:id, zona:uo.zona, fila:uo.fila, pie:uo.pie, altura:uo.altura},{id:o, zona:ya.zona, fila:ya.fila, pie:ya.pie, altura:ya.altura}];
+        td.style.opacity='.5';
+        fetch(API_URL,{method:'POST', body:JSON.stringify({_SHEET:'UBICACION', accion:'mover', pales:lista, _QUIEN:(CU&&CU.n)||'', sesion:'OFX'+Date.now()})})
+          .then(function(r){ return r.json(); }).then(function(j){
+            if(!(j && j.ok)){ alert('No se ha cambiado: '+((j&&j.error)||(j&&j.ocupados?'hueco ocupado':'inténtalo otra vez'))); pintar(); return; }
+            lista.forEach(function(m){ var kk=ubKey(m.id); UB.lista=UB.lista.filter(function(x){ return ubKey(x.id)!==kk; }); UB.lista.push({id:m.id, codigo:ubCod(m.zona,m.fila,m.pie,m.altura), zona:m.zona, fila:m.fila, pie:m.pie, altura:m.altura, fecha:Date.now(), quien:(CU&&CU.n)||''}); });
+            pintar(); if(alHacer) alHacer(ubCod(uo.zona,uo.fila,uo.pie,uo.altura));
+          }).catch(function(){ alert('Sin conexión: no se ha cambiado.'); pintar(); }); }; });
+  }
   zs.onchange=function(){ fDef=''; fs.innerHTML=opF(zs.value); rj.innerHTML=''; };
   dest.querySelectorAll('.up-esp').forEach(function(b){ b.onclick=function(){ var z=b.getAttribute('data-esp');
     if(!confirm('¿Poner el palet '+id+' en '+UB_ESP[z].nom+' ('+sl(UB_ESP[z].sala)+')?')) return;

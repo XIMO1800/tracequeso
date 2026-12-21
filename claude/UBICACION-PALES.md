@@ -199,3 +199,6 @@ Joaquín: «mover entre filas» y «cambios dentro de una fila» no son lo mismo
 - Pestañas: Buscar palet · Plano · 🔁 Recolocar un palet · ↔ Cambios dentro de una fila · ⇄ Mover entre filas · Cuadre · Hojas.
 - «Cambios dentro de una fila» = `ubTabMover` con `UBF.tab==='fila'` (origen = destino, una sola rejilla): palet↔palet, palet→hueco +, pie↔pie (pinchar número de un pie y luego el de otro), «Ordenar por lote», «Pie a medias al fondo», Deshacer. Se ocultan los botones de llevar a otra fila.
 - Buscar palet: botón «🔁 Cambiarlo de sitio» (abre `ubPanelPoner`).
+
+### 21/12 · Oficina v157 · Fuera «Recolocar un palet»; todo desde Buscar palet
+Se quita la pestaña «Recolocar un palet»: se busca el palet y «🔁 Cambiarlo de sitio» abre el panel (`ubFormPoner`) con zona/fila, picking, tránsito y la rejilla. En la rejilla, además del hueco +, pinchar **otro palet** los intercambia (mover de 2, misma fila u otra).
