@@ -193,3 +193,9 @@ Mover entre filas: recoloca la fila de destino por lote (lote más bajo junto al
 
 ### 21/12 · Oficina v155 · Intercambiar dos pies
 Mover entre filas: si lo marcado es un pie entero y se pincha el número de un pie de abajo que tiene palets, se intercambian los dos pies (cada uno conserva su orden de abajo arriba; cuenta alturas para los chicos). Sirve dentro de la misma fila (origen = destino) o entre filas.
+
+### 21/12 · Oficina v156 · Pestañas de recolocar separadas
+Joaquín: «mover entre filas» y «cambios dentro de una fila» no son lo mismo; no es intuitivo tenerlo junto.
+- Pestañas: Buscar palet · Plano · 🔁 Recolocar un palet · ↔ Cambios dentro de una fila · ⇄ Mover entre filas · Cuadre · Hojas.
+- «Cambios dentro de una fila» = `ubTabMover` con `UBF.tab==='fila'` (origen = destino, una sola rejilla): palet↔palet, palet→hueco +, pie↔pie (pinchar número de un pie y luego el de otro), «Ordenar por lote», «Pie a medias al fondo», Deshacer. Se ocultan los botones de llevar a otra fila.
+- Buscar palet: botón «🔁 Cambiarlo de sitio» (abre `ubPanelPoner`).

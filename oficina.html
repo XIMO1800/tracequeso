@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v155';
+var VER = 'v156';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4365,7 +4365,9 @@ function vistaUbic(){
   h+='<div class="tabs">'
     +'<button data-ut="buscar" class="'+(UBF.tab==='buscar'?'on':'')+'">🔎 Buscar palet</button>'
     +'<button data-ut="plano" class="'+(UBF.tab==='plano'?'on':'')+'">🗺️ Plano de la cámara</button>'
-    +(ubPermitido()?'<button data-ut="recolocar" class="'+(UBF.tab==='recolocar'?'on':'')+'">🔁 Recolocar</button>':'')
+    // (v156) Joaquín, 21/12: tres pestañas claras para recolocar: un palet, dentro de una fila, entre filas.
+    +(ubPermitido()?'<button data-ut="recolocar" class="'+(UBF.tab==='recolocar'?'on':'')+'">🔁 Recolocar un palet</button>':'')
+    +(ubPermitido()?'<button data-ut="fila" class="'+(UBF.tab==='fila'?'on':'')+'">↔ Cambios dentro de una fila</button>':'')
     +(ubPermitido()?'<button data-ut="mover" class="'+(UBF.tab==='mover'?'on':'')+'">⇄ Mover entre filas</button>':'')
     +'<button data-ut="cuadre" class="'+(UBF.tab==='cuadre'?'on':'')+'">⚖️ Cuadre con el stock'+(nCad?'<span class="n">'+nCad+'</span>':'')+'</button>'
     +'<button data-ut="hojas" class="'+(UBF.tab==='hojas'?'on':'')+'">🖨 Hojas por fila</button>'
@@ -4377,8 +4379,8 @@ function vistaUbic(){
     if(k==='cf'||k==='cm'||k==='pk'||k==='pa'||k==='pf'){ UBF.tab='plano'; UBF.sala=((k==='cm'||k==='pa')?'7.CAMARA MADURACION':'6.CAMARA FRIO'); if(k==='pk') UBF.verPick='CF-PICKING'; if(k==='pa') UBF.verPick='CM-PASO'; if(k==='pf') UBF.verPick='CF-PASO'; }
     else { UBF.tab='cuadre'; UBF.cuVer=(k==='sin'?'sin':'cad'); }
     ubGuardarF(); vistaUbic(); }; });
-  if((UBF.tab==='recolocar'||UBF.tab==='mover') && !ubPermitido()) UBF.tab='buscar';
-  if(UBF.tab==='buscar') ubBuscar(); else if(UBF.tab==='cuadre') ubTabCuadre(); else if(UBF.tab==='hojas') ubHojas(); else if(UBF.tab==='recolocar') ubTabRecolocar(); else if(UBF.tab==='mover') ubTabMover(); else ubTabPlano();
+  if((UBF.tab==='recolocar'||UBF.tab==='mover'||UBF.tab==='fila') && !ubPermitido()) UBF.tab='buscar';
+  if(UBF.tab==='buscar') ubBuscar(); else if(UBF.tab==='cuadre') ubTabCuadre(); else if(UBF.tab==='hojas') ubHojas(); else if(UBF.tab==='recolocar') ubTabRecolocar(); else if(UBF.tab==='mover'||UBF.tab==='fila') ubTabMover(); else ubTabPlano();
 }
 function ubSelSala(){
   return '<div class="modos">'+[['7.CAMARA MADURACION','🧀','Cámara de Maduración','CM1 · CM2 · CM3 · CM4'],['6.CAMARA FRIO','❄️','Cámara de Frío','CF1 · CF2']].map(function(o){
@@ -4646,11 +4648,12 @@ function ubUno(u, dest){
     +'<div style="font-size:15px;margin-top:4px">'+esc(UB_PLANOS[sala].nombre)+' · zona <b>'+u.zona+'</b> · fila <b>'+u.fila+'</b> · pie <b>'+u.pie+'</b>'+(u.pie===1?' (junto al pasillo)':'')+' · altura <b>'+u.altura+'</b>'+(nom[u.altura]?' ('+nom[u.altura]+')':'')+'</div>'
     +'<div style="font-size:14px;color:var(--muted);margin-top:4px"><span class="mono">'+esc(u.id)+'</span> · '+esc(clavePalet(u.id))+' · '+(e?e.pz:(parsearId(u.id).piezas||''))+' pzas'+(fechaFabKey(u.id)?' · fabricado '+dmy(fechaFabKey(u.id)):'')+'</div>'
     +'<div style="font-size:13px;color:var(--muted);margin-top:2px">Ubicado '+(u.fecha?'el '+fDia(new Date(u.fecha)):'')+(u.quien?' por '+esc(u.quien):'')+'</div>'
-    +'<button class="btn" id="ub-hist" style="margin-top:10px">📜 Historial del palet</button></div>'
+    +'<button class="btn" id="ub-hist" style="margin-top:10px">📜 Historial del palet</button>'+(ubPermitido()?' <button class="btn pri" id="ub-mov" style="margin-top:10px">🔁 Cambiarlo de sitio</button>':'')+'</div>'
     +'<div style="flex:1;min-width:280px"><h3 class="pbt" style="margin-top:0">Fila '+ubCod(u.zona,u.fila)+' <small>vista desde la puerta</small></h3>'+ubFilaHTML(u.zona,u.fila,u.id)+'</div></div>'
     +ubPlanoHTML(sala,{marca:u, max:34})+'</div>';
   dest.innerHTML=h;
   $('ub-hist').onclick=function(){ verPale(ubIdReg(u.id)); };
+  if($('ub-mov')) $('ub-mov').onclick=function(){ ubPanelPoner(u.id); };   // (v156) desde Buscar, moverlo sin cambiar de pestaña
   ubEnlFila(dest);
 }
 
@@ -4979,6 +4982,11 @@ function ubTabRecolocar(){
 var UBM={zo:'', fo:0, zd:'', fd:0, sel:{}, ultimo:null};
 function ubTabMover(){
   if(!UBM.zo){ UBM.zo=UB_ZONAS[UBF.zona]?UBF.zona:'CF1'; UBM.zd=UBM.zo; }
+  // (v156) «Cambios dentro de una fila»: la misma pantalla con una sola fila (origen = destino).
+  var misma=(UBF.tab==='fila');
+  if(misma){ if(UBM._modo!=='fila'){ UBM.sel={}; window._mvSwapListo=false; } UBM.zd=UBM.zo; UBM.fd=UBM.fo; }
+  else if(UBM._modo==='fila'){ UBM.sel={}; window._mvSwapListo=false; }
+  UBM._modo=misma?'fila':'mover';
   // (v128) Mover entre filas es dentro de la MISMA cámara: llevarlo a otra es un movimiento.
   if(!UB_ZONAS[UBM.zd] || UB_ZONAS[UBM.zd].sala!==UB_ZONAS[UBM.zo].sala){ UBM.zd=UBM.zo; UBM.fd=0; }
   function selZF(pre, z, f){
@@ -4989,19 +4997,21 @@ function ubTabMover(){
     return h+'</select></label>';
   }
   var nSel=Object.keys(UBM.sel).length;
-  var h='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)"><b>Pincha un palet</b> y luego un <b>hueco libre (+)</b> para moverlo, o <b>arrástralo</b> con el ratón. Pincha un palet y luego <b>otro palet</b> para <b>intercambiarlos</b>. Pinchando el número de un pie (P1, P2…) se selecciona el pie entero; luego, pinchando el número de un pie <b>abajo</b>, se lleva ahí tal cual. Lo de abajo puede ser la misma fila, para cambiar de pie; si el pie de abajo tiene palets, <b>se intercambian los dos pies</b>.</div>';
-  h+='<div class="card" style="padding:10px 16px"><h3 style="margin:0 0 6px">⬆ Fila de origen</h3><div class="filt" style="margin:0 0 6px">'+selZF('o',UBM.zo,UBM.fo)
-    +'<button class="btn" id="mv-todo-o">Seleccionar la fila entera</button><button class="btn" id="mv-swap">⇅ Cambiar origen y destino</button></div><div id="mv-gro"></div></div>';
+  var h=misma?'<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)"><b>Palet ↔ palet:</b> pincha uno y luego otro y se cambian de sitio. <b>Palet → hueco:</b> pincha el palet y luego el <b>+</b>. <b>Pie ↔ pie:</b> pincha el número de un pie (P1, P2…) y luego el número de otro: se cambian (si el otro está vacío, se pasa ahí).</div>'
+   :'<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)"><b>Pincha un palet</b> y luego un <b>hueco libre (+)</b> para moverlo, o <b>arrástralo</b> con el ratón. Pincha un palet y luego <b>otro palet</b> para <b>intercambiarlos</b>. Pinchando el número de un pie (P1, P2…) se selecciona el pie entero; luego, pinchando el número de un pie <b>abajo</b>, se lleva ahí tal cual. Lo de abajo puede ser la misma fila, para cambiar de pie; si el pie de abajo tiene palets, <b>se intercambian los dos pies</b>.</div>';
+  var _oc=misma?' style="display:none"':'';
+  h+='<div class="card" style="padding:10px 16px"><h3 style="margin:0 0 6px">'+(misma?'Fila':'⬆ Fila de origen')+'</h3><div class="filt" style="margin:0 0 6px">'+selZF('o',UBM.zo,UBM.fo)
+    +'<button class="btn" id="mv-todo-o"'+_oc+'>Seleccionar la fila entera</button><button class="btn" id="mv-swap"'+_oc+'>⇅ Cambiar origen y destino</button></div><div id="mv-gro"></div></div>';
   h+='<div class="card" style="padding:10px 16px;margin-top:10px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
     +'<b>'+nSel+' seleccionado'+(nSel===1?'':'s')+'</b>'
-    +'<button class="btn pri" id="mv-tal"'+(nSel?'':' disabled')+'>⬇ Llevar abajo tal cual (mismo pie y altura)</button>'
-    +'<button class="btn pri" id="mv-rell"'+(nSel?'':' disabled')+'>⬇ Llevar abajo a los huecos libres (desde el fondo)</button>'
-    +'<button class="btn pri" id="mv-fondo"'+((nSel||UBM.fd)?'':' disabled')+' title="Los seleccionados van detrás (hacia la pared) de los que ya hay abajo. Delante, pies completos; el pie a medias, al fondo. Sin nada seleccionado, solo reordena la fila de abajo así.">⤵ '+(nSel?'Llevar abajo detrás de los que hay':'Pie a medias al fondo (fila de abajo)')+'</button>'
-    +'<button class="btn" id="mv-lote"'+(UBM.fd?'':' disabled')+' title="Recoloca la fila de abajo por lote: el lote más bajo junto al pasillo y el más alto al fondo; pies completos y el de medias al fondo.">⇅ Ordenar por lote (fila de abajo)</button>'
+    +'<button class="btn pri" id="mv-tal"'+_oc+(nSel?'':' disabled')+'>⬇ Llevar abajo tal cual (mismo pie y altura)</button>'
+    +'<button class="btn pri" id="mv-rell"'+_oc+(nSel?'':' disabled')+'>⬇ Llevar abajo a los huecos libres (desde el fondo)</button>'
+    +'<button class="btn pri" id="mv-fondo"'+(misma&&nSel?' style="display:none"':'')+((nSel||UBM.fd)?'':' disabled')+' title="Los seleccionados van detrás (hacia la pared) de los que ya hay abajo. Delante, pies completos; el pie a medias, al fondo. Sin nada seleccionado, solo reordena la fila de abajo así.">⤵ '+(nSel?'Llevar abajo detrás de los que hay':'Pie a medias al fondo'+(misma?'':' (fila de abajo)'))+'</button>'
+    +'<button class="btn" id="mv-lote"'+(UBM.fd?'':' disabled')+' title="Recoloca la fila de abajo por lote: el lote más bajo junto al pasillo y el más alto al fondo; pies completos y el de medias al fondo.">⇅ Ordenar por lote'+(misma?'':' (fila de abajo)')+'</button>'
     +'<button class="btn" id="mv-nada"'+(nSel?'':' disabled')+'>Quitar selección</button>'
     +'<button class="btn" id="mv-desh"'+(UBM.ultimo?'':' disabled')+'>↶ Deshacer el último cambio</button>'
     +'</div><div id="mv-msg" style="margin-top:6px;font-size:14px"></div></div>';
-  h+='<div class="card" style="padding:10px 16px;margin-top:10px"><h3 style="margin:0 0 6px">⬇ Fila de destino</h3><div class="filt" style="margin:0 0 6px">'+selZF('d',UBM.zd,UBM.fd)+'</div><div id="mv-grd"></div></div>';
+  h+='<div class="card" style="padding:10px 16px;margin-top:10px'+(misma?';display:none':'')+'"><h3 style="margin:0 0 6px">⬇ Fila de destino</h3><div class="filt" style="margin:0 0 6px">'+selZF('d',UBM.zd,UBM.fd)+'</div><div id="mv-grd"></div></div>';
   $('ub-body').innerHTML=h;
   function rejilla(cont, z, f){
     if(!z||!f){ cont.innerHTML='<p style="color:var(--muted)">Elige la fila.</p>'; return; }
@@ -5024,13 +5034,14 @@ function ubTabMover(){
     });
     // Pinchar el número de un pie selecciona todo el pie
     var ths=cont.querySelectorAll('table.ub-fila tr:first-child th'), orden=ubOrdenPies(z), pas=UB_ZONAS[z].pasillo, k0=(pas==='izq'?2:1);
-    var esDest=(cont.id==='mv-grd');
+    var esDest=(cont.id==='mv-grd'), _sel1=Object.keys(UBM.sel).length;
     orden.forEach(function(p,i){ var th=ths[k0+i]; if(!th) return; th.style.cursor='pointer'; th.title='Seleccionar el pie '+p;
       // (v125) Joaquín, 28/11: con palets seleccionados, pinchar el número de un pie
       // en la fila de DESTINO los lleva a ese pie, en el mismo orden (el de abajo
       // sigue abajo), encima de lo que ya tenga. Sirve para pasar un pie entero
       // (P3 → P1) dentro de la misma fila o a otra.
-      if(esDest && Object.keys(UBM.sel).length){ th.title='Llevar aquí (pie '+p+') los seleccionados'; th.style.background='#f3d9d9'; th.style.borderRadius='6px';
+      var _pieSel=_sel1 && ubVigentes().filter(function(u){ return u.zona===z && u.fila===f && u.pie===p; }).every(function(u){ return UBM.sel[u.id]; }) && ubVigentes().some(function(u){ return u.zona===z && u.fila===f && u.pie===p; });
+      if((esDest || (misma && !_pieSel)) && _sel1){ th.title='Llevar aquí (pie '+p+') los seleccionados'; th.style.background='#f3d9d9'; th.style.borderRadius='6px';
         th.onclick=function(){ alPie(z,f,p); }; return; }
       th.onclick=function(){ var l=ubVigentes().filter(function(u){ return u.zona===z && u.fila===f && u.pie===p; }); var todos=l.every(function(u){ return UBM.sel[u.id]; });
         l.forEach(function(u){ if(todos) delete UBM.sel[u.id]; else UBM.sel[u.id]=true; }); ubTabMover(); }; });
@@ -5098,7 +5109,7 @@ function ubTabMover(){
   }
   rejilla($('mv-gro'), UBM.zo, UBM.fo); rejilla($('mv-grd'), UBM.zd, UBM.fd);
   $('mv-oz').onchange=function(){ UBM.zo=this.value; UBM.fo=0; ubTabMover(); };
-  $('mv-of').onchange=function(){ UBM.fo=+this.value; ubTabMover(); };
+  $('mv-of').onchange=function(){ UBM.fo=+this.value; if(misma){ UBM.sel={}; window._mvSwapListo=false; } ubTabMover(); };
   $('mv-dz').onchange=function(){ UBM.zd=this.value; UBM.fd=0; ubTabMover(); };
   $('mv-df').onchange=function(){ UBM.fd=+this.value; ubTabMover(); };
   $('mv-swap').onclick=function(){ if(UB_ZONAS[UBM.zd].sala!==UB_ZONAS[UBM.zo].sala) return; var z=UBM.zo, f=UBM.fo; UBM.zo=UBM.zd; UBM.fo=UBM.fd; UBM.zd=z; UBM.fd=f; ubTabMover(); };
