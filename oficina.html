@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v151';
+var VER = 'v152';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4685,6 +4685,9 @@ function ubTabCuadre(){
     // para colocarlos de una vez en una fila.
     var _dia=function(e){ return e.tSala>0?fDia(new Date(e.tSala)):''; }, _cnt=function(fn){ var m={}; l.forEach(function(e){ var v=fn(e); if(v) m[v]=(m[v]||0)+1; }); return m; };
     var cD=_cnt(_dia), cO=_cnt(function(e){ return e.quien; }), cS=_cnt(function(e){ return e.origen; });
+    // (v152) Si el filtro guardado ya no existe en la lista (p. ej. ya se colocaron todos los de
+    // ese día), el desplegable enseñaba «Todos» pero seguía filtrando y no salía ninguno.
+    if(UBF.cuD && !cD[UBF.cuD]) UBF.cuD=''; if(UBF.cuO && !cO[UBF.cuO]) UBF.cuO=''; if(UBF.cuS && !cS[UBF.cuS]) UBF.cuS='';
     var _sel=function(id,lab,cnt,v,ord){ var ks=Object.keys(cnt); if(ord) ks.sort(ord); else ks.sort(); return '<label>'+lab+'<select id="'+id+'"><option value="">Todos</option>'+ks.map(function(k){ return '<option value="'+esc(k)+'"'+(k===v?' selected':'')+'>'+esc(k.replace(/^\d+\./,''))+' ('+cnt[k]+')</option>'; }).join('')+'</select></label>'; };
     var _ordD=function(a,b){ var A=a.split('/'), B=b.split('/'); return (B[2]+B[1]+B[0]).localeCompare(A[2]+A[1]+A[0]); };
     if(c.sin.length || UBF.cuTr) h+='<div class="filt" id="cu-filt" style="margin:0 0 8px">'+_sel('cu-fd','Día que entró',cD,UBF.cuD,_ordD)+_sel('cu-fo','Operario',cO,UBF.cuO)+_sel('cu-fs','Venía de',cS,UBF.cuS)
