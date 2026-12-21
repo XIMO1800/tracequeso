@@ -174,3 +174,6 @@ Joaquín: CF1-F13 llena en el móvil y vacía en la oficina tras Recargar. Lo he
 
 ### 20/12 · v712 / Oficina v150 · CF1 F12–F15 a 4 alturas
 La F15 está a 4 con queso envasado y hace de pantalla del chorro de los ventiladores; delante (F12–F14) se monta a 4. `ubicMaxPales`/`ubMax`: CF1 P1–P4 de 3 solo en F16–F17. F12–F15 caben 24.
+
+### 21/12 · v713 · «Encima de Pn» con palet marcado
+CM1-F01: P2 lleno (4) con dos pequeños (37 y 46); cabía un 5.º pero no había «+». Con un palet marcado (Recolocar / Ver cámara), en el recuadro salen botones «⤒ Encima de Pn» para los pies llenos donde cabe por piezas (`ubicUnidades` ≤ `ubicCapPie(max)`). El pie se renumera (los que había bajan una altura: A5 abajo… ) y el marcado queda en A1. `_ubicMoverOpt` (se pinta al momento, cola sin red).
