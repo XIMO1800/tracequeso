@@ -29,7 +29,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{overscroll-behavior-y:contain}
-body.modo-sala .cuba-pestana-add, body.modo-sala .ferm-extra-add, body.modo-sala .ferm-extra-quitar, body.modo-sala .cuajo-cambiar, body.modo-sala .btn-firmar-quesero, body.modo-sala #btn-firmar-todos-quesero{display:none!important}   /* (v2.6.541) sin «arrastrar para recargar»: recargaba a media cuba */
+body.modo-sala .cuba-pestana-add, body.modo-sala .ferm-extra-add, body.modo-sala .ferm-extra-quitar, body.modo-sala .cuajo-cambiar, body.modo-sala .btn-firmar-quesero, body.modo-sala #btn-firmar-todos-quesero{display:none!important}   /* (v2.6.542) sin «arrastrar para recargar»: recargaba a media cuba */
 body{font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:80px}
 .header{background:var(--green);color:white;padding:14px 16px 12px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.15)}
 .header-back{background:rgba(255,255,255,0.15);border:none;color:white;width:36px;height:36px;border-radius:8px;font-size:1.2rem;cursor:pointer;flex-shrink:0}
@@ -73,7 +73,7 @@ input[type=text],input[type=number],input[type=date],input[type=time],select,tex
 select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%236B6860' d='M6 8L0 0h12z'/></svg>");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
 input:focus,select:focus,textarea:focus{border-color:var(--green2);background:white}
 input[readonly],input.auto-filled{background:var(--greenl);border-color:var(--green2);color:var(--green);font-weight:700}
-/* (v2.6.541) Cuba con el moldeo hecho: lo que se quedó sin rellenar, en ámbar */
+/* (v2.6.542) Cuba con el moldeo hecho: lo que se quedó sin rellenar, en ámbar */
 .seccion-header.sec-falta .seccion-label::after{content:'  · falta algo';color:#ffd27a;font-size:0.8em;font-weight:700}
 .campo-falta,input.campo-falta,select.campo-falta,input.campo-bloqueado.campo-falta,select.campo-bloqueado.campo-falta{background:#ffe8b3 !important;border-color:#e0a030 !important;color:#7a5200 !important}
 .campo-bloqueado,input.campo-bloqueado,select.campo-bloqueado{background:#eceff1 !important;border-color:#cfd8dc !important;color:#78909c !important;font-weight:600 !important;pointer-events:none}
@@ -588,7 +588,7 @@ input[type=time]::-webkit-calendar-picker-indicator{opacity:0.4;cursor:pointer}
 .cuba-pestana-add{flex:0 0 auto;background:var(--green);color:white;border:none;border-radius:10px;padding:8px 16px;cursor:pointer;font-weight:800;font-size:0.9rem;align-self:flex-start;margin-left:4px}
 .cuba-pestana-add:active{opacity:0.85}
 #cubas-pestanas-wrap::-webkit-scrollbar{display:none}
-/* (v2.6.541) Flechas a los lados de la pantalla, a media altura, para pasar de cuba */
+/* (v2.6.542) Flechas a los lados de la pantalla, a media altura, para pasar de cuba */
 .hdr-cuba-flecha{position:fixed;top:50%;transform:translateY(-50%);z-index:900;width:34px;height:84px;border:none;background:rgba(139,42,42,0.78);color:#fff;font-size:2rem;font-weight:700;line-height:1;padding:0 0 4px;cursor:pointer;font-family:inherit;box-shadow:0 2px 8px rgba(0,0,0,0.2)}
 #hdr-cuba-ant{left:0;border-radius:0 14px 14px 0}
 .hdr-cuba-flecha{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -1081,7 +1081,7 @@ input[type="email"] {
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0">
     <div style="background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:20px;font-size:0.7rem;font-weight:700;white-space:nowrap" id="hdr-fecha">—</div>
-    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.541</div>
+    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.542</div>
   </div>
 </div>
 <div class="nav-tabs">
@@ -1858,7 +1858,7 @@ function anadirOperario(){
 
 var CUBA_ACTIVA_ID = null; // ID de la cuba que está visible en el panel
 
-// (v2.6.541) Las cubas que salen en las pestañas, en su orden. Lo usan las pestañas,
+// (v2.6.542) Las cubas que salen en las pestañas, en su orden. Lo usan las pestañas,
 // las flechas ‹ › de arriba y el deslizar con el dedo, para que los tres vayan igual.
 function _cubasPestanaOrden(){
   var hoy = new Date().toISOString().slice(0,10);
@@ -1884,7 +1884,7 @@ function _flechasCuba(){
   var a=document.getElementById('hdr-cuba-ant'), b=document.getElementById('hdr-cuba-sig');
   var badge=document.getElementById('hdr-cuba-badge');
   var ver = badge && badge.style.display!=='none' && idx>=0;
-  // (v2.6.541) Debajo de la flecha, el número de la cuba a la que lleva
+  // (v2.6.542) Debajo de la flecha, el número de la cuba a la que lleva
   if(a){ a.style.visibility = (ver && idx>0) ? 'visible' : 'hidden'; a.style.display = ver ? '' : 'none';
          a.innerHTML = '‹<span class="hdr-cuba-flecha-n">' + (idx>0 ? (l[idx-1].cuba||'') : '') + '</span>'; }
   if(b){ b.style.visibility = (ver && idx<l.length-1) ? 'visible' : 'hidden'; b.style.display = ver ? '' : 'none';
@@ -2053,10 +2053,10 @@ function actualizarCubaStickyBar(p){
   var tabHoy = document.querySelector('.nav-tab[data-tab="hoy"]');
   var esHoy  = tabHoy && tabHoy.classList.contains('active');
   if (!p || !esHoy) { badge.style.display = 'none'; try{ _flechasCuba(); }catch(e){} return; }
-  // (v2.6.541) Además del número de cuba del día, la cuba FÍSICA (1/2/3) donde se está
+  // (v2.6.542) Además del número de cuba del día, la cuba FÍSICA (1/2/3) donde se está
   // fabricando, para verla sin subir hasta Datos generales (Joaquín, 18/12).
   var _fis = ''; try{ var _sf=document.getElementById('np-cuba-fisica'); _fis = (_sf && _sf.value) || p.cuba_fisica || ''; }catch(e){ _fis = p.cuba_fisica || ''; }
-  if (numEl) numEl.textContent = 'CUBA ' + (p.cuba || '?');  // (v2.6.541) sin «en la X»: confundía
+  if (numEl) numEl.textContent = 'CUBA ' + (p.cuba || '?');  // (v2.6.542) sin «en la X»: confundía
   var tipoTxt = [p.tipo, p.variedad].filter(Boolean).join(' · ') || '—';
   if (tipEl) tipEl.textContent = tipoTxt;
   badge.style.display = 'block';
@@ -2261,13 +2261,13 @@ function rellenarCampos(p){
               if(p.dosis1000_override) parteActual.dosis1000_override = Object.assign({}, p.dosis1000_override);
               if(p.ferm_seleccionado) parteActual.ferm_seleccionado = p.ferm_seleccionado;
               if(p.reparto_lotes) parteActual.reparto_lotes = Object.assign({}, p.reparto_lotes);
-              // (v2.6.541) Cuajo cambiado en esta cuba
+              // (v2.6.542) Cuajo cambiado en esta cuba
               if(p.cuajo_cambiado && p.cuajo_cambiado.nombre && parteActual.receta && parteActual.receta.cuajo){
                 parteActual.receta.cuajo = Object.assign({}, parteActual.receta.cuajo, {nombre:p.cuajo_cambiado.nombre});
                 parteActual.cuajo_cambiado = {nombre:p.cuajo_cambiado.nombre, receta:p.cuajo_cambiado.receta};
                 try{ renderCuajo(parteActual.receta); }catch(e){}
               }
-              // (v2.6.541) Fermentos añadidos solo para esta cuba
+              // (v2.6.542) Fermentos añadidos solo para esta cuba
               if(p.fermentos_extra && p.fermentos_extra.length && parteActual.receta){
                 parteActual.fermentos_extra = p.fermentos_extra.map(function(f){ return {nombre:f.nombre, dosis_ml_1000L:f.dosis_ml_1000L, _extra:true}; });
                 parteActual.fermentos_extra.forEach(function(f){ if(!parteActual.receta.fermentos.some(function(x){ return x.nombre===f.nombre; })) parteActual.receta.fermentos.push(f); });
@@ -2305,7 +2305,7 @@ function rellenarCampos(p){
   }
   // CO2 (check y campos)
   var co2Chk = document.getElementById('co2-aplicado');
-  // (v2.6.541) Si la cuba no dice nada del CO2, se da por aplicado (lo normal). Antes
+  // (v2.6.542) Si la cuba no dice nada del CO2, se da por aplicado (lo normal). Antes
   // la casilla se quedaba como en la cuba ANTERIOR: tras marcar «NO se aplicó» en una,
   // la siguiente que se abría heredaba el «no» y, al guardarse, perdía su CO2.
   if (co2Chk && !(p.co2 && typeof p.co2.aplicado === 'boolean')) {
@@ -2343,7 +2343,7 @@ function rellenarCampos(p){
   // de una cuba con tiempo manual a una cuba nueva la marca se quedaría pegada y la
   // fórmula no rellenaría el tiempo en la cuba nueva.
   if(parteActual) parteActual.co2_tiempo_manual = !!(p.co2 && p.co2.tiempo_manual);
-  // (v2.6.541) Botella de CO₂ acabada en esta cuba: se carga SIEMPRE (si no, se pegaría de otra cuba)
+  // (v2.6.542) Botella de CO₂ acabada en esta cuba: se carga SIEMPRE (si no, se pegaría de otra cuba)
   var _cba = document.getElementById('co2-botella-acabada'); if(_cba) _cba.checked = !!(p.co2 && p.co2.botella_acabada);
   // Hora adición auxiliares (pH/Tª de aux se cargan arriba desde co2; aquí completa si faltan)
   if(p.aux_meta){ v('aux-hadicion', p.aux_meta.hadicion);
@@ -2716,7 +2716,7 @@ function autoGuardarParte(parteId){
     proveedor: _co2Prev.proveedor || _LCO2.proveedor || '',
     caducidad: _co2Prev.caducidad || _LCO2.caducidad || ''
   };
-  // (v2.6.541) «CO₂ · NO se aplicó»: sin tiempo ni lote, para que ni el stock ni la
+  // (v2.6.542) «CO₂ · NO se aplicó»: sin tiempo ni lote, para que ni el stock ni la
   // edición de Calidad lo vuelvan a dar por aplicado (16/12: botella acabada).
   if(!_co2Si){ p.co2.tiempo_seg=''; p.co2.lote=''; p.co2.proveedor=''; p.co2.caducidad=''; }
   var _cbaG = document.getElementById('co2-botella-acabada');
@@ -2730,7 +2730,7 @@ function autoGuardarParte(parteId){
   p.reparto_lotes = Object.assign({}, parteActual.reparto_lotes||{});
   p.fermentos_extra = (parteActual.fermentos_extra||[]).map(function(f){ return {nombre:f.nombre, dosis_ml_1000L:f.dosis_ml_1000L}; });
   p.cuajo_cambiado = parteActual.cuajo_cambiado ? {nombre:parteActual.cuajo_cambiado.nombre, receta:parteActual.cuajo_cambiado.receta} : null;
-  p._mod = Date.now();   // (v2.6.541) hora del último cambio en ESTA tablet: al recargar, lo local más nuevo no lo pisa Google
+  p._mod = Date.now();   // (v2.6.542) hora del último cambio en ESTA tablet: al recargar, lo local más nuevo no lo pisa Google
   persistir();
   // Copia de seguridad en Google (con debounce): si la cuba está a medias, queda
   // respaldada en la nube para no perderla ante un cierre/pifia de la tablet.
@@ -2875,7 +2875,7 @@ function _faltaCubaFisica(id){
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// (v2.6.541) RANGOS DE CALIDAD PARA EL MANCHEGO D.O. (Joaquín, 28/11)
+// (v2.6.542) RANGOS DE CALIDAD PARA EL MANCHEGO D.O. (Joaquín, 28/11)
 // ──────────────────────────────────────────────────────────────────────────
 // En la VERSIÓN DE CALIDAD de un parte D.O. PAST. o D.O. CRUDA, al cerrarla, al
 // guardarla o al firmarla se comprueba:
@@ -2916,12 +2916,12 @@ function _cerrarParteActivoConfirmar(id){
   if(!confirm('¿Cerrar este parte? Pasará al historial.')) return;
   var p = PARTES.find(function(x){return x.id===id;});
   if(!p) return;
-  // (v2.6.541) Recalcular las dosis antes de recogerlas: si alguna casilla se había
+  // (v2.6.542) Recalcular las dosis antes de recogerlas: si alguna casilla se había
   // quedado en blanco (repintados), se rellena sola y no hay que «tocar los litros».
   try{ if(parteActual && CUBA_ACTIVA_ID===id) calcularDosis(); }catch(e){}
   // Antes de cerrar, capturar los auxiliares/fermentos/cuajo aplicados con sus lotes reales
   _capturarAuxFermCuajoEnParte(p);
-  // (v2.6.541) Y si aun así algo queda SIN CANTIDAD, avisar antes de cerrar: se
+  // (v2.6.542) Y si aun así algo queda SIN CANTIDAD, avisar antes de cerrar: se
   // guardaría en el parte pero no se descontaría del stock.
   try{
     var _sinCant=[];
@@ -2949,8 +2949,8 @@ function _cerrarParteActivoConfirmar(id){
   // qué comparar y el aviso callaba: el 14/11 se cargaron 1.040 g de DELIGHT a
   // un lote al que le quedaban 650 g sin que saltara nada. Ahora, si el stock no
   // se ha traído en esta sesión, se pide primero y el cierre sigue al llegar.
-  var _esRevC = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);   // (v2.6.541) versión de Calidad: sin stock
-  if(_esRevC){ if(!_avisoRangosDO(p,'Cerrar')) return; _cerrarParteTrasLote(p, id); return; }   // (v2.6.541) rangos D.O.
+  var _esRevC = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);   // (v2.6.542) versión de Calidad: sin stock
+  if(_esRevC){ if(!_avisoRangosDO(p,'Cerrar')) return; _cerrarParteTrasLote(p, id); return; }   // (v2.6.542) rangos D.O.
   if(!STOCK_FRESCO && !p._stockComprobando){
     p._stockComprobando = true;
     toast('Comprobando el stock antes de cerrar…');
@@ -2964,7 +2964,7 @@ function _cerrarParteActivoConfirmar(id){
   _cerrarParteTrasLote(p, id);
 }
 function _cerrarParteTrasLote(p, id){
-  var _esRevT = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);   // (v2.6.541)
+  var _esRevT = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);   // (v2.6.542)
   if(!_esRevT && !STOCK_FRESCO){
     if(!confirm('⚠️ NO SE HA PODIDO COMPROBAR EL STOCK\n\nNo ha llegado de Google (¿sin cobertura?), así que no se sabe si hay bastante de cada producto.\n\n¿Cerrar el parte de todos modos?')) return;
   }
@@ -3377,7 +3377,7 @@ function _capturarAuxFermCuajoEnParte(p){
     };
     _expandirReparto(base, a.nombre).forEach(function(x){ p.auxiliares.push(x); });
   });
-  // (v2.6.541) AUXILIARES AÑADIDOS A MANO («+ Añadir auxiliar»). Salían en el parte
+  // (v2.6.542) AUXILIARES AÑADIDOS A MANO («+ Añadir auxiliar»). Salían en el parte
   // pero el servidor solo descuenta 'auxiliares', así que NUNCA bajaban del stock
   // (repaso de Joaquín 16/12: «lo que veo en el parte, ¿es lo que se ha descontado?»).
   // Ahora entran como una línea más de auxiliares, con su lote y su cantidad.
@@ -3496,7 +3496,7 @@ function _capturarAuxFermCuajoEnParte(p){
   }
   // CO2: si está dado de alta en stock como artículo "CO2", se autorrelleno desde allí
   var LCO2 = lote('CO2');
-  if(LCO2 && (LCO2.lote || LCO2.proveedor) && !(p.co2 && p.co2.aplicado === false)){   // (v2.6.541) no rellenar si «NO se aplicó»
+  if(LCO2 && (LCO2.lote || LCO2.proveedor) && !(p.co2 && p.co2.aplicado === false)){   // (v2.6.542) no rellenar si «NO se aplicó»
     if(!p.co2) p.co2 = {};
     if(!p.co2.lote)      p.co2.lote      = LCO2.lote || '';
     if(!p.co2.caducidad) p.co2.caducidad = LCO2.caducidad || '';
@@ -4470,7 +4470,7 @@ function _cuajadaDelParte(d, p){
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// (v2.6.541) ¿SE EQUIVOCÓ EL QUESERO DE CUBA FÍSICA? (Joaquín, 18/11)
+// (v2.6.542) ¿SE EQUIVOCÓ EL QUESERO DE CUBA FÍSICA? (Joaquín, 18/11)
 // La 4ª cuba del 18/11 decía «física 3» y en el archivo de la 3 no había nada a
 // esa hora; en el de la 2 sí. Joaquín lo vio mirando a mano los otros archivos.
 // Ahora lo hace la app: si el parte no cuadra con su cuba (o no hay archivo), se
@@ -4935,7 +4935,7 @@ function cmpTarjeta(p, d){
     + cab + recetaTxt + cuerpo + obs + '</div>';
 }
 
-// (v2.6.541) OPERARIO DE SALA DE FABRICACIÓN (Joaquín, 15/12): rol con «FABR»
+// (v2.6.542) OPERARIO DE SALA DE FABRICACIÓN (Joaquín, 15/12): rol con «FABR»
 // (OPERARIO FABR.) y sin QUESERO/CALIDAD/ADMIN. Entran por la tarde a meter SU parte
 // (prensado, desmoldeo, saladero, observaciones y su firma). Todo lo del quesero
 // (general → moldeo, piezas, caseínas, lotes) les sale siempre bloqueado, aunque el
@@ -5019,13 +5019,13 @@ var CAMPOS_QUESERO = ['np-tipo-sel','np-var-sel','np-lote','np-litros','np-lvaca
   'rec-hi','rec-hf','rec-ti','rec-tf','rec-ph','rec-dornic',
   'agit-hi','agit-hf','agit-total','lavado-aplicado','lavado-metodo','lavado-hi','lavado-hf','lavado-temp',
   'mol-hi','mol-ph','mol-temp','mol-hf'];
-// (v2.6.541) Las PIEZAS (y caseínas) las pone el quesero: que la sala no las toque.
-// (v2.6.541) Pero las piezas se las dicen al quesero un rato DESPUÉS de acabar el
+// (v2.6.542) Las PIEZAS (y caseínas) las pone el quesero: que la sala no las toque.
+// (v2.6.542) Pero las piezas se las dicen al quesero un rato DESPUÉS de acabar el
 // moldeo: se quedan abiertas hasta 1 hora después de la hora de FIN de moldeo, y
 // luego se cierran solas (Joaquín, 15/12). La sala entra por la tarde: ya cerradas.
 var CAMPOS_PIEZAS = ['pzas-3kg','pzas-2kg','pzas-1kg','pzas-05kg','pzas-barra','pzas-gigante'];
 var PIEZAS_GRACIA_MIN = 60;
-// (v2.6.541) Al completar el moldeo, las casillas del quesero que se han quedado VACÍAS
+// (v2.6.542) Al completar el moldeo, las casillas del quesero que se han quedado VACÍAS
 // se ponen en ámbar, para ver de un vistazo si se olvidó una hora, un pH… (Joaquín, 18/12).
 // No se marcan las que no rellena el quesero (vienen solas o son de otros), las casillas
 // de marcar, los totales calculados ni lo que está oculto (CO₂ no aplicado, sin lavado…).
@@ -5116,7 +5116,7 @@ function aplicarBloqueoQuesero(p){
       // a todas las casillas, y eso dejaba la dosis /1000L muerta: se quedaba en solo
       // lectura para siempre, porque ya nadie la abría al tocarla.
       if(el.classList.contains('dosis1000-input')){
-        // (v2.6.541) Si el quesero está ESCRIBIENDO en ella, no se le cierra: en una
+        // (v2.6.542) Si el quesero está ESCRIBIENDO en ella, no se le cierra: en una
         // cuba con el moldeo hecho (desbloqueada por PIN) cada tecla repasaba el
         // bloqueo y la casilla volvía a solo lectura tras el primer número (Joaquín,
         // 14/12: «solo me deja poner un 1, no 100»).
@@ -5750,7 +5750,7 @@ function _activarAvisosPh(){
 // Tecleando 3 dígitos seguidos se coloca la coma sola: "625"→"6,25", "660"→"6,60".
 // Con 2 dígitos: "66"→"6,6". Así no se puede teclear "625" como número absurdo
 // y se va más rápido. Mismo espíritu que el formateo de horas.
-// (v2.6.541) TEMPERATURA SIN COMA (Joaquín, 14/12): igual que la hora y el pH, que
+// (v2.6.542) TEMPERATURA SIN COMA (Joaquín, 14/12): igual que la hora y el pH, que
 // se ponen solos. Si en una casilla de temperatura se teclean TRES cifras seguidas
 // sin coma, la última es el decimal: 289 → 28,9 · 725 → 72,5. Con dos cifras (28)
 // se queda igual, y si se pone la coma a mano también. Vale para todas las casillas
@@ -6083,7 +6083,7 @@ function onTipoChange(){
   var rid=document.getElementById('np-tipo').value;
   var receta=null;
   if(rid && rid.indexOf('__nueva__:')!==0) receta=RECETAS_DEMO.find(function(r){return r.id===rid;});
-  // (v2.6.541) Copia de la receta para ESTA cuba: así un fermento añadido solo hoy
+  // (v2.6.542) Copia de la receta para ESTA cuba: así un fermento añadido solo hoy
   // no se cuela en la receta guardada.
   if(receta) receta = Object.assign({}, receta, {fermentos:(receta.fermentos||[]).slice(), cuajo:(receta.cuajo?Object.assign({},receta.cuajo):null)});
   parteActual.receta=receta;
@@ -6362,13 +6362,13 @@ function renderFermentos(receta){
        + '</div>';
   });
   h += '</div>';
-  // (v2.6.541) Fermento de más SOLO PARA ESTA CUBA (Joaquín, 16/12): no toca la receta.
+  // (v2.6.542) Fermento de más SOLO PARA ESTA CUBA (Joaquín, 16/12): no toca la receta.
   h += '<button class="btn-add-aux-mini ferm-extra-add" style="margin-top:8px" onclick="addFermentoExtra()">➕ Fermento solo para esta cuba</button>';
   c.innerHTML = h;
   try{ var _pb=(PARTES||[]).find(function(x){ return x.id===CUBA_ACTIVA_ID; }); if(_pb) aplicarBloqueoQuesero(_pb); }catch(e){}
 }
 
-// (v2.6.541) FERMENTO DE MÁS, SOLO PARA ESTA CUBA. Se elige de los fermentos del
+// (v2.6.542) FERMENTO DE MÁS, SOLO PARA ESTA CUBA. Se elige de los fermentos del
 // stock y se pone su dosis por 1000 L. Sale en la tabla con «SOLO ESTA CUBA», se
 // descuenta del stock como los demás y se guarda en el parte (fermentos_extra),
 // pero la receta no cambia.
@@ -6415,7 +6415,7 @@ function renderCuajo(receta){
   var c=document.getElementById('coag-cuajo-container');
   if(!receta.cuajo){c.innerHTML='<div class="empty-state" style="padding:20px"><div class="empty-state-text">Esta receta no define cuajo</div></div>';document.getElementById('coag-sub').textContent='—';return;}
   document.getElementById('coag-sub').textContent='Cuajo: '+receta.cuajo.nombre;
-  // (v2.6.541) El cuajo de la receta sale por defecto, pero se puede poner el que
+  // (v2.6.542) El cuajo de la receta sale por defecto, pero se puede poner el que
   // se ha echado de verdad (Joaquín, 16/12: receta CHYMAX y se echó NATUREN).
   var _cc = parteActual && parteActual.cuajo_cambiado;
   c.innerHTML=renderProductoCard(receta.cuajo)
@@ -6586,7 +6586,7 @@ function _ultimoLoteCO2Usado(){
 // ══════════════════════════════════════════════════════════════════════════
 var CO2_LITROS_BOTELLA = 17800;   // 35 kg (albarán Air Liquide) × ~509 L/kg
 function _cerrarBotellaCO2Anterior(loteNuevo){
-  try{ var _pa=PARTES.find(function(x){ return x.id===CUBA_ACTIVA_ID; }); if(_pa && (_pa.version==='revisado' || String(_pa.id||'').indexOf('PR-')===0)) return; }catch(_){}   // (v2.6.541) versión de Calidad: sin stock
+  try{ var _pa=PARTES.find(function(x){ return x.id===CUBA_ACTIVA_ID; }); if(_pa && (_pa.version==='revisado' || String(_pa.id||'').indexOf('PR-')===0)) return; }catch(_){}   // (v2.6.542) versión de Calidad: sin stock
   if(!STOCK_REMOTO || !STOCK_REMOTO.stock || !STOCK_REMOTO.stock.length) return;
   var conLote = PARTES.filter(function(p){
     return p && p.co2 && p.co2.aplicado !== false && String(p.co2.lote||'').trim() && p.id !== CUBA_ACTIVA_ID;
@@ -6609,7 +6609,7 @@ function _cerrarBotellaCO2Anterior(loteNuevo){
   if(!confirm('Has cambiado de botella de CO2.\n\nEl lote anterior ('+ant+') figura todavía con '+fmt(queda)+' L.\n\n'
       +'¿Se ha terminado? Si dices que sí, se pone a cero lo que le queda (queda anotado como ajuste).')) return;
   var llenas = 0;
-  // (v2.6.541) Se pregunta también cuando lo que queda es UNA botella justa: el
+  // (v2.6.542) Se pregunta también cuando lo que queda es UNA botella justa: el
   // 27/11 el lote ES615192623053000 figuraba con 17.800 L (una botella entera sin
   // empezar), no se preguntó y se puso a cero una botella que estaba llena.
   if(queda >= CO2_LITROS_BOTELLA*0.9){
@@ -6910,7 +6910,7 @@ function onDosisBase1000(el){
 }
 
 function calcularDosis(){
-  try{ _programarAjusteReparto(); }catch(e){}   // (v2.6.541)
+  try{ _programarAjusteReparto(); }catch(e){}   // (v2.6.542)
   var litros=parseFloat(document.getElementById('np-litros').value)||0;
   // ── Recalcular sobres TA al cambiar los litros (v2.6.261) ──
   // Si los litros han cambiado respecto a la última vez, los sobres TA vuelven a la
@@ -7163,7 +7163,7 @@ function renderCaseinasRangos(){
        + '</div>';
   });
   cont.innerHTML = h;
-  // (v2.6.541) Al repintar los rangos, volver a aplicar el bloqueo si la cuba lo tiene.
+  // (v2.6.542) Al repintar los rangos, volver a aplicar el bloqueo si la cuba lo tiene.
   try{ var _pb=(PARTES||[]).find(function(x){ return x.id===CUBA_ACTIVA_ID; }); if(_pb && _pb.bloqueado_quesero) aplicarBloqueoQuesero(_pb); }catch(e){}
 }
 
@@ -7426,7 +7426,7 @@ function _dosisTotalDe(producto){
   return 0;
 }
 
-// (v2.6.541) SI CAMBIA LA DOSIS DE UN PRODUCTO CON REPARTO, EL REPARTO SE AJUSTA
+// (v2.6.542) SI CAMBIA LA DOSIS DE UN PRODUCTO CON REPARTO, EL REPARTO SE AJUSTA
 // (Joaquín, 14/12). Caso real: grana con reparto 275 (lote viejo) + 625 (nuevo) =
 // 900; se baja la dosis y salen 600, pero el reparto seguía en 900 y nadie lo nota.
 // Regla: del lote VIEJO se gastó lo mismo (se terminó); lo que cambia es el NUEVO,
@@ -8482,6 +8482,12 @@ function _htmlGraficaPasteur(D){
       if(r===null || !pt.tipo) return;
       var k=0;
       for(var hi2=0;hi2<HORNADAS.length;hi2++){ if(HORNADAS[hi2].t1 - 30*60 <= r) k=hi2; }
+      // (v2.6.542) Si la hora cae en el HUECO entre dos hornadas (más de 30 min
+      // después de acabar una y antes de empezar la siguiente), la leche no pudo
+      // pasar por la que ya había acabado: va a la siguiente. El 22/12 la 4ª
+      // (mezcla tostado) tenía el cloruro a las 09:05, la 1ª hornada acabó a las
+      // 7:00 y la 2ª empezó a las 10:00: salía pegada a las D.O. de la mañana.
+      if(k+1<HORNADAS.length && r > HORNADAS[k].t2 + 30*60) k=k+1;
       if(HORNADAS[k]===h) res.push(pt);
     });
     res.sort(function(a2,b2){ return (parseInt(a2.cuba)||0)-(parseInt(b2.cuba)||0); });
@@ -9344,7 +9350,7 @@ function renderPartes(){
     } else {
       // Oficial: SOLO las revisadas FIRMADAS. Si un día no tiene revisada firmada, no se
       // muestra nada (queda en blanco hasta que Calidad firme el visto bueno).
-      if(p.reactivadoEnHoy===true && !p.cerrado) return false;   // (v2.6.541) en Hoy mientras se corrige
+      if(p.reactivadoEnHoy===true && !p.cerrado) return false;   // (v2.6.542) en Hoy mientras se corrige
       return _esRevisadaOficial(p);
     }
   });
@@ -10507,7 +10513,7 @@ function editarParteCompleto(id, soloLectura){
     var _hoyISO_v = new Date().toISOString().slice(0,10);
     var _esHoy_v = p.fecha===_hoyISO_v || (p.fecha && String(p.fecha).indexOf(_hoyISO_v)>=0);
     var _esRev_v = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);
-    // (v2.6.541) La versión de Calidad también se puede reactivar (Joaquín, 28/11): se
+    // (v2.6.542) La versión de Calidad también se puede reactivar (Joaquín, 28/11): se
     // reactiva la versión desde la que se pulsa. Ver reactivarParteHoy.
     var _puedeReactivar = _esRev_v ? esCalidadOAdmin() : (_esHoy_v || esCalidadOAdmin());
     if(_puedeReactivar){
@@ -10701,7 +10707,7 @@ function renderEpForm(skipRecoger){
     h += _epItemEditable('aux', i, a);
   });
 
-  // (v2.6.541) Si el quesero marcó «NO se aplicó», la fila sale vacía y lo dice
+  // (v2.6.542) Si el quesero marcó «NO se aplicó», la fila sale vacía y lo dice
   // (16/12: se veía el tiempo y el lote viejos y parecía que sí se había echado).
   var _co2No = !!(p.co2 && p.co2.aplicado === false);
   var _co2V = _co2No ? {tiempo_seg:'', caudal_lh:100, proveedor:'', lote:'', caducidad:''} : (p.co2||{});
@@ -11495,7 +11501,7 @@ function _epRecogerEnEstado(){
   var _co2Lote = (p.co2.lote!==undefined && p.co2.lote!==null && String(p.co2.lote).trim()!=='');
   var _co2Seg  = (p.co2.tiempo_seg!==undefined && p.co2.tiempo_seg!==null && String(p.co2.tiempo_seg).trim()!=='' && Number(p.co2.tiempo_seg)>0);
   p.co2.aplicado = (_co2Lote || _co2Seg);
-  // (v2.6.541) Si venía marcado «NO se aplicó» y aquí no se ha tocado, sigue sin aplicar.
+  // (v2.6.542) Si venía marcado «NO se aplicó» y aquí no se ha tocado, sigue sin aplicar.
   if(_co2Antes.no && String(p.co2.lote||'')===_co2Antes.lote && String(p.co2.tiempo_seg||'')===_co2Antes.seg) p.co2.aplicado = false;
   // Momento de adición de auxiliares (hora + pH/Tª leche), editable por Calidad
   if(v('ep-aux-hadicion')!==undefined){ if(!p.aux_meta) p.aux_meta={}; p.aux_meta.hadicion = v('ep-aux-hadicion'); }
@@ -11686,7 +11692,7 @@ function guardarParteEditado(id){
   var _adminEditaOriginal = !_esRevision && (p.cerrado === true) && esAdminPuro() && !esCalidadSinAdmin();
   var _esOriginalCerrado = !_esRevision && (p.cerrado === true) && !_adminEditaOriginal;
 
-  // (v2.6.541) La versión de Calidad (la que ya lo es o la que se va a crear) debe
+  // (v2.6.542) La versión de Calidad (la que ya lo es o la que se va a crear) debe
   // cumplir los rangos del manchego D.O.; si no, se avisa antes de guardar.
   if((_esRevision || _esOriginalCerrado) && !_avisoRangosDO(p,'Guardar')) return;
   if(_adminEditaOriginal){
@@ -11858,7 +11864,7 @@ function reactivarParteHoy(id){
   var hoyISO = new Date().toISOString().slice(0,10);
   var esHoy = p.fecha===hoyISO || (p.fecha && String(p.fecha).indexOf(hoyISO)>=0);
   var esRev = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);
-  // (v2.6.541) CADA VERSIÓN SE REACTIVA POR SU LADO (Joaquín, 28/11).
+  // (v2.6.542) CADA VERSIÓN SE REACTIVA POR SU LADO (Joaquín, 28/11).
   //  · Desde el ORIGINAL → se reactiva el original (como siempre: devuelve el stock
   //    y al cerrar lo vuelve a descontar).
   //  · Desde la versión de CALIDAD → se reactiva esa versión. El original no se toca,
@@ -12569,7 +12575,7 @@ function confirmarFirma(){
       toast('Hay datos incompletos — revisa el aviso','warn');
       return;
     }
-    if(!_avisoRangosDO(_datosParaRevisar,'Firmar')) return;   // (v2.6.541) rangos D.O.
+    if(!_avisoRangosDO(_datosParaRevisar,'Firmar')) return;   // (v2.6.542) rangos D.O.
     // Si este parte YA tiene una revisada, firmamos ESA, sin crear otra.
     // Si no existe, creamos la revisada como copia de los datos editados (o del original).
     var _revPrevia = PARTES.find(function(x){
@@ -12844,7 +12850,7 @@ var STOCK_EN_DUDA = false;
 var STOCK_FRESCO = false;   // (v2.6.513) true cuando el stock ha llegado de Google en esta sesión
 
 function enviarReactivacionSheets(parte){
-  if(parte && (parte.version==='revisado' || String(parte.id||'').indexOf('PR-')===0)){ enviarParteSheets(parte); return; }   // (v2.6.541) la versión de Calidad no devuelve stock
+  if(parte && (parte.version==='revisado' || String(parte.id||'').indexOf('PR-')===0)){ enviarParteSheets(parte); return; }   // (v2.6.542) la versión de Calidad no devuelve stock
   var payload=Object.assign({},parte,{_SHEET:'PARTES', _UPDATE:true, _REACTIVAR:true, ID: parte.id});
   STOCK_EN_DUDA = true;
   // (v2.6.366) RECARGAR EL STOCK DESPUÉS DE REACTIVAR.
@@ -12996,7 +13002,7 @@ function cargarPartesSheets(fecha, alTerminar){
       function _nid(x){ return String(x==null?'':x).trim(); }
       var idsSheets={};
       d.data.forEach(function(p){ idsSheets[_nid(p['ID'])] = true; });
-      // (v2.6.541) NO PERDER LO TECLEADO (Joaquín, 14/12): al arrastrar el dedo hacia
+      // (v2.6.542) NO PERDER LO TECLEADO (Joaquín, 14/12): al arrastrar el dedo hacia
       // abajo la tablet recargaba la página y Google pisaba la cuba a medias con su
       // versión vieja (vacía), borrando pH, fermentos… que solo estaban en la tablet.
       // Ahora, en una cuba de HOY sin cerrar, si lo de la tablet es más nuevo que lo
@@ -13129,7 +13135,7 @@ function cargarCacheStock(){
         renderAuxiliares(parteActual.receta);
         renderFermentos(parteActual.receta);
         renderCuajo(parteActual.receta);
-        calcularDosis();   // (v2.6.541) sin esto las «dosis utilizadas» se quedaban en blanco
+        calcularDosis();   // (v2.6.542) sin esto las «dosis utilizadas» se quedaban en blanco
       }
     }catch(e){}
     try{ iniciarCO2(); }catch(e){}   // (v2.6.440) el CO2 también
@@ -13157,7 +13163,7 @@ function cargarStockMaterial(alTerminar){
           renderAuxiliares(parteActual.receta);
           renderFermentos(parteActual.receta);
           renderCuajo(parteActual.receta);
-          // (v2.6.541) Al llegar el stock de Google se repintaban las tablas pero no se
+          // (v2.6.542) Al llegar el stock de Google se repintaban las tablas pero no se
           // recalculaban: las «dosis utilizadas» desaparecían hasta tocar los litros
           // (Joaquín, 16/12, al reactivar una cuba).
           calcularDosis();
@@ -13217,7 +13223,7 @@ function init(){
   var hoy = new Date().toISOString().slice(0,10);
   var hdrFecha = document.getElementById('hdr-fecha');
   if(hdrFecha) hdrFecha.textContent = formatearFecha(hoy);
-  // (v2.6.541) Si la app se queda abierta de un día para otro, la fecha de arriba se pone al día sola
+  // (v2.6.542) Si la app se queda abierta de un día para otro, la fecha de arriba se pone al día sola
   setInterval(function(){ try{ var h=new Date().toISOString().slice(0,10); var e=document.getElementById('hdr-fecha'); if(e && e.textContent!==formatearFecha(h)) e.textContent=formatearFecha(h); }catch(_){} }, 60000);
   var npFecha = document.getElementById('np-fecha');
   if(npFecha) npFecha.value = hoy;
@@ -13447,7 +13453,7 @@ try{ _abrirParteDesdeURL(); }catch(e){ console.error('_abrirParteDesdeURL:', e);
     var target = e.target;
     if(target && target.closest && target.closest('input,select,textarea,button')) return;
     // Buscar la cuba siguiente/anterior
-    // (v2.6.541) Las mismas cubas que las pestañas: antes contaba también las cerradas y
+    // (v2.6.542) Las mismas cubas que las pestañas: antes contaba también las cerradas y
     // no las reactivadas, y con una cuba reactivada el deslizar no hacía nada.
     var cubasHoy = _cubasPestanaOrden();
     var idx = -1;
@@ -13464,7 +13470,7 @@ try{ _abrirParteDesdeURL(); }catch(e){ console.error('_abrirParteDesdeURL:', e);
 // ═══════════════════════════════════════════════════════════════
 // AUXILIARES OPCIONALES (CO₂ on/off, Otros auxiliares manuales)
 // ═══════════════════════════════════════════════════════════════
-// (v2.6.541) Caudalímetro de CO2 calibrado a 4 bar trabajando a 6,5: marca 100 y pasan ~122 L/min.
+// (v2.6.542) Caudalímetro de CO2 calibrado a 4 bar trabajando a 6,5: marca 100 y pasan ~122 L/min.
 // Desde el 17/12/2026 los litros de CO2 se cuentan ×1,22 (lo anterior ya está regularizado).
 function _factorCO2(fecha){
   var f=String(fecha||'').trim(); var m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
