@@ -78,11 +78,11 @@
     var _lat = JSON.parse(localStorage.getItem('tq_latido')||'null');
     if(_lat && _lat.t){
       var _d = new Date(_lat.t);
-      _negra('ARRANQUE v713 · último latido previo: '+_d.getDate()+'/'+(_d.getMonth()+1)+' '
+      _negra('ARRANQUE v714 · último latido previo: '+_d.getDate()+'/'+(_d.getMonth()+1)+' '
         +('0'+_d.getHours()).slice(-2)+':'+('0'+_d.getMinutes()).slice(-2)
         +' en '+(_lat.p||'?')+(_lat.pend?(' con '+_lat.pend+' pendientes'):''));
     }else{
-      _negra('ARRANQUE v713 · sin latido previo');
+      _negra('ARRANQUE v714 · sin latido previo');
     }
   }catch(e){}
 
@@ -349,7 +349,8 @@ function _reponerPendientes(viejas, delServidor){
 async function sincronizarLibreta() {
     // 1. Comprobamos si hay internet o si el freno ya está puesto
     if (!navigator.onLine || window.bloqueado) return;
-    try{ _reintentarSalidasPendientes(); }catch(_e){}   // (v706) descuentos de envasado que no llegaron
+    try{ _reintentarSalidasPendientes(); }catch(_e){}
+    try{ _cunReintentarAvisos(); }catch(_e){}   // (v714) avisos de palet de cuñas   // (v706) descuentos de envasado que no llegaron
 
     let libreta = JSON.parse(localStorage.getItem('libreta_hidalgo') || '[]');
     if (libreta.length === 0) return;
@@ -1367,7 +1368,7 @@ textarea.finput{resize:vertical;min-height:60px;}
   <div class="lcard">
     <div style="text-align:center;margin-bottom:6px;"><img src="data:image/jpeg;base64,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" style="height:54px;object-fit:contain;"></div>
     <div class="lsub">Trazabilidad · Lácteos Cuquerella</div>
-    <div id="ver-login" style="font-size:0.65rem;color:var(--text3);margin-top:4px;font-family:'Inconsolata',monospace;opacity:0.6;">v713</div>
+    <div id="ver-login" style="font-size:0.65rem;color:var(--text3);margin-top:4px;font-family:'Inconsolata',monospace;opacity:0.6;">v714</div>
     <select class="lsel" id="l-nombre" onchange="resetPin()">
       <option value="">— ¿Quién eres? —</option>
     </select>
@@ -1393,7 +1394,7 @@ textarea.finput{resize:vertical;min-height:60px;}
       <div class="tbuser" onclick="cerrarSesion()" id="tb-user">—</div>
     </div>
   </div>
-  <div class="greet"><div class="greet-name">Hola, <span id="g-name">—</span> 👋</div><div class="greet-sub" id="g-sub"></div><div id="ver-home" style="font-size:0.6rem;color:var(--text3);margin-top:1px;font-family:'Inconsolata',monospace;">v713</div></div>
+  <div class="greet"><div class="greet-name">Hola, <span id="g-name">—</span> 👋</div><div class="greet-sub" id="g-sub"></div><div id="ver-home" style="font-size:0.6rem;color:var(--text3);margin-top:1px;font-family:'Inconsolata',monospace;">v714</div></div>
   <div id="aviso-tiernos"></div>
   <div class="scrl" style="padding:0;">
 
@@ -2517,6 +2518,8 @@ textarea.finput{resize:vertical;min-height:60px;}
     <div id="env-aviso-borrador" style="display:none;padding:10px 14px 0;"></div>
     <!-- (v634) Contraetiquetas pendientes: la app las reclama hasta que se pongan -->
     <div id="env-aviso-ce" style="display:none;padding:10px 14px 0;"></div>
+    <!-- (v714) Palet de cuñas en aceite abierto -->
+    <div id="env-cunas-banda" style="display:none;padding:10px 14px 0;"></div>
 
     <!-- BLOQUE 1: MÁQUINA -->
     <div style="background:var(--bg2);border:1px solid var(--border);border-radius:14px;margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow);">
@@ -3281,7 +3284,7 @@ var SALAS=['1.SALADERO','2.GOLPE FRIO','3.SECADERO 1','4.SECADERO 2','5.SECADERO
 var SLBL={'1.SALADERO':'Saladero','2.GOLPE FRIO':'Golpe Frío','3.SECADERO 1':'Secadero 1','4.SECADERO 2':'Secadero 2','5.SECADERO 3':'Secadero 3','6.CAMARA FRIO':'Cámara Frío','7.CAMARA MADURACION':'C. Maduración','8.FABRICA VIEJA':'Fábrica Vieja','9.VENTA':'Venta'};
 var SALAS_VOLTEO=['2.GOLPE FRIO','3.SECADERO 1','4.SECADERO 2','5.SECADERO 3'];
 var TQMAP={'1':'MEZCLA','2':'OVEJA','3':'D.O. PAST.','4':'D.O. CRUDA','5':'CABRA','6':'OVEJA CRUDA','7':'FINOS','8':'MESNERA'};
-var FMAP={'1':'1 KG','2':'2 KG','3':'3 KG','4':'BARRA','5':'SUPERMINIS'};
+var FMAP={'1':'1 KG','2':'2 KG','3':'3 KG','4':'BARRA','5':'SUPERMINIS','6':'CUÑAS'};   // (v714) 6 = palet de cuñas en aceite
 var DMAP={'1':'Lunes','2':'Martes','3':'Miércoles','4':'Jueves','5':'Viernes','6':'Sábado','7':'Domingo'};
 var SECCIONES=[
   {id:'1ª CAPA',nombre:'1ª Capa Antifúngico',icon:'🫧',cls:'s1',perm:'capa1'},
@@ -6153,7 +6156,7 @@ function registrarVolteo(codigo){
   }
   var salaActualVolteo=p?p.sala:salaVolteoActual;
   var infoV=parsearId(codigoCompleto||paleId);
-  var datos={'ID PALET':codigoCompleto,'SECCIÓN':'VOLTEO','OPERARIO':CU.n,'FECHA':fechaHoraEspana(),'LOTE QUESO':infoV.lote||paleId.substring(0,7),'TIPO DE QUESO':infoV.tipo,'VARIEDAD':infoV.variedad,'FORMATO/PESO':infoV.fmt,'Nº DE PIEZAS':infoV.piezas||'','SALA VOLTEO':salaVolteoActual,'SALA ORIGEN':salaActualVolteo,'SALA DESTINO':salaVolteoActual};
+  var datos={'ID PALET':codigoCompleto,'SECCIÓN':'VOLTEO','OPERARIO':CU.n,'FECHA':fechaHoraEspana(),'LOTE QUESO':infoV.lote||paleId.substring(0,7),'TIPO DE QUESO':infoV.tipo,'VARIEDAD':infoV.variedad,'FORMATO/PESO':infoV.fmt,'Nº DE PIEZAS':_pzRestantes(codigoCompleto,infoV,null)||infoV.piezas||'','SALA VOLTEO':salaVolteoActual,'SALA ORIGEN':salaActualVolteo,'SALA DESTINO':salaVolteoActual};
   guardarRegistro(datos,'VOLTEO',paleId);
   cntVolteo++;document.getElementById('v-cnt').textContent=cntVolteo;
   renderLogVolteo();
@@ -6321,7 +6324,7 @@ function registrarC2(codigo){
     else document.getElementById('c2-lote-activo').textContent=loteUsado;
   }
   var infoC2=parsearId(codigoCompleto||paleId);
-  var datos={'ID PALET':codigoCompleto,'SECCIÓN':'2ª CAPA','OPERARIO':CU.n,'FECHA':fechaHoraEspana(),'LOTE QUESO':infoC2.lote||paleId.substring(0,7),'TIPO DE QUESO':infoC2.tipo,'VARIEDAD':infoC2.variedad,'FORMATO/PESO':infoC2.fmt,'Nº DE PIEZAS':infoC2.piezas||'','PRODUCTO':_artCapa.CAPA2||'INMERSIÓN','LOTE PRODUCTO':loteUsado,'SALA ORIGEN':salaActual,'SALA DESTINO':salaActual,'OBSERVACIONES':document.getElementById('c2-notas').value};
+  var datos={'ID PALET':codigoCompleto,'SECCIÓN':'2ª CAPA','OPERARIO':CU.n,'FECHA':fechaHoraEspana(),'LOTE QUESO':infoC2.lote||paleId.substring(0,7),'TIPO DE QUESO':infoC2.tipo,'VARIEDAD':infoC2.variedad,'FORMATO/PESO':infoC2.fmt,'Nº DE PIEZAS':_pzRestantes(codigoCompleto,infoC2,null)||infoC2.piezas||'','PRODUCTO':_artCapa.CAPA2||'INMERSIÓN','LOTE PRODUCTO':loteUsado,'SALA ORIGEN':salaActual,'SALA DESTINO':salaActual,'OBSERVACIONES':document.getElementById('c2-notas').value};
   // (v582) Palet marcado «sin volteo en prensa» que ya tiene su 2ª capa → esta es la 3ª.
   var _es3=false;
   try{ var _rg=rawRows.filter(function(r){ return matchPaleId(r['ID PALET'], codigoCompleto||paleId); });
@@ -6613,7 +6616,8 @@ function _pzRestantes(id, infoM, p){
   var vendidas=0;
   try{
     (rawRows||[]).forEach(function(r){
-      if(String(r['SECCIÓN']||'').trim().toUpperCase()!=='VENTA PARCIAL') return;
+      var _sx=String(r['SECCIÓN']||'').trim().toUpperCase();
+      if(_sx!=='VENTA PARCIAL' && _sx!=='A CUÑAS') return;   // (v714) también lo que pasó a un palet de cuñas
       if(!matchPaleId(r['ID PALET'],id)) return;
       vendidas+=parseInt(r['Nº DE PIEZAS'],10)||0;
     });
@@ -6645,6 +6649,8 @@ function _pzHistTxt(r){
     if(!n) return '';
     var tot=parseInt(parsearId(String(r['ID PALET']||'')).piezas,10)||0;
     if(sec==='VENTA PARCIAL') return n+' pzas'+(tot?(' de '+tot):'');
+    if(sec==='A CUÑAS') return n+(parsearId(String(r['ID PALET']||'')).fmtD==='6'?' bandejas':' quesos')+' a un palet de cuñas';
+    if(sec==='PALET CUÑAS') return n+' bandejas · '+(parseInt(r['TOTAL UNIDADES (Cuñas)'],10)||0)+' cuñas';
     var esVenta = sec==='MOVIMIENTO' && normSala(r['SALA DESTINO']||'')==='9.VENTA';
     if((sec==='ENVASADO'||esVenta||sec==='PINTURA') && tot && n<tot) return n+' de '+tot+' pzas · parcial';
     return '';
@@ -7217,7 +7223,7 @@ function registrarPint(codigo){
     try{ window._negra && window._negra('PINTURA SIN SALA: palet '+codigoCompleto+' — registro guardado sin ubicación'); }catch(e){}
   }
   var infoP=parsearId(codigoCompleto||paleId);
-  var datos={'ID PALET':codigoCompleto,'SECCIÓN':'PINTURA','OPERARIO':CU.n,'FECHA':fechaHoraEspana(),'LOTE QUESO':infoP.lote||paleId.substring(0,7),'TIPO DE QUESO':infoP.tipo,'VARIEDAD':infoP.variedad,'FORMATO/PESO':infoP.fmt,'Nº DE PIEZAS':infoP.piezas||'','PRODUCTO':pintProdActual,'LOTE PRODUCTO':loteUsado,'SALA ORIGEN':salaPint,'SALA DESTINO':salaPint,'Nº PIEZAS NO APTAS':(document.getElementById('pint-noAptas')?document.getElementById('pint-noAptas').value:'0'),'OBSERVACIONES':document.getElementById('pint-notas').value};
+  var datos={'ID PALET':codigoCompleto,'SECCIÓN':'PINTURA','OPERARIO':CU.n,'FECHA':fechaHoraEspana(),'LOTE QUESO':infoP.lote||paleId.substring(0,7),'TIPO DE QUESO':infoP.tipo,'VARIEDAD':infoP.variedad,'FORMATO/PESO':infoP.fmt,'Nº DE PIEZAS':_pzRestantes(codigoCompleto,infoP,null)||infoP.piezas||'','PRODUCTO':pintProdActual,'LOTE PRODUCTO':loteUsado,'SALA ORIGEN':salaPint,'SALA DESTINO':salaPint,'Nº PIEZAS NO APTAS':(document.getElementById('pint-noAptas')?document.getElementById('pint-noAptas').value:'0'),'OBSERVACIONES':document.getElementById('pint-notas').value};
   datos['OBSERVACIONES']=String(datos['OBSERVACIONES']||'')+_pintGarrafaPendTomar(pintProdActual);   // (v676)
   guardarRegistro(datos,'PINTURA',paleId);
   cntPint++;document.getElementById('pint-cnt').textContent=cntPint;
@@ -9766,10 +9772,21 @@ function _pedMapaAceite(){
   // Una misma hoja puede tener las dos cosas. La marca a mano (v449) no lleva
   // piezas: cuenta la hoja entera (sinPzEnt / sinPzCun).
   var m={};
+  var _cunPadres={};   // (v714) palets de quesos que pasaron (o parte) a un palet de cuñas
+  try{ rawRows.forEach(function(r){ if(String(r['SECCIÓN']||'').trim().toUpperCase()==='A CUÑAS'){ var k=normPaleKey(r['ID PALET']||''); if(k) _cunPadres[k]=1; } }); }catch(_){}
   try{
     rawRows.forEach(function(r){
       var sx=String(r['SECCIÓN']||'').trim().toUpperCase();
+      // (v714) PALET DE CUÑAS NUEVO: cuenta él, con sus cuñas. Las cuñas de los
+      // palets de quesos de los que salió ya no cuentan en el palet de origen.
+      if(sx==='PALET CUÑAS'){
+        var _pkc=normPaleKey(r['ID PALET']||''); if(!_pkc) return;
+        var _xc=m[_pkc]||(m[_pkc]={aceite:true, cunas:false, enteros:false, nCunas:0, nEnteros:0, sinPzCun:false, sinPzEnt:false});
+        _xc.cunas=true; _xc.nCunas+=(parseInt(String(r['TOTAL UNIDADES (Cuñas)']||'').replace(/\D/g,''),10)||0);
+        return;
+      }
       if(sx!=='ENVASADO' && sx!==SEC_MARCA_ACEITE) return;
+      if(sx==='ENVASADO' && _cunPadres[normPaleKey(r['ID PALET']||'')] && /^S/i.test(String(r['¿SE PORCIONA EL QUESO?']||'').trim())) return;
       var porc=/^S/i.test(String(r['¿SE PORCIONA EL QUESO?']||'').trim());
       var tc=parseInt(String(r['TOTAL UNIDADES (Cuñas)']||'').replace(/\D/g,''),10)||0;
       var pzr=parseInt(String(r['Nº DE PIEZAS']||'').replace(/\D/g,''),10)||0;
@@ -12246,7 +12263,7 @@ function abrirHistorial(paleId){
   regsP.sort(function(a,b){var fa=parseFecha(a['FECHA']),fb=parseFecha(b['FECHA']);if(!fa&&!fb)return 0;if(!fa)return 1;if(!fb)return -1;return fa-fb;});
   // Guardar para uso en detalle
   trazOpsActuales=regsP;
-  var SICON={'1ª CAPA':'🫧','2ª CAPA':'🫧','PINTURA':'🎨','VOLTEO':'🔄','MOVIMIENTO':'🚚','ENVASADO':'🧀','VENTA PARCIAL':'🏷️'};
+  var SICON={'1ª CAPA':'🫧','2ª CAPA':'🫧','PINTURA':'🎨','VOLTEO':'🔄','MOVIMIENTO':'🚚','ENVASADO':'🧀','VENTA PARCIAL':'🏷️','A CUÑAS':'🫒','PALET CUÑAS':'🫒'};
   var SCOLOR={'1ª CAPA':'#6b4a4a','VOLTEO':'#4a5e4a','2ª CAPA':'#425470','MOVIMIENTO':'#7a5e3a','PINTURA':'#5a4568','ENVASADO':'#4a5a3a'};
   var html='<div style="font-size:0.75rem;color:var(--text3);margin-bottom:10px;">'+regsP.length+' operaciones registradas</div>';
   if(!regsP.length){html='<div style="color:var(--text3);text-align:center;padding:20px;">Sin operaciones registradas</div>';}
@@ -13786,7 +13803,8 @@ function procesarDatos(rows){
     // (v362) Una fila de VENTA PARCIAL trae en Nº DE PIEZAS las piezas VENDIDAS:
     // se restan del palet en vez de machacarle el total. Cualquier otra fila
     // sigue como siempre (el último dato de piezas manda).
-    if(sec==='VENTA PARCIAL'){ if(pz) p.piezas=Math.max(0,(parseInt(p.piezas,10)||0)-(parseInt(pz,10)||0)); }
+    if(sec==='VENTA PARCIAL'){ if(pz) p.piezas=Math.max(0,(parseInt(p.piezas,10)||0)-(parseInt(pz,10)||0)); p._dedVP=(p._dedVP||0)+pz; }
+    else if(sec==='A CUÑAS'){ p._dedCu=(p._dedCu||0)+pz; }   // (v714) ver abajo
     else if(pz)p.piezas=pz;
     if(lq)p.lote=lq;
     if(sec==='1ª CAPA'||sec.replace(/[^A-Z0-9]/g,'').startsWith('1ACAPA')){
@@ -13848,6 +13866,10 @@ function procesarDatos(rows){
     }
   });
   Object.values(map).forEach(function(p){
+    // (v714) Palet del que salieron quesos a un palet de cuñas: le quedan los de su
+    // QR menos los vendidos y los que pasaron a cuñas (los registros de después
+    // pueden traer las piezas del QR, 108, y no las reales).
+    if(p._dedCu){ var _bq=parseInt(parsearId(p.id).piezas,10)||parseInt(p.piezas,10)||0; p.piezas=Math.max(0,_bq-(p._dedVP||0)-p._dedCu); }
     p.ops.sort(function(a,b){return new Date(a.fecha)-new Date(b.fecha);});
     // ══════════════════════════════════════════════════════════════════════
     // SALA ACTUAL DEL PALET  (v417)
@@ -15531,7 +15553,7 @@ function verHistorialPale(paleId){
     }
   }catch(_){}
 
-  var SICON={'1ª CAPA':'🫧','2ª CAPA':'🫧','PINTURA':'🎨','VOLTEO':'🔄','MOVIMIENTO':'🚚','ENVASADO':'🧀','VENTA PARCIAL':'🏷️'};
+  var SICON={'1ª CAPA':'🫧','2ª CAPA':'🫧','PINTURA':'🎨','VOLTEO':'🔄','MOVIMIENTO':'🚚','ENVASADO':'🧀','VENTA PARCIAL':'🏷️','A CUÑAS':'🫒','PALET CUÑAS':'🫒'};
   var SCOLOR={'1ª CAPA':'#6b4a4a','VOLTEO':'#4a5e4a','2ª CAPA':'#425470','MOVIMIENTO':'#7a5e3a','PINTURA':'#5a4568','ENVASADO':'#4a5a3a'};
 
   var html='<div style="font-family:\'Karla\',sans-serif;font-weight:700;font-size:'+_fs(0.82)+';color:var(--text3);margin-bottom:'+_pd(8)+';">HISTORIAL CRONOLÓGICO — pulsa para ver detalle</div>';
@@ -15760,6 +15782,7 @@ function buscarPale(id){
     +(info.piezas?'<div style="font-size:0.85rem;color:var(--text2);margin-top:4px;">'+info.piezas+' pzas</div>':'')
     +'</div>';
   html+='<div id="bp-ubic"></div>';   // (v516) ubicación en cámara, si la tiene
+  try{ html+=_cunProcHTML(id); }catch(_){}   // (v714) palet de cuñas: de dónde viene / adónde fueron sus quesos
   try{ html+=_bpBotonVenta(id); }catch(_){}   // (v703) sacar a venta desde aquí
   // (v306) REGISTRAR DESDE AQUÍ LO QUE FALTE.
   // Al revisar la comparación se llega a esta ficha, se comprueba en el historial
@@ -15777,7 +15800,7 @@ function buscarPale(id){
   html+='<div style="font-size:0.7rem;color:var(--text3);margin-bottom:8px;">'
      + (esAdminOCalidad(CU) ? 'Toca una operación para ver o corregir su registro.'
                             : 'Toca una operación para ver su registro.')+'</div>';
-  var SICON={'1ª CAPA':'🫧','2ª CAPA':'🫧','PINTURA':'🎨','VOLTEO':'🔄','MOVIMIENTO':'🚚','ENVASADO':'🧀','VENTA PARCIAL':'🏷️'};
+  var SICON={'1ª CAPA':'🫧','2ª CAPA':'🫧','PINTURA':'🎨','VOLTEO':'🔄','MOVIMIENTO':'🚚','ENVASADO':'🧀','VENTA PARCIAL':'🏷️','A CUÑAS':'🫒','PALET CUÑAS':'🫒'};
   var SCOLOR={'1ª CAPA':'#6b4a4a','VOLTEO':'#4a5e4a','2ª CAPA':'#425470','MOVIMIENTO':'#7a5e3a','PINTURA':'#5a4568','ENVASADO':'#4a5a3a'};
   regs.forEach(function(r){
     var sec=(r['SECCIÓN']||'').toUpperCase();
@@ -16875,7 +16898,7 @@ function mostrarHistorialPale(paleId){
     if(!fa&&!fb)return 0;if(!fa)return 1;if(!fb)return -1;
     return fa-fb;
   });
-  var SICON={'1ª CAPA':'🫧','2ª CAPA':'🫧','PINTURA':'🎨','VOLTEO':'🔄','MOVIMIENTO':'🚚','ENVASADO':'🧀','VENTA PARCIAL':'🏷️'};
+  var SICON={'1ª CAPA':'🫧','2ª CAPA':'🫧','PINTURA':'🎨','VOLTEO':'🔄','MOVIMIENTO':'🚚','ENVASADO':'🧀','VENTA PARCIAL':'🏷️','A CUÑAS':'🫒','PALET CUÑAS':'🫒'};
   var SCOLOR={'1ª CAPA':'#6b4a4a','VOLTEO':'#4a5e4a','2ª CAPA':'#425470','MOVIMIENTO':'#7a5e3a','PINTURA':'#5a4568','ENVASADO':'#4a5a3a'};
   if(!trazOpsActuales.length){
     document.getElementById('traz-hist-ops').innerHTML='<div style="color:var(--text3);text-align:center;padding:20px;">Sin operaciones registradas.</div>';
@@ -17161,21 +17184,25 @@ function _paleCerradoInfo(codigo){
   try{
     (rawRows||[]).forEach(function(r){
       var sec=String(r['SECCIÓN']||'').trim().toUpperCase(), d=String(r['SALA DESTINO']||'').trim().toUpperCase();
-      if(!((sec==='DESDOBLAMIENTO'&&d==='DESDOBLADO')||(sec==='SELECCIÓN'&&d==='SELECCIONADO'))) return;
+      if(!((sec==='DESDOBLAMIENTO'&&d==='DESDOBLADO')||(sec==='SELECCIÓN'&&d==='SELECCIONADO')||(sec==='A CUÑAS'&&d==='EN CUÑAS'))) return;
       var obs=String(r['OBSERVACIONES']||'');
       if(/Nacido de/i.test(obs)) return;
       if(!matchPaleId(r['ID PALET'], c)) return;
       var f=parseFecha(r['FECHA']);
-      if(!hit || (f && hit.f && f>hit.f)) hit={f:f, op:String(r['OPERARIO']||''), sel:sec!=='DESDOBLAMIENTO', obs:obs};
+      if(!hit || (f && hit.f && f>hit.f)) hit={f:f, op:String(r['OPERARIO']||''), sel:sec!=='DESDOBLAMIENTO', cun:sec==='A CUÑAS', obs:obs};
     });
   }catch(e){ return null; }
   if(!hit) return null;
+  if(hit.cun){ var _hc=_cunHijoDe(c); hit.hijos=_hc?[_hc.split('*')[0]]:[]; return hit; }
   var m=hit.obs.split('|')[0].match(/en:\s*(.+)$/i);
   hit.hijos=m?m[1].split('+').map(function(x){ return x.trim().split('*')[0]; }).filter(Boolean):[];
   return hit;
 }
 function _textoPaleCerrado(c, info){
   var f=info.f?(('0'+info.f.getDate()).slice(-2)+'/'+('0'+(info.f.getMonth()+1)).slice(-2)):'';
+  if(info.cun) return '🚫 Este palet se troceó entero en cuñas'+(f?(' el '+f):'')+(info.op?(' ('+info.op+')'):'')+' y ya no existe.'
+    +(info.hijos.length?('<br>Sus cuñas están en el palet: <b>'+info.hijos.join('</b>, <b>')+'</b>.'):'')
+    +'<br>Si no se troceó de verdad, avisa a la oficina. NO se ha guardado.';
   return '🚫 Este palet se '+(info.sel?'seleccionó':'desdobló')+(f?(' el '+f):'')+(info.op?(' ('+info.op+')'):'')+' y ya no existe.'
     +(info.hijos.length?('<br>Sus quesos están en: <b>'+info.hijos.join('</b>, <b>')+'</b>.'):'')
     +'<br>Escanea la <b>etiqueta del palet nuevo</b>. Si este palet no se desdobló de verdad, avisa a la oficina. NO se ha guardado.';
@@ -17811,6 +17838,7 @@ function envAvisoCE(){
     }).join('')+'</div>';
 }
 function initEnvasado(){
+  setTimeout(function(){ try{ _cunBanda(); }catch(_){} }, 300);   // (v714)
   envEngancharAutoguardado();
   envAvisarBorrador();
   try{ envAvisoCE(); }catch(_){}
@@ -18583,6 +18611,224 @@ function _reintentarSalidasPendientes(){
 // al de verdad (el de botones con f:, junto a registrarMov): la ventana de venta
 // salía pero sus botones no hacían nada y la venta no se guardaba (Joaquín, 03/11).
 // NO volver a definir _elegirOpcion: hay uno solo.
+// ══════════════════════════════════════════════════════════════════════════
+// (v714) PALETS DE CUÑAS EN ACEITE (Joaquín, 22/12)
+// Un palet de cuñas (20 bandejas de 80 = 1.600 cuñas) se forma troceando uno o
+// dos palets de quesos, a veces de lotes distintos. Pasa a ser un PALET NUEVO,
+// con su código, su tarjetón, su ubicación y su historial, que sabe quiénes son
+// sus padres. Cómo se apunta:
+//  · Cada ENVASADO en cuñas con aceite deja además un registro «A CUÑAS» en el
+//    palet de quesos: cuántos quesos y cuántas cuñas pasaron, y a qué palet de
+//    cuñas en formación (grupo CUF-…). Si se troceó entero, ese registro lo
+//    cierra (sala «EN CUÑAS»); si no, el palet sigue con los quesos que le quedan.
+//  · Al cerrar, «PALET CUÑAS» crea el palet nuevo: su código lleva el lote del
+//    padre más antiguo (fecha de fabricación del tarjetón), formato 6 = CUÑAS y
+//    las bandejas en el sitio de las piezas. Se avisa por correo a Calidad y a
+//    Administración para imprimir el tarjetón desde el escritorio.
+//  · Un palet de cuñas a medias se puede completar más tarde: entra como padre
+//    del palet nuevo y se cierra (mismo registro «A CUÑAS»).
+// ══════════════════════════════════════════════════════════════════════════
+var CUN_POR_BANDEJA=80, CUN_BANDEJAS_PALET=20;
+function _cunEsCunasAceite(d){
+  return d && /^S/i.test(String(d['¿SE PORCIONA EL QUESO?']||'').trim())
+    && String(d['LOTE ACEITE']||'').trim()!==''
+    && (parseInt(String(d['TOTAL UNIDADES (Cuñas)']||'').replace(/\D/g,''),10)||0)>0
+    && String(d['ID PALET']||'').indexOf('*')>=0;
+}
+function _cunGrupo(obs){ var m=String(obs||'').match(/grupo (CUF-\d+)/); return m?m[1]:''; }
+function _cunN(v){ return parseInt(String(v==null?'':v).replace(/\D/g,''),10)||0; }
+function _cunTipo(id){ try{ return normTipo(parsearId(id).tipo); }catch(_){ return ''; } }
+function _cunEsPaletCunas(id){ try{ return parsearId(id).fmtD==='6'; }catch(_){ return false; } }
+function _cunFormaciones(){
+  var g={};
+  (rawRows||[]).forEach(function(r){
+    var sec=String(r['SECCIÓN']||'').trim().toUpperCase();
+    if(sec!=='A CUÑAS' && sec!=='PALET CUÑAS') return;
+    var gr=_cunGrupo(r['OBSERVACIONES']); if(!gr) return;
+    var x=g[gr]||(g[gr]={grupo:gr, filas:[], cerrado:false, tipo:'', palet:''});
+    if(sec==='PALET CUÑAS'){ x.cerrado=true; x.palet=String(r['ID PALET']||''); }
+    else { x.filas.push(r); if(!x.tipo) x.tipo=_cunTipo(String(r['ID PALET']||'')); }
+  });
+  return g;
+}
+function _cunAbierta(tipo){
+  var g=_cunFormaciones(), best=null;
+  Object.keys(g).forEach(function(k){ var x=g[k]; if(x.cerrado || !x.filas.length) return; if(tipo && x.tipo && x.tipo!==tipo) return; if(!best || k>best.grupo) best=x; });
+  return best;
+}
+function _cunAportes(x){
+  return (x.filas||[]).map(function(r){
+    var id=String(r['ID PALET']||'');
+    return {id:id, n:_cunN(r['Nº DE PIEZAS']), cunas:_cunN(r['TOTAL UNIDADES (Cuñas)']), esCunas:_cunEsPaletCunas(id),
+            lote:String(r['LOTE QUESO']||'').trim()||parsearId(id).lote, fab:fechaFabDesdeId(id), clave:_claveFabId(id)};
+  });
+}
+function _cunTotal(x){ return _cunAportes(x).reduce(function(a,b){ return a+b.cunas; },0); }
+function _cunBandejas(c){ return Math.max(1, Math.ceil((c||0)/CUN_POR_BANDEJA)); }
+// El palet de cuñas en el que acabaron los quesos de un palet
+function _cunHijoDe(id){
+  var g=_cunFormaciones(), hijo='';
+  Object.keys(g).forEach(function(k){ var x=g[k]; if(!x.cerrado) return; if(x.filas.some(function(r){ return matchPaleId(r['ID PALET'], id); })) hijo=x.palet; });
+  return hijo;
+}
+// Palets de cuñas a medias que siguen en una cámara (para completarlos)
+function _cunPaletsMedias(tipo){
+  return (pales||[]).filter(function(p){
+    if(!_cunEsPaletCunas(p.id)) return false;
+    if(tipo && _cunTipo(p.id)!==tipo) return false;
+    var s=normSala(p.sala||''); if(!/^[1-8]\./.test(s)) return false;
+    return (parseInt(p.piezas,10)||parsearId(p.id).piezas||0) < CUN_BANDEJAS_PALET;
+  });
+}
+function _cunCunasDePalet(id){
+  var c=0; (rawRows||[]).forEach(function(r){ if(String(r['SECCIÓN']||'').trim().toUpperCase()==='PALET CUÑAS' && matchPaleId(r['ID PALET'],id)) c=_cunN(r['TOTAL UNIDADES (Cuñas)']); });
+  return c;
+}
+// Código del palet nuevo: lote del padre más antiguo + nº libre + 6 (CUÑAS) + bandejas
+function _cunIdNuevo(padreId, band){
+  var full=String(padreId||''); var base=full.split('*')[0].split('!')[0].replace(/\s/g,'');
+  if(base.length<12) return '';
+  var lote6=base.substring(0,6), d0=base.charAt(0), isDO=(d0==='3'||d0==='4');
+  var usados=_idsYaUsados(lote6), pz=('000'+band).slice(-3);
+  var lc=full.indexOf('!')>=0 ? full.substring(full.indexOf('!')).trim() : '!';
+  var nums={}; Object.keys(usados).forEach(function(k){ nums[isDO?parseInt(k.substr(6,2),10):parseInt(k.charAt(7),10)]=1; });
+  var max=isDO?99:9, cand=[];
+  for(var n=1;n<=max;n++) cand.push(n);
+  cand.sort(function(a,b){ return (nums[a]?1:0)-(nums[b]?1:0) || a-b; });   // mejor un número que no use nadie
+  for(var i=0;i<cand.length;i++){
+    var k=cand[i];
+    var idb = isDO ? (lote6+('0'+k).slice(-2)+'6'+pz) : (lote6+base.charAt(6)+k+'6'+pz);
+    if(usados[idb]) continue;
+    return idb+'*CUÑAS '+lc;
+  }
+  return '';
+}
+// ── Después de guardar un envasado en cuñas con aceite ──
+function _cunTrasEnvasado(d){
+  var id=String(d['ID PALET']||''), tipo=_cunTipo(id);
+  var ab=_cunAbierta(tipo);
+  if(ab){ _cunAportar(d, ab.grupo, null); return; }
+  var med=_cunPaletsMedias(tipo);
+  if(!med.length){ _cunAportar(d, 'CUF-'+Date.now(), null); return; }
+  var bts=med.slice(0,4).map(function(p){
+    var b=parseInt(p.piezas,10)||parsearId(p.id).piezas;
+    return {t:'Completar el de '+b+' bandejas', sub:'Fabricado el '+fechaFabDesdeId(p.id)+' · '+sl(p.sala)+' · '+String(p.id).split('*')[0].slice(-6), c:'#6b5a45', f:function(){ _cunAportar(d, 'CUF-'+Date.now(), p.id); }};
+  });
+  bts.unshift({t:'Palet de cuñas nuevo', c:'#8b1a1a', f:function(){ _cunAportar(d, 'CUF-'+Date.now(), null); }});
+  _elegirOpcion('🫒 ¿Estas cuñas van a un palet a medias?', 'Hay '+(med.length===1?'un palet de cuñas a medias':med.length+' palets de cuñas a medias')+'.', bts, true);
+}
+function _cunAportar(d, grupo, medioId){
+  var id=String(d['ID PALET']||''), quesos=_cunN(d['Nº DE PIEZAS']), cunas=_cunN(d['TOTAL UNIDADES (Cuñas)']);
+  var fecha=fechaHoraEspana(), sala=String(d['SALA DESTINO']||d['SALA ORIGEN']||'').trim();
+  if(medioId){
+    var pm=(pales||[]).find(function(x){ return x.id===medioId; })||{};
+    var bm=parseInt(pm.piezas,10)||parsearId(medioId).piezas||0;
+    guardarRegistro({'ID PALET':medioId,'SECCIÓN':'A CUÑAS','OPERARIO':CU.n,'FECHA':fecha,
+      'LOTE QUESO':parsearId(medioId).lote,'TIPO DE QUESO':pm.tipo||_cunTipo(medioId),'VARIEDAD':'CUÑAS','FORMATO/PESO':'CUÑAS',
+      'Nº DE PIEZAS':bm,'TOTAL UNIDADES (Cuñas)':_cunCunasDePalet(medioId)||bm*CUN_POR_BANDEJA,
+      'SALA ORIGEN':pm.sala||sala,'SALA DESTINO':'EN CUÑAS',
+      'OBSERVACIONES':'Palet de cuñas a medias que se completa en uno nuevo | grupo '+grupo},'A CUÑAS',medioId,true);
+  }
+  var info=parsearId(id), quedan=Math.max(0,_pzRestantes(id,info,null)-quesos);
+  guardarRegistro({'ID PALET':id,'SECCIÓN':'A CUÑAS','OPERARIO':CU.n,'FECHA':fecha,
+    'LOTE QUESO':d['LOTE QUESO']||info.lote,'TIPO DE QUESO':d['TIPO DE QUESO']||'','VARIEDAD':d['VARIEDAD']||'','FORMATO/PESO':d['FORMATO/PESO']||'',
+    'Nº DE PIEZAS':quesos,'TOTAL UNIDADES (Cuñas)':cunas,'CUÑAS POR QUESO':d['CUÑAS POR QUESO']||'',
+    'SALA ORIGEN':sala,'SALA DESTINO':quedan>0?sala:'EN CUÑAS',
+    'OBSERVACIONES':quesos+' quesos ('+cunas+' cuñas) a un palet de cuñas | quedan '+quedan+' quesos enteros | grupo '+grupo},'A CUÑAS',id,true);
+  try{ if(typeof sincronizarLibreta==='function') sincronizarLibreta(); }catch(_){}
+  _cunPreguntar(grupo, quedan, id);
+}
+function _cunPreguntar(grupo, quedan, idPadre){
+  var x=_cunFormaciones()[grupo]; if(!x) return;
+  var tot=_cunTotal(x), band=_cunBandejas(tot), lleno=band>=CUN_BANDEJAS_PALET;
+  var corto=String(idPadre||'').split('*')[0].slice(-6);
+  var msg='Este palet de cuñas lleva <b>'+tot.toLocaleString('es-ES')+' cuñas</b>: <b>'+band+' de '+CUN_BANDEJAS_PALET+' bandejas</b>.'
+    +(idPadre?('<br>'+(quedan>0?('En el palet '+corto+' quedan <b>'+quedan+' quesos enteros</b>.'):('El palet '+corto+' se ha troceado entero.'))):'');
+  var cerrar={t:lleno?'✓ Palet terminado':'Cerrarlo a medias', sub:band+' bandejas · se avisa a Calidad para el tarjetón', c:'#8b1a1a', f:function(){ _cunCerrar(grupo); }};
+  var seguir={t:'Sigo con este palet', sub:'Lo próximo que envases en cuñas se suma aquí', c:'#6b5a45', f:function(){ toast('🫒 Palet de cuñas abierto: '+band+' bandejas'); try{ _cunBanda(); }catch(_){} }};
+  _elegirOpcion('🫒 Palet de cuñas', msg, lleno?[cerrar,seguir]:[seguir,cerrar], true);
+}
+function _cunCerrar(grupo){
+  var x=_cunFormaciones()[grupo];
+  if(!x || x.cerrado || !x.filas.length){ toast('Ese palet de cuñas ya estaba cerrado','err'); try{ _cunBanda(); }catch(_){} return; }
+  var ap=_cunAportes(x), tot=_cunTotal(x), band=_cunBandejas(tot);
+  var viejo=ap.slice().sort(function(a,b){ return a.clave-b.clave; })[0];
+  var nuevo=_cunIdNuevo(viejo.id, band);
+  if(!nuevo){ _elegirOpcion('No se puede cerrar', 'No queda un número de palet libre en el lote '+viejo.lote+'. Avisa a Joaquín. No se ha guardado nada.', [{t:'Entendido', c:'#7a5e3a', f:function(){}}], true); return; }
+  var r0=x.filas[x.filas.length-1], sala=String(r0['SALA ORIGEN']||'').trim();
+  if(!/^[1-8]\./.test(normSala(sala))){ var _s2=''; x.filas.forEach(function(r){ var s=String(r['SALA ORIGEN']||'').trim(); if(/^[1-8]\./.test(normSala(s))) _s2=s; }); sala=_s2||sala; }
+  var lotes=[]; ap.forEach(function(a){ if(lotes.indexOf(a.lote)<0) lotes.push(a.lote); });
+  var de=ap.map(function(a){ return a.id+' ('+(a.esCunas?(a.n+' bandejas, '):(a.n+' quesos, '))+a.cunas+' cuñas)'; }).join(' + ');
+  var cpq=''; x.filas.forEach(function(r){ if(!cpq) cpq=String(r['CUÑAS POR QUESO']||'').replace(/^'/,''); });
+  var tipo=String(r0['TIPO DE QUESO']||'').trim()||_cunTipo(viejo.id);
+  guardarRegistro({'ID PALET':nuevo,'SECCIÓN':'PALET CUÑAS','OPERARIO':CU.n,'FECHA':fechaHoraEspana(),
+    'LOTE QUESO':viejo.lote,'TIPO DE QUESO':tipo,'VARIEDAD':'CUÑAS','FORMATO/PESO':'CUÑAS',
+    'Nº DE PIEZAS':band,'TOTAL UNIDADES (Cuñas)':tot,'CUÑAS POR QUESO':cpq?("'"+cpq):'',
+    'SALA ORIGEN':sala,'SALA DESTINO':sala,
+    'OBSERVACIONES':'Palet de cuñas: '+tot+' cuñas · '+band+' bandejas · lotes '+lotes.join(' y ')+' | de: '+de+' | grupo '+grupo},'PALET CUÑAS',nuevo,true);
+  try{ if(typeof sincronizarLibreta==='function') sincronizarLibreta(); }catch(_){}
+  _cunAvisar({_SHEET:'AVISO_PALET_CUNAS', id:nuevo, tipo:tipo, cunas:tot, bandejas:band, lotes:lotes.join(' y '), fab:viejo.fab,
+    de:ap.map(function(a){ return a.id+' · lote '+a.lote+' (fab. '+a.fab+') · '+(a.esCunas?(a.n+' bandejas'):(a.n+' quesos'))+' · '+a.cunas+' cuñas'; }),
+    operario:CU.n, sala:sl(sala)});
+  _elegirOpcion('✓ Palet de cuñas cerrado', '<b>'+band+' bandejas · '+tot.toLocaleString('es-ES')+' cuñas</b><br>Fecha de fabricación: <b>'+viejo.fab+'</b>'+(lotes.length>1?' (lotes '+lotes.join(' y ')+')':'')
+    +'<br><br>Se ha avisado a <b>Calidad</b> y <b>Administración</b> para imprimir el tarjetón.', [{t:'Entendido', c:'#2f6f3e', f:function(){}}], true);
+  try{ _cunBanda(); }catch(_){}
+}
+// Aviso por correo (con reintento si no hay red)
+function _cunAvisar(p){
+  function enc(){ try{ var q=JSON.parse(localStorage.getItem('tq_cun_aviso')||'[]'); if(!q.some(function(x){ return x.id===p.id; })) q.push(p); localStorage.setItem('tq_cun_aviso', JSON.stringify(q)); }catch(_){} }
+  try{ fetch(API_URL,{method:'POST', body:JSON.stringify(p)}).then(function(r){ return r.json(); }).then(function(j){ if(!j||j.ok!==true) enc(); }).catch(enc); }catch(_){ enc(); }
+}
+function _cunReintentarAvisos(){
+  var q=[]; try{ q=JSON.parse(localStorage.getItem('tq_cun_aviso')||'[]'); }catch(_){}
+  if(!q.length || !navigator.onLine) return;
+  var p=q[0];
+  fetch(API_URL,{method:'POST', body:JSON.stringify(p)}).then(function(r){ return r.json(); }).then(function(j){
+    if(j && j.ok===true){ try{ var q2=JSON.parse(localStorage.getItem('tq_cun_aviso')||'[]').filter(function(x){ return x.id!==p.id; }); localStorage.setItem('tq_cun_aviso', JSON.stringify(q2)); }catch(_){} setTimeout(_cunReintentarAvisos, 500); }
+  }).catch(function(){});
+}
+// Banda en Envasado: palet de cuñas abierto
+function _cunBanda(){
+  var el=document.getElementById('env-cunas-banda'); if(!el) return;
+  var g=_cunFormaciones(), ab=Object.keys(g).map(function(k){ return g[k]; }).filter(function(x){ return !x.cerrado && x.filas.length; });
+  if(!ab.length){ el.style.display='none'; el.innerHTML=''; return; }
+  el.style.display='';
+  el.innerHTML=ab.map(function(x){
+    var tot=_cunTotal(x), b=_cunBandejas(tot);
+    return '<div style="display:flex;align-items:center;gap:10px;background:var(--bg2);border:2px solid #6b7a3a;border-radius:12px;padding:10px 12px;margin-bottom:6px;">'
+      +'<div style="flex:1;font-size:0.85rem;line-height:1.35;"><b>🫒 Palet de cuñas abierto'+(x.tipo?(' · '+x.tipo):'')+'</b><br>'+tot.toLocaleString('es-ES')+' cuñas · '+b+' de '+CUN_BANDEJAS_PALET+' bandejas</div>'
+      +'<button onclick="_cunCerrarPreg(\''+x.grupo+'\')" style="padding:9px 12px;background:#8b1a1a;color:#fff;border:none;border-radius:10px;font-weight:800;font-size:0.82rem;">Cerrar</button></div>';
+  }).join('');
+}
+function _cunCerrarPreg(grupo){
+  var x=_cunFormaciones()[grupo]; if(!x) return; var tot=_cunTotal(x), b=_cunBandejas(tot);
+  _elegirOpcion('🫒 Cerrar palet de cuñas', tot.toLocaleString('es-ES')+' cuñas · <b>'+b+' bandejas</b>', [
+    {t:'Cerrarlo así', sub:'Se avisa a Calidad para el tarjetón', c:'#8b1a1a', f:function(){ _cunCerrar(grupo); }},
+    {t:'No, sigue abierto', c:'#6b5a45', f:function(){}}], true);
+}
+// Buscar palet: de dónde viene un palet de cuñas, y adónde fueron los quesos de un palet
+function _cunProcHTML(id){
+  var h='', filaPC=null, aCun=[];
+  (rawRows||[]).forEach(function(r){
+    var sec=String(r['SECCIÓN']||'').trim().toUpperCase();
+    if(!matchPaleId(r['ID PALET'], id)) return;
+    if(sec==='PALET CUÑAS') filaPC=r; else if(sec==='A CUÑAS') aCun.push(r);
+  });
+  var caja=function(t,b){ return '<div style="background:var(--bg2);border:1.5px solid #6b7a3a;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:0.85rem;line-height:1.45;"><b>🫒 '+t+'</b>'+b+'</div>'; };
+  if(filaPC){
+    var x=_cunFormaciones()[_cunGrupo(filaPC['OBSERVACIONES'])];
+    var ap=x?_cunAportes(x):[];
+    h+=caja(_cunN(filaPC['Nº DE PIEZAS'])+' bandejas · '+_cunN(filaPC['TOTAL UNIDADES (Cuñas)']).toLocaleString('es-ES')+' cuñas',
+      '<div style="margin-top:4px;">Viene de:</div>'+ap.map(function(a){ return '<div style="padding-left:8px;">· <span style="font-family:Inconsolata,monospace;">'+String(a.id).split('*')[0]+'</span> · lote '+a.lote+' ('+a.fab+') · '+(a.esCunas?a.n+' bandejas':a.n+' quesos')+'</div>'; }).join(''));
+  }
+  aCun.forEach(function(r){
+    var gx=_cunFormaciones()[_cunGrupo(r['OBSERVACIONES'])];
+    h+=caja(_cunN(r['Nº DE PIEZAS'])+(_cunEsPaletCunas(id)?' bandejas':' quesos')+' pasaron a un palet de cuñas',
+      '<div>'+(gx && gx.cerrado?('Palet de cuñas: <span style="font-family:Inconsolata,monospace;">'+String(gx.palet).split('*')[0]+'</span>'):'El palet de cuñas sigue abierto en envasado')+'</div>');
+  });
+  return h;
+}
+
 function guardarEnvasado(_op){
   _op=(_op && typeof _op==='object' && !_op.type)?_op:{};
   var _envCEModo=window._envCEPend||''; var _envCEPendiente=!!_envCEModo; window._envCEPend=false;   // (v634) contraetiquetas «se ponen después»
@@ -18930,6 +19176,7 @@ function guardarEnvasado(_op){
   // se calcula multiplicando por las unidades (cuñas si porciona; piezas si no).
   try { _registrarSalidasEnvasado(datos['ID'], datos['OPERARIO'], datos['FECHA'], datos); }
   catch(_) {}
+  var _cunDatos = _cunEsCunasAceite(datos) ? datos : null;   // (v714) palet de cuñas
   ENV.cnt++;document.getElementById('env-cnt').textContent=ENV.cnt;
   // Log visual
   // (v494) Sin QR, parsearId('') daba tipo "?" y no se veía el lote: ahora sale
@@ -18942,6 +19189,8 @@ function guardarEnvasado(_op){
   logDiv.innerHTML='<div class="scan-item ok"><div><div class="scan-id">'+_tipoLog+(variedad?' · '+variedad:'')+(fmt?' · '+fmt:'')+'</div><div style="font-size:0.7rem;color:var(--text3);font-family:monospace;">'+_sub+'</div></div><div class="scan-time">'+hora+'</div></div>'+logDiv.innerHTML;
   toast('✅ Registro envasado guardado');
   nuevoRegistroEnvasado();
+  if(_cunDatos){ try{ _cunTrasEnvasado(_cunDatos); }catch(_ec){ try{ console.error(_ec); }catch(_){} toast('⚠️ Palet de cuñas: '+((_ec&&_ec.message)||_ec)+' — avisa a Joaquín','err'); } }
+  try{ _cunBanda(); }catch(_){}
   } catch(_e){
     // Mostrar al operario qué pasó. Sin esto, el botón "no hace nada" y todo
     // el mundo se queda atascado sin saber por qué (como nos pasó hoy).
@@ -22867,6 +23116,7 @@ function ubicCod(z,f,p,a){ return z+'-F'+('0'+f).slice(-2)+(p?'-P'+p:'')+(a?'-A'
 // 1 kg: 12 quesos/bandeja, 2 torres → 264 = 11 alturas = 1 palet estándar.
 function ubicUnidades(id){
   var info=parsearId(id), d=info.fmtD;
+  if(d==='6'){ var _b=0; try{ var _pc=_ubicPale(id); _b=(_pc&&+_pc.piezas)||0; }catch(_){} _b=_b||info.piezas||20; return Math.ceil(_b/2)/9; }   // (v714) palet de cuñas: 20 bandejas en 2 torres
   var ppb=(d==='1'||d==='5')?12:(d==='4'?4:6);
   var std=(ppb===12)?11:9;
   // (v563) Con las piezas que tiene AHORA (tras ventas parciales ocupa menos)
