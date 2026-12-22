@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v160';
+var VER = 'v161';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4074,6 +4074,7 @@ function tcDatos(r){
   var fab=tcFab(id)||fabs[0]||'';
   var band=parseInt(r['Nº DE PIEZAS'],10)||0, cun=parseInt(String(r['TOTAL UNIDADES (Cuñas)']||'').replace(/\D/g,''),10)||0;
   var cpq=String(r['CUÑAS POR QUESO']||'').replace(/^'/,'')||'1/12';
+  var _mf=cpq.match(/^\d{4}-\d{2}-\d{2}T/); if(_mf){ var _dd=new Date(cpq); cpq=_dd.getDate()+'/'+(_dd.getMonth()+1); }   // (v161) Sheets lo devolvía como fecha
   return {id:id, fab:fab, otras:fabs.filter(function(x){ return x!==fab; }), lotes:lotes, env:r.__f?(pad(r.__f.getDate())+'/'+pad(r.__f.getMonth()+1)+'/'+String(r.__f.getFullYear()).slice(-2)):'',
           band:band, cun:cun, porB:80, cpq:cpq, de:de, tipo:String(r['TIPO DE QUESO']||'').trim().toUpperCase()||'MEZCLA', r:r};
 }
@@ -4132,7 +4133,7 @@ function tcImprimir(rs){
   tcCargarQR(function(){
     var qrs=[], i=0;
     (function sig(){
-      if(i<ds.length){ tcQR(ds[i].id, function(u){ qrs[i]=u; i++; sig(); }); return; }
+      if(i<ds.length){ tcQR(ds[i].id.replace(/Ñ/g,'N').replace(/ñ/g,'n'), function(u){ qrs[i]=u; i++; sig(); }); return; }   // (v161) la Ñ rompía el QR
       var hojas='';
       for(var j=0;j<ds.length;j+=2) hojas+='<table class="hoja"><tr>'+tcTarjetonHTML(ds[j],qrs[j])+(j+1<ds.length?tcTarjetonHTML(ds[j+1],qrs[j+1]):'<td class="tarjeton"></td>')+'</tr></table>';
       var css='@page{size:A4 landscape;margin:0}*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}html,body{margin:0;padding:0}'
