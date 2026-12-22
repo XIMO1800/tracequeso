@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v159';
+var VER = 'v160';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -648,6 +648,7 @@ var MENU=[
   {g:'CALIDAD', items:[
     {id:'papel', t:'Entrada registro'},
     {id:'registros', t:'Registros'},
+    {id:'tarjcu', t:'Tarjetones de cuñas'},   // (v160)
     {id:'trazq', t:'Trazabilidad por lote'},
     {id:'trazinv', t:'Trazabilidad inversa'},
     {id:'fallos', t:'Detectar fallos de registros'},
@@ -657,6 +658,7 @@ var MENU=[
     {t:'Informes de auditoría', pronto:1}
   ]},
   {g:'ADMINISTRACIÓN', items:[
+    {id:'tarjcu', t:'Tarjetones de cuñas'},   // (v160) Araceli también los imprime
     {t:'Recogida y recepción de leche', url:'https://ximo1800.github.io/recogida/?desde=oficina'},   // (v123) una sola entrada: es la misma app (Joaquín, 28/11)
     {t:'Albaranes', pronto:1}
   ]},
@@ -720,6 +722,7 @@ function refrescar(){
   else if(VISTA==='herr') vistaHerr();
   else if(VISTA==='auditstk') vistaAudit();
   else if(VISTA==='fallos') vistaFallos();
+  else if(VISTA==='tarjcu') vistaTarjCu();
   else vistaInicio();
 }
 
@@ -740,6 +743,8 @@ function vistaInicio(){
     +'<div class="kpi"><span>Operarios hoy</span><b>'+Object.keys(ops).filter(Boolean).length+'</b></div>';
   ORDEN_SEC.forEach(function(s){ if(porSec[s]) h+='<div class="kpi"><span>'+esc(s)+'</span><b>'+fmtN(porSec[s])+'</b></div>'; });
   h+='<div class="kpi"><span>Registros en total</span><b>'+fmtN(ROWS.length)+'</b></div></div>';
+  // (v160) Palets de cuñas cerrados sin tarjetón
+  try{ var _tcp=tcPendientes().length; if(_tcp) h='<div class="aviso" id="tc-aviso" onclick="ir(\'tarjcu\')" style="cursor:pointer;font-size:1.05rem">🖨️ <b>'+_tcp+' palet'+(_tcp>1?'s':'')+' de cuñas sin tarjetón.</b> Pulsa aquí para imprimirlo'+(_tcp>1?'s':'')+'.</div>'+h; }catch(_){}
   h+='<div class="bloques">';
   MENU.forEach(function(g){
     h+='<div class="bloque"><h3>'+esc(g.g)+'</h3><ul>';
@@ -2673,7 +2678,7 @@ function csvMat(tipo){
 // agrupación de volteos). Solo consulta.
 // ═══════════════════════════════════════════════════════════════════════════
 var TQMAP={'1':'MEZCLA','2':'OVEJA','3':'D.O. PAST.','4':'D.O. CRUDA','5':'CABRA','6':'OVEJA CRUDA','7':'FINOS','8':'MESNERA'};
-var FMAP={'1':'1 KG','2':'2 KG','3':'3 KG','4':'BARRA','5':'SUPERMINIS'};
+var FMAP={'1':'1 KG','2':'2 KG','3':'3 KG','4':'BARRA','5':'SUPERMINIS','6':'CUÑAS'};
 // Copia de parsearId() de index.html
 function parsearId(id){
   id=String(id==null?'':id);
@@ -4030,6 +4035,146 @@ function vistaFallos(){
 // concretas. Se sacan del menú de Calidad para que no se llene: se entra aquí y
 // se elige. Para añadir una nueva, basta con ponerla en esta lista.
 // ═══════════════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════════
+// (v160) TARJETONES DE CUÑAS (Joaquín, 22/12). Cuando en envasado se cierra un
+// palet de cuñas en aceite, llega un correo a Calidad y Administración y aquí
+// sale para imprimir su tarjetón (papel del color del tipo). Al imprimirlo se
+// marca en su registro «[TARJETÓN IMPRESO …]» para que deje de salir pendiente.
+// ═══════════════════════════════════════════════════════════════════════════
+var TC={sel:{}, dias:60};
+function tcFab(id){
+  var dig=String(id||'').replace(/\s/g,'').replace(/[^0-9]/g,''); if(dig.length<6) return '';
+  var a=parseInt('20'+dig.substring(1,3),10), sem=parseInt(dig.substring(3,5),10), d=parseInt(dig.charAt(5),10);
+  if(!a||!sem||!d) return '';
+  var e=new Date(a,0,1), dw=e.getDay()||7, l=new Date(e); l.setDate(e.getDate()-(dw-1));
+  var f=new Date(l); f.setDate(l.getDate()+(sem-1)*7+(d-1));
+  return pad(f.getDate())+'/'+pad(f.getMonth()+1)+'/'+String(f.getFullYear()).slice(-2);
+}
+function tcPaletes(){
+  var lim=Date.now()-TC.dias*86400000;
+  return ROWS.filter(function(r){ return String(r['SECCIÓN']||'').trim().toUpperCase()==='PALET CUÑAS' && (!r.__t || r.__t>=lim); })
+    .sort(function(a,b){ return (b.__t||0)-(a.__t||0); });
+}
+function tcImpreso(r){ var m=String(r['OBSERVACIONES']||'').match(/\[TARJETÓN IMPRESO ([^\]]+)\]/); return m?m[1]:''; }
+function tcPendientes(){ return tcPaletes().filter(function(r){ return !tcImpreso(r); }); }
+function tcDatos(r){
+  var obs=String(r['OBSERVACIONES']||''), id=String(r['ID PALET']||'').trim();
+  var de=[], mDe=obs.match(/\|\s*de:\s*([^|]+)/);
+  if(mDe) mDe[1].split(' + ').forEach(function(t){
+    var m=t.trim().match(/^(.+?)\s*\((\d+)\s+(quesos|bandejas),\s*(\d+)\s+cuñas\)$/);
+    if(!m) return;
+    var pid=m[1].trim(), dig=pid.replace(/\s/g,'').split('*')[0];
+    var esDO=(dig.charAt(0)==='3'||dig.charAt(0)==='4');
+    de.push({id:pid, corto:pid.split('*')[0], n:+m[2], que:m[3], cunas:+m[4], lote:esDO?dig.substring(0,6):dig.substring(0,7), fab:tcFab(pid)});
+  });
+  de.sort(function(a,b){ return a.fab.split('/').reverse().join('')<b.fab.split('/').reverse().join('')?-1:1; });
+  var fabs=[]; de.forEach(function(x){ if(x.fab && fabs.indexOf(x.fab)<0) fabs.push(x.fab); });
+  var lotes=[]; de.forEach(function(x){ if(lotes.indexOf(x.lote)<0) lotes.push(x.lote); });
+  if(!lotes.length) lotes=[String(r['LOTE QUESO']||'').trim()];
+  var fab=tcFab(id)||fabs[0]||'';
+  var band=parseInt(r['Nº DE PIEZAS'],10)||0, cun=parseInt(String(r['TOTAL UNIDADES (Cuñas)']||'').replace(/\D/g,''),10)||0;
+  var cpq=String(r['CUÑAS POR QUESO']||'').replace(/^'/,'')||'1/12';
+  return {id:id, fab:fab, otras:fabs.filter(function(x){ return x!==fab; }), lotes:lotes, env:r.__f?(pad(r.__f.getDate())+'/'+pad(r.__f.getMonth()+1)+'/'+String(r.__f.getFullYear()).slice(-2)):'',
+          band:band, cun:cun, porB:80, cpq:cpq, de:de, tipo:String(r['TIPO DE QUESO']||'').trim().toUpperCase()||'MEZCLA', r:r};
+}
+function vistaTarjCu(){
+  $('t-tit').textContent='Tarjetones de cuñas';
+  $('t-sub').textContent='Palets de cuñas en aceite cerrados en envasado: imprimir su tarjetón';
+  var l=tcPaletes();
+  var h='<div class="aviso" style="background:#fff;border-color:var(--line);color:var(--ink)">Marca los palets y pulsa <b>«Imprimir tarjetones»</b>. Pon el <b>papel del color</b> del tipo de queso (verde mezcla, azul oveja…). Salen dos por folio apaisado.</div>'
+    +'<div class="filt"><button class="btn" id="tc-pend">Marcar los pendientes</button><button class="btn" id="tc-nada">Desmarcar</button><div style="flex:1"></div><span id="tc-cnt" style="font-weight:700;color:var(--brand)"></span><button class="btn pri" id="tc-imp">🖨️ Imprimir tarjetones</button></div>'
+    +'<table><thead><tr><th style="width:30px"></th><th>Cerrado</th><th>Palet</th><th>Tipo</th><th>Fabricación</th><th>Lotes</th><th style="text-align:right">Bandejas</th><th style="text-align:right">Cuñas</th><th>Tarjetón</th></tr></thead><tbody>'
+    +(l.length?l.map(function(r){ var d=tcDatos(r), imp=tcImpreso(r), k=String(r['ID']||'');
+      return '<tr class="nolink"><td><input type="checkbox" data-tc="'+esc(k)+'"'+(TC.sel[k]?' checked':'')+'></td><td>'+fDia(r.__f)+' '+fHora(r.__f)+'</td><td class="mono">'+esc(d.id.split('*')[0])+'</td><td>'+esc(d.tipo)+'</td><td><b>'+esc(d.fab)+'</b>'+(d.otras.length?' <span style="color:var(--muted)">y '+esc(d.otras.join(', '))+'</span>':'')+'</td><td class="mono">'+esc(d.lotes.join(' · '))+'</td><td class="num">'+d.band+'</td><td class="num">'+fmtN(d.cun)+'</td><td>'+(imp?('<span style="color:var(--muted)">Impreso '+esc(imp)+'</span>'):'<b style="color:var(--brand)">Pendiente</b>')+'</td></tr>';
+    }).join(''):'<tr class="nolink"><td colspan="9">No hay palets de cuñas en los últimos '+TC.dias+' días.</td></tr>')
+    +'</tbody></table>';
+  $('cont').innerHTML=h;
+  var cnt=function(){ var n=Object.keys(TC.sel).length; $('tc-cnt').textContent=n?(n+' marcado'+(n>1?'s':'')):''; };
+  document.querySelectorAll('#cont input[data-tc]').forEach(function(c){ c.onchange=function(){ var k=c.getAttribute('data-tc'); if(c.checked) TC.sel[k]=1; else delete TC.sel[k]; cnt(); }; });
+  $('tc-pend').onclick=function(){ TC.sel={}; tcPendientes().forEach(function(r){ TC.sel[String(r['ID']||'')]=1; }); vistaTarjCu(); };
+  $('tc-nada').onclick=function(){ TC.sel={}; vistaTarjCu(); };
+  $('tc-imp').onclick=function(){ var rs=l.filter(function(r){ return TC.sel[String(r['ID']||'')]; }); if(!rs.length){ alert('Marca antes los palets'); return; } tcImprimir(rs); };
+  if(!Object.keys(TC.sel).length) tcPendientes().forEach(function(r){ TC.sel[String(r['ID']||'')]=1; });
+  document.querySelectorAll('#cont input[data-tc]').forEach(function(c){ c.checked=!!TC.sel[c.getAttribute('data-tc')]; });
+  cnt();
+}
+function tcCargarQR(cb){
+  if(typeof QRCode!=='undefined'){ cb(); return; }
+  var urls=['https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js','https://unpkg.com/qrcodejs@1.0.0/qrcode.min.js'], i=0;
+  (function sig(){ if(i>=urls.length){ alert('No se pudo cargar el generador de QR (¿sin internet?)'); return; } var s=document.createElement('script'); s.src=urls[i++]; s.onload=cb; s.onerror=function(){ try{ document.head.removeChild(s); }catch(_){} sig(); }; document.head.appendChild(s); })();
+}
+function tcQR(texto, cb){
+  var tmp=document.createElement('div'); tmp.style.display='none'; document.body.appendChild(tmp);
+  try{ new QRCode(tmp,{text:texto,width:400,height:400,correctLevel:QRCode.CorrectLevel.H});
+    setTimeout(function(){ var img=tmp.querySelector('img'), cv=tmp.querySelector('canvas'); var u=(img&&img.src&&img.src.indexOf('data:')===0)?img.src:(cv?cv.toDataURL('image/png'):''); document.body.removeChild(tmp); cb(u); },150);
+  }catch(e){ try{ document.body.removeChild(tmp); }catch(_){} cb(''); }
+}
+function tcTarjetonHTML(d, qr){
+  var nTxt=function(n){ return Number(n).toLocaleString('es-ES'); };
+  return '<td class="tarjeton">'
+    +'<div class="thdr">FECHA DE FABRICACIÓN</div>'
+    +'<div class="tfab">'+esc(d.fab)+(d.otras.length?'<small>(2º lote: '+esc(d.otras.join(', '))+')</small>':'')+'</div>'
+    +'<table><tr><td class="l" style="width:14%">LOTES</td><td class="v" style="width:40%">'+esc(d.lotes.join(' · '))+'</td><td class="l" style="width:20%">FECHA<br>ENVASADO</td><td class="v">'+esc(d.env)+'</td></tr></table>'
+    +'<table><tr><td class="s" colspan="4">CUÑAS EN ACEITE</td></tr>'
+    +'<tr><td class="l">CORTE</td><td class="l">CUÑAS</td><td class="l">BANDEJAS</td><td class="l">CUÑAS / BANDEJA</td></tr>'
+    +'<tr><td class="v">'+esc(d.cpq)+'</td><td class="v" style="font-size:16pt">'+nTxt(d.cun)+'</td><td class="v" style="font-size:16pt">'+d.band+'</td><td class="v">'+d.porB+'</td></tr></table>'
+    +'<table><tr><td class="s" colspan="4">PROCEDENCIA (palets de origen)</td></tr>'
+    +'<tr><td class="l" style="width:34%">PALET</td><td class="l">LOTE</td><td class="l">FABRICACIÓN</td><td class="l">'+(d.de.some(function(x){ return x.que==='bandejas'; })?'QUESOS / BANDEJAS':'QUESOS')+'</td></tr>'
+    +d.de.map(function(x){ return '<tr><td style="font-family:monospace;font-size:8pt">'+esc(x.corto)+'</td><td style="text-align:center">'+esc(x.lote)+'</td><td style="text-align:center">'+esc(x.fab)+'</td><td class="v" style="font-size:10pt">'+x.n+(x.que==='bandejas'?' band.':'')+'</td></tr>'; }).join('')
+    +'</table>'
+    +'<table><tr><td class="s">OBSERVACIONES</td></tr><tr><td style="height:16mm"></td></tr></table>'
+    +'<div class="pie"><div class="tipo">'+esc(d.tipo)+' ACEITE · CUÑAS</div>'
+    +'<div style="text-align:center">'+(qr?'<img src="'+qr+'" style="width:24mm;height:24mm;display:block;background:#fff">':'')+'<div style="font-size:6pt">'+esc(d.id.split('*')[0])+'</div></div></div>'
+    +'</td>';
+}
+function tcImprimir(rs){
+  var ds=rs.map(tcDatos);
+  tcCargarQR(function(){
+    var qrs=[], i=0;
+    (function sig(){
+      if(i<ds.length){ tcQR(ds[i].id, function(u){ qrs[i]=u; i++; sig(); }); return; }
+      var hojas='';
+      for(var j=0;j<ds.length;j+=2) hojas+='<table class="hoja"><tr>'+tcTarjetonHTML(ds[j],qrs[j])+(j+1<ds.length?tcTarjetonHTML(ds[j+1],qrs[j+1]):'<td class="tarjeton"></td>')+'</tr></table>';
+      var css='@page{size:A4 landscape;margin:0}*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}html,body{margin:0;padding:0}'
+        +'.aviso{background:#ffe;border:2px solid #cc0;padding:6px;text-align:center;font-weight:bold;font-size:11pt}@media print{.aviso{display:none}}'
+        +'table.hoja{border-collapse:collapse;width:100%;table-layout:fixed;page-break-after:always}'
+        +'.tarjeton{width:50%;height:209mm;border:1.2px solid #000;padding:30mm 6mm 5mm;vertical-align:top}'
+        +'table.hoja>tbody>tr>.tarjeton:first-child,table.hoja>tr>.tarjeton:first-child{border-right:1.5px dashed #666}'
+        +'.thdr{text-align:center;font-size:13pt;font-weight:bold;letter-spacing:1px;margin-bottom:1.5mm}'
+        +'.tfab{border:2.5px solid #000;text-align:center;font-size:44pt;font-weight:bold;padding:1mm 2mm 0;line-height:1.1}'
+        +'.tfab small{display:block;font-size:10pt;padding-bottom:1.5mm}'
+        +'.tarjeton table{border-collapse:collapse;width:100%;margin-top:2mm}.tarjeton table td{border:1px solid #000;padding:1mm;font-size:8.5pt}'
+        +'.l{font-weight:bold;font-size:7pt;text-align:center}.v{font-weight:bold;font-size:12pt;text-align:center}.s{font-weight:bold;text-align:center;font-size:8.5pt}'
+        +'.pie{display:flex;align-items:flex-end;gap:3mm;margin-top:3mm}.tipo{flex:1;text-align:center;font-size:19pt;font-weight:bold;letter-spacing:1px}';
+      var w=window.open('','_blank');
+      if(!w){ alert('El navegador ha bloqueado la ventana de impresión: permite las ventanas emergentes para esta página.'); return; }
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Tarjetones de cuñas</title><style>'+css+'</style></head><body><div class="aviso">Pon el papel del color del tipo de queso · '+ds.length+' tarjetón'+(ds.length>1?'es':'')+'</div>'+hojas+'</body></html>');
+      w.document.close();
+      setTimeout(function(){ try{ w.focus(); w.print(); }catch(_){}
+        setTimeout(function(){ tcPreguntarImpresos(rs); }, 600); }, 500);
+    })();
+  });
+}
+function tcPreguntarImpresos(rs){
+  var ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;display:flex;align-items:center;justify-content:center';
+  ov.innerHTML='<div style="background:#fff;border:1px solid #999;padding:18px 20px;max-width:420px;font-size:15px"><b>¿Han salido bien '+(rs.length>1?'los '+rs.length+' tarjetones':'el tarjetón')+'?</b><div style="display:flex;gap:10px;margin-top:16px"><button class="btn pri" id="tc-si">Sí, ya están impresos</button><button class="btn" id="tc-no">No, siguen pendientes</button></div></div>';
+  document.body.appendChild(ov);
+  $('tc-no').onclick=function(){ document.body.removeChild(ov); };
+  $('tc-si').onclick=function(){ document.body.removeChild(ov); tcMarcarImpresos(rs); };
+}
+function tcMarcarImpresos(rs){
+  var quien=(CU&&CU.n)||'', d=new Date(), marca=' [TARJETÓN IMPRESO '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' por '+quien+']';
+  var hechos=0;
+  rs.forEach(function(r){
+    var obs=String(r['OBSERVACIONES']||'')+marca;
+    fetch(API_URL,{method:'POST', body:JSON.stringify({ID:r['ID'], _UPDATE:true, _QUIEN:quien, 'OBSERVACIONES':obs})}).then(function(x){ return x.json(); }).then(function(j){
+      if(j && j.ok!==false){ r['OBSERVACIONES']=obs; }
+      hechos++; if(hechos===rs.length){ TC.sel={}; if(VISTA==='tarjcu') vistaTarjCu(); }
+    }).catch(function(){ hechos++; if(hechos===rs.length){ alert('Sin conexión: no se han podido marcar como impresos. Vuelve a intentarlo.'); if(VISTA==='tarjcu') vistaTarjCu(); } });
+  });
+}
+
 var HERR=[
   {id:'auditstk', t:'Revisar consumos contra el stock', d:'Compara lo que dicen los partes, envasados, capas y pinturas con lo que de verdad se ha descontado del stock, y saca solo lo que no cuadra.'},
   {id:'cambios',  t:'Cambios recientes', d:'Lo que se ha modificado o borrado en los registros estos días. Permite deshacerlo.'},
@@ -5237,7 +5382,7 @@ function ubTabMover(){
     if(l.length>hu.length){ msg('En '+ubCod(UBM.zd,UBM.fd)+' solo quedan '+hu.length+' huecos libres y hay '+l.length+' palets seleccionados.'); return; }
     mover(l.map(function(u,i){ return {id:u.id, zona:UBM.zd, fila:UBM.fd, pie:hu[i].p, altura:hu[i].a}; }));
   };
-  // (v149) Joaquín, 20/12: «delante, pies completos; el pie a medias, al fondo, junto a la
+  // (v160) Joaquín, 20/12: «delante, pies completos; el pie a medias, al fondo, junto a la
   // pared». Los nuevos (seleccionados) van detrás de los que ya hay en la fila de destino;
   // luego se reparte todo: desde el pasillo hacia el fondo, pies completos, y lo que sobra
   // en el pie del fondo. Sin selección, solo reordena así la fila de destino. Como v710 del móvil.
@@ -6111,7 +6256,7 @@ var PLANM=(function(){
 var rawRows=[], pales=[], _regsPorPale=null, loteC1='', loteC2='', lotePinturaPorProducto={};
 var CFG={golpeH:24,volteoW:4,volteoU:6,volteoC:7,anti2W:18,anti2C:25,secW:50,secC:60,tiernoD:6,superminiD:12,bajoSalD:3};
 var TQMAP={'1':'MEZCLA','2':'OVEJA','3':'D.O. PAST.','4':'D.O. CRUDA','5':'CABRA','6':'OVEJA CRUDA','7':'FINOS','8':'MESNERA'};
-var FMAP={'1':'1 KG','2':'2 KG','3':'3 KG','4':'BARRA','5':'SUPERMINIS'};
+var FMAP={'1':'1 KG','2':'2 KG','3':'3 KG','4':'BARRA','5':'SUPERMINIS','6':'CUÑAS'};
 var CAPA3_DIAS = 45;
 var SEL_CABRA_DIAS_MIN = 12;
 var SEL_CABRA_DIAS_MAX = 20;
@@ -7043,7 +7188,7 @@ function crRecuperar(c, btn){
   $('app').hidden=false;
   $('t-who').textContent=nombre;
   $('s-ver').textContent=VER+(puedeGuardar()?' · en pruebas':' · en pruebas · solo mirar');
-  try{ var v=localStorage.getItem('tqof_vista'); if(v==='traz') v='trazq'; if(['registros','mat','traz','trazq','trazinv','pale','revision','ubic','partes','papel','stock','plan','cerrados','cambios','corlote','herr','auditstk','fallos'].indexOf(v)>=0) VISTA=v; }catch(e){}
+  try{ var v=localStorage.getItem('tqof_vista'); if(v==='traz') v='trazq'; if(['registros','mat','traz','trazq','trazinv','pale','revision','ubic','partes','papel','stock','plan','cerrados','cambios','corlote','herr','auditstk','fallos','tarjcu'].indexOf(v)>=0) VISTA=v; }catch(e){}
   pintarMenu();
   cargarMat();   // (v17) para el aviso de mínimos en el menú, se esté donde se esté
   $('b-act').onclick=function(){ ponerAlDia(); };
