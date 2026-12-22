@@ -17839,6 +17839,7 @@ function envAvisoCE(){
 }
 function initEnvasado(){
   setTimeout(function(){ try{ _cunBanda(); }catch(_){} }, 300);   // (v714)
+  if(!window._cunBandaInt) window._cunBandaInt=setInterval(function(){ try{ var sc=document.getElementById('s-envasado'); if(sc && sc.classList.contains('active')) _cunBanda(); }catch(_){} }, 15000);
   envEngancharAutoguardado();
   envAvisarBorrador();
   try{ envAvisoCE(); }catch(_){}
@@ -18794,14 +18795,47 @@ function _cunReintentarAvisos(){
 function _cunBanda(){
   var el=document.getElementById('env-cunas-banda'); if(!el) return;
   var g=_cunFormaciones(), ab=Object.keys(g).map(function(k){ return g[k]; }).filter(function(x){ return !x.cerrado && x.filas.length; });
-  if(!ab.length){ el.style.display='none'; el.innerHTML=''; return; }
+  var pe=_cunEnvSinPasar();
+  if(!ab.length && !pe.length){ el.style.display='none'; el.innerHTML=''; return; }
   el.style.display='';
-  el.innerHTML=ab.map(function(x){
+  el.innerHTML=pe.map(function(r,i){
+    var id=String(r['ID PALET']||''), f=parseFecha(r['FECHA']);
+    return '<div style="display:flex;align-items:center;gap:10px;background:var(--bg2);border:2px dashed #6b7a3a;border-radius:12px;padding:10px 12px;margin-bottom:6px;">'
+      +'<div style="flex:1;font-size:0.85rem;line-height:1.35;"><b>🫒 Envasado sin palet de cuñas</b><br>'+id.split('*')[0].slice(-6)+' · '+_cunN(r['Nº DE PIEZAS'])+' quesos · '+_cunN(r['TOTAL UNIDADES (Cuñas)']).toLocaleString('es-ES')+' cuñas'+(f?(' · '+('0'+f.getHours()).slice(-2)+':'+('0'+f.getMinutes()).slice(-2)):'')+'</div>'
+      +'<button onclick="_cunPasarEnv('+i+')" style="padding:9px 12px;background:#6b7a3a;color:#fff;border:none;border-radius:10px;font-weight:800;font-size:0.82rem;">Pasar</button></div>';
+  }).join('')+ab.map(function(x){
     var tot=_cunTotal(x), b=_cunBandejas(tot);
     return '<div style="display:flex;align-items:center;gap:10px;background:var(--bg2);border:2px solid #6b7a3a;border-radius:12px;padding:10px 12px;margin-bottom:6px;">'
       +'<div style="flex:1;font-size:0.85rem;line-height:1.35;"><b>🫒 Palet de cuñas abierto'+(x.tipo?(' · '+x.tipo):'')+'</b><br>'+tot.toLocaleString('es-ES')+' cuñas · '+b+' de '+CUN_BANDEJAS_PALET+' bandejas</div>'
       +'<button onclick="_cunCerrarPreg(\''+x.grupo+'\')" style="padding:9px 12px;background:#8b1a1a;color:#fff;border:none;border-radius:10px;font-weight:800;font-size:0.82rem;">Cerrar</button></div>';
   }).join('');
+}
+// (v714) Envasados de cuñas en aceite guardados ANTES de tener esto (o sin
+// contestar la pregunta): desde el 22/12, sin «A CUÑAS» posterior del mismo palet.
+// Joaquín, 22/12: «ese registro ya está hecho… un botón».
+var CUN_DESDE=new Date(2026,11,22,0,0,0).getTime();
+function _cunEnvSinPasar(){
+  var hechos={};
+  (rawRows||[]).forEach(function(r){
+    if(String(r['SECCIÓN']||'').trim().toUpperCase()!=='A CUÑAS') return;
+    var k=normPaleKey(r['ID PALET']||''), f=parseFecha(r['FECHA']); f=f?f.getTime():0;
+    if(!hechos[k] || f>hechos[k]) hechos[k]=f;
+  });
+  var lim=Math.max(CUN_DESDE, Date.now()-3*86400000);
+  var l=(rawRows||[]).filter(function(r){
+    if(String(r['SECCIÓN']||'').trim().toUpperCase()!=='ENVASADO') return false;
+    if(!_cunEsCunasAceite(r)) return false;
+    var f=parseFecha(r['FECHA']); f=f?f.getTime():0; if(f<lim) return false;
+    var h=hechos[normPaleKey(r['ID PALET']||'')]; return !(h && h>=f-60000);
+  });
+  l.sort(function(a,b){ var fa=parseFecha(a['FECHA']), fb=parseFecha(b['FECHA']); return (fa?fa.getTime():0)-(fb?fb.getTime():0); });
+  window._cunPE=l; return l;
+}
+function _cunPasarEnv(i){
+  var r=(window._cunPE||[])[i]; if(!r) return;
+  var d={}; Object.keys(r).forEach(function(k){ if(k.charAt(0)!=='_') d[k]=r[k]; });
+  _cunTrasEnvasado(d);
+  try{ _cunBanda(); }catch(_){}
 }
 function _cunCerrarPreg(grupo){
   var x=_cunFormaciones()[grupo]; if(!x) return; var tot=_cunTotal(x), b=_cunBandejas(tot);
