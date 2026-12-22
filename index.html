@@ -18664,7 +18664,10 @@ function _cunAportes(x){
   });
 }
 function _cunTotal(x){ return _cunAportes(x).reduce(function(a,b){ return a+b.cunas; },0); }
-function _cunBandejas(c){ return Math.max(1, Math.ceil((c||0)/CUN_POR_BANDEJA)); }
+// Joaquín, 22/12: las que sobran (10-15) se meten de canto entre las bandejas.
+// Hasta 20 cuñas de más no cuentan como bandeja nueva (1.608 = 20 bandejas).
+var CUN_DE_CANTO=20;
+function _cunBandejas(c){ c=c||0; var b=Math.floor(c/CUN_POR_BANDEJA), r=c-b*CUN_POR_BANDEJA; if(r>CUN_DE_CANTO) b++; return Math.max(1,b); }
 // El palet de cuñas en el que acabaron los quesos de un palet
 function _cunHijoDe(id){
   var g=_cunFormaciones(), hijo='';
