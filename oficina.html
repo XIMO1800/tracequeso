@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v186';
+var VER = 'v187';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -701,7 +701,7 @@ document.addEventListener('click', function(e){
 var VOLVER=[];
 function nombreVista(v){ if(v==='inicio') return 'Pantalla principal'; var t=''; MENU.forEach(function(g){ g.items.forEach(function(it){ if(it.id===v && !t) t=it.t; }); }); return t||'la pantalla anterior'; }
 function pintarVolver(){ var b=$('t-volver'); if(!b) return; var u=VOLVER[VOLVER.length-1]; b.hidden=!u; if(u){ b.textContent='← Volver a '+nombreVista(u); b.onclick=function(){ var w=VOLVER.pop(); ir(w,{volviendo:1}); }; } }
-function ir(v, op){ op=op||{};
+function ir(v, op){ op=op||{}; if(v==='lil'&&$('lil-pop')) lilMarcaVisto();
   if(op.desde && VISTA && VISTA!==v) VOLVER.push(VISTA); else if(!op.volviendo) VOLVER=[];
   if(typeof VISTA_PE!=='undefined'){ VISTA_PE=false; PE=null; } VISTA=v; try{ localStorage.setItem('tqof_vista',v); }catch(_){} pintarMenu(); pintarVolver(); refrescar(); window.scrollTo(0,0); }
 function refrescar(){
@@ -4336,8 +4336,28 @@ async function lilCarpeta(){
 }
 async function lilPermiso(pedir){
   if(!LIL.dir) return ''; var o={mode:'readwrite'};
-  try{ LIL.permiso=await LIL.dir.queryPermission(o); if(LIL.permiso!=='granted' && pedir) LIL.permiso=await LIL.dir.requestPermission(o); }catch(e){ LIL.permiso=''; }
+  try{ LIL.permiso=await LIL.dir.queryPermission(o);
+    if(LIL.permiso!=='granted' && pedir){ LIL._pp=LIL._pp||LIL.dir.requestPermission(o); try{ LIL.permiso=await LIL._pp; } finally{ LIL._pp=null; } } }catch(e){ LIL.permiso=''; }
   return LIL.permiso;
+}
+// (v187) Chrome olvida el permiso de la carpeta al cerrarse y solo deja pedirlo tras un clic: se pide solo, con el primer clic que se dé en la oficina
+function lilPrimerClic(){ document.addEventListener('click',function q(e){ if(!LIL.listo) return; document.removeEventListener('click',q,true); if(!LIL.dir||LIL.permiso==='granted') return; try{ if(sessionStorage.getItem('tq_lil_no')) return; }catch(_){}
+  setTimeout(function(){ if(LIL.leyendo||LIL._pp) return; lilActualizar(true).then(function(){ if(LIL.permiso!=='granted') try{ sessionStorage.setItem('tq_lil_no','1'); }catch(_){} }); },0); },true); }
+// AVISO DE LO NUEVO, esté en la pantalla que esté. Lo ya enseñado se recuerda por usuario en cada ordenador
+function lilVK(){ return 'tq_lil_avisado_'+((CU&&CU.n)||''); }
+function lilVisto(){ try{ return JSON.parse(localStorage.getItem(lilVK())||'{}')||{}; }catch(e){ return {}; } }
+function lilMarcaVisto(){ var m={}; lilPend().forEach(function(a){ m[a.id]=1; }); try{ localStorage.setItem(lilVK(),JSON.stringify({ids:m,ult:LIL.ult})); }catch(e){} var p=$('lil-pop'); if(p) p.parentNode.removeChild(p); }
+function lilAbreAviso(id){ var a=LIL.av.filter(function(x){ return x.id===id; })[0]; lilMarcaVisto(); LIL.tab='avisos'; LIL.ver=a&&a.niv===1?'leve':'pend'; LIL.mes=''; LIL.max=false; LIL.ab={}; if(a) LIL.ab[id]=1; ir('lil'); }
+function lilAvisar(){
+  if(!LIL.ult) return; var v=lilVisto(), ids=v.ids||{}, l=lilPend().filter(function(a){ return !ids[a.id]; }), p=$('lil-pop'), nuevas=!v.ult||LIL.ult>v.ult; if(p) p.parentNode.removeChild(p);
+  if(!l.length&&!nuevas) return; if(!l.length&&!v.ult){ lilMarcaVisto(); return; }
+  p=document.createElement('div'); p.id='lil-pop';
+  p.innerHTML='<style>#lil-pop{position:fixed;right:22px;bottom:22px;width:430px;max-width:92vw;background:#fff;border:1px solid var(--line);border-top:5px solid var(--brand);box-shadow:0 8px 30px rgba(0,0,0,.22);z-index:50;padding:14px 16px}#lil-pop h4{margin:0 0 8px;font-size:17px;color:var(--brand)}#lil-pop .f{padding:7px 6px;border-top:1px solid var(--line);cursor:pointer;font-size:14.5px}#lil-pop .f:hover{background:#faf3e8}#lil-pop .f small{display:block;color:var(--muted);font-size:13px}#lil-pop .b{display:flex;gap:8px;margin-top:12px}@media print{#lil-pop{display:none}}</style>'
+    +'<h4>'+(l.length?(nuevas?'Analíticas nuevas':'Analíticas')+': '+l.length+' cosa'+(l.length>1?'s':'')+' que mirar':'Analíticas nuevas: nada importante')+'</h4>'
+    +(l.length?l.slice(0,5).map(function(a){ return '<div class="f" data-lpa="'+esc(a.id)+'"><b>'+esc(a.quien)+'</b> · '+lilF(a.f).slice(0,5)+'<small>'+esc(a.que)+(a.sal!=null?' · '+lil2(a.sal)+(a.nor!=null?' (esperada '+lil2(a.nor)+')':''):'')+'</small></div>'; }).join('')+(l.length>5?'<div class="f" data-lpa="">Y '+(l.length-5)+' más</div>':''):'<div style="font-size:14.5px">Muestras hasta el '+lilF(LIL.ult)+'.</div>')
+    +'<div class="b">'+(l.length?'<button class="btn pri" data-lpa="">Ver todas</button>':'')+'<button class="btn" data-lpx="1">Cerrar</button></div>';
+  document.body.appendChild(p); p.onclick=function(e){ var t=e.target.closest('[data-lpa],[data-lpx]'); if(!t) return; if(t.hasAttribute('data-lpx')) lilMarcaVisto(); else lilAbreAviso(t.getAttribute('data-lpa')); };
+  if(!l.length) setTimeout(function(){ if($('lil-pop')===p) lilMarcaVisto(); },9000);
 }
 async function lilActualizar(pedir){
   if(LIL.leyendo) return; LIL.err='';
@@ -4353,7 +4373,7 @@ async function lilActualizar(pedir){
       await lilDeFicheros(ab); ab.forEach(function(a){ ya[a.nombre]=a.k; }); LIL.leido=Date.now(); await lilRevSync(); }
   }catch(e){ LIL.err='No se ha podido leer la carpeta: '+e.message; }
   await lilLitros();
-  LIL.leyendo=false; lilGuardar(); lilAnaliza(); lilRefresca();
+  LIL.leyendo=false; lilGuardar(); lilAnaliza(); lilRefresca(); try{ lilAvisar(); }catch(e){ console.error('lilAvisar',e); }
 }
 async function lilPin(){ var p=$('lil-pin').value.trim(); if(!p) return; try{ sessionStorage.setItem('tqof_pinrec',p); }catch(e){} $('lil-pin').blur(); LIL.sinLitros=''; LIL.pinMal=''; await lilLitros();
   if(LIL.sinLitros==='PIN') try{ sessionStorage.removeItem('tqof_pinrec'); }catch(e){}
@@ -4553,6 +4573,7 @@ function lilAnaliza(){
 function lilPend(){ if(!LIL.ult) return []; var l=lilSum(LIL.ult,-15); return LIL.av.filter(function(a){ return a.niv===2 && a.f>=l && !LIL.rev[a.id]; }); }
 function lilRefresca(){ pintarMenu(); if(VISTA==='lil') vistaLil(); else if(VISTA==='inicio') vistaInicio(); }
 function lilArranca(){
+  lilPrimerClic();
   idbLeer('tq_oficina',['lil','lil_dir'],true).then(function(o){ if(o.lil&&o.lil.v===1){ ['m','per','lit','rev','leido','vistos'].forEach(function(k){ if(o.lil[k]!=null) LIL[k]=o.lil[k]; }); } LIL.dir=o.lil_dir||null; LIL.listo=true; if(LIL.m.length&&LIL.m[0].la==null){ LIL.vistos={}; Object.keys(LIL.per).forEach(function(k){ LIL.per[k].dia=''; LIL.per[k].size=0; }); }   // (v179) copia guardada sin lactosa: se vuelven a leer los ficheros
     if(LIL.m.length){ lilAnaliza(); lilRefresca(); } else if(VISTA==='lil') vistaLil(); lilActualizar(false); }).catch(function(e){ LIL.listo=true; console.error('lil',e); });
   setInterval(function(){ if(!document.hidden) lilActualizar(false); }, 30*60*1000);
