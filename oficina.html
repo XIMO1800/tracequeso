@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v170';
+var VER = 'v171';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4516,7 +4516,7 @@ function vistaLil(){
   document.querySelectorAll('[data-lt]').forEach(function(b){ b.onclick=function(){ LIL.tab=b.getAttribute('data-lt'); vistaLil(); }; });
   ({avisos:lilVAvisos,gan:lilVGan,cis:lilVCis,dep:lilVDep}[LIL.tab]||lilVAvisos)();
 }
-var LIL_CSS='<style>#lil-c tr.ln{cursor:pointer}#lil-c tr.ln:hover>td{background:#faf3e8}#lil-c tr.sel>td{background:#f1e4d0!important;font-weight:700}#lil-c tr.dia>td{background:var(--surface2);font-weight:700;color:var(--brand);cursor:default}#lil-c table table{width:auto;min-width:62%;background:#fff;border:1px solid var(--line);margin:0 0 12px}#lil-c table table th{position:static;box-shadow:none;cursor:default}#lil-c .det table tbody tr:hover td{background:#faf3e8}#lil-c .det>td{padding:12px 8px 18px 34px;white-space:normal;background:#fff!important;cursor:default}#lil-c b.ro{color:var(--bad)}#lil-c tr.ln>td:nth-child(2),#lil-c tr.ln>td:last-child{white-space:normal}#lil-c .kpi:hover{background:#faf3e8!important}#lil-c .kpi.on{background:#f1e4d0!important}#lil-c .fl{color:var(--brand);font-size:18px;font-weight:700;width:22px}</style>';
+var LIL_CSS='<style>#lil-c tr.ln{cursor:pointer}#lil-c tr.ln:hover>td{background:#faf3e8}#lil-c tr.sel>td{background:#f1e4d0!important;font-weight:700}#lil-c tr.dia>td{background:var(--surface2);font-weight:700;color:var(--brand);cursor:default}#lil-c table table{width:auto;min-width:62%;background:#fff;border:1px solid var(--line);margin:0 0 12px}#lil-c table table th{position:static;box-shadow:none;cursor:default}#lil-c .det table tbody tr:hover td{background:#faf3e8}#lil-c .det>td{padding:12px 8px 18px 34px;white-space:normal;background:#fff!important;cursor:default}#lil-c b.ro{color:var(--bad)}#lil-c tr.ln>td:nth-child(2),#lil-c tr.ln>td:last-child{white-space:normal}#lil-c .kpi:hover{background:#faf3e8!important}#lil-c .kpi.on{background:#f1e4d0!important}#lil-c tr.det:hover td{background:#fff}#lil-c tr.lz:hover>td{background:#faf3e8!important}#lil-c tr.lz{cursor:pointer}#lil-c tr.lz .fl{font-size:14px}#lil-c tr.tg>td{border-top:3px solid #5d4a4c!important;background:#f7f0e7!important;font-size:16px}#lil-c tr.tc>td{background:#e8eef6!important;color:#24477a;font-size:16px}#lil-c tr.td>td{border-top:3px solid #5d4a4c!important;background:#fff!important;font-size:17px;padding-top:9px;padding-bottom:9px}#lil-c .lzb{border:1px solid var(--line);padding:10px 14px 4px;margin:0 0 14px;max-width:900px;background:#fff}#lil-c .lzb h4{margin:0 0 4px;font-size:17px;color:var(--brand)}#lil-c .lzb h4 small{margin-left:10px;font-size:13px;font-weight:500;color:var(--muted)}#lil-c table.lzt{min-width:0;width:100%;margin-top:4px}#lil-c .lzt th,#lil-c .lzt td{padding:5px 6px}#lil-c .lzt .el{background:#f1e4d0!important;border-left:2px solid var(--brand);border-right:2px solid var(--brand)}#lil-c tr.lzd>td{background:#fff!important;cursor:default;padding:10px}#lil-c .fl{color:var(--brand);font-size:18px;font-weight:700;width:22px}</style>';
 var LIL_RES=['Muestra mal cogida','Botes cambiados','Agua de arrastre','Está bien'];
 function lilMeses(){ return Object.keys(LIL.per).sort().reverse(); }
 function lilVAvisos(){
@@ -4540,7 +4540,8 @@ function lilVAvisos(){
   document.querySelectorAll('[data-lr]').forEach(function(b){ b.onclick=function(){ lilRevisar(b.getAttribute('data-id'), b.getAttribute('data-lr')); }; });
 }
 function lilDet(a){
-  var h=''; if(a.x) h+=lilGraf(LIL.G[a.gan]||[], a.f)+(a.R?'<p style="margin:0 0 10px">El laboratorio no la cuenta en la media del mes.</p>':'');
+  var h=''; if(a.x) h+=lilBloque(a.gan, a.f)+(a.R?'<p style="margin:0 0 10px">El laboratorio no la cuenta en la media del mes.</p>':'');
+  if(a.x){ var ca=lilCambio(a.x); h+='<p style="margin:0 0 10px">'+(ca?'<b>Puede ser un cambio de botes con '+esc(ca.n)+' · '+LIL_NE[ca.e]+'</b>: ese día dio '+lil2(ca.g)+' y lo suyo es '+lil2(ca.mg)+'.':'Nadie de ese camión tiene lo contrario: no parece un cambio de botes.')+'</p>'; }
   if(a.x && a.t==='Agua') h+='<p style="margin:0 0 10px">Crioscopía −0,'+Math.round(a.x.cr)+' (lo suyo −0,'+Math.round(a.x.mc)+') · proteína '+lil2(a.x.p)+' (lo suyo '+lil2(a.x.mp)+')</p>';
   [a.cis,a.cis2].forEach(function(k){ if(k&&LIL.C[k]) h+=lilTabCis(LIL.C[k]); });
   if(a.dep){ var o=LIL.dep.filter(function(d){ return d.k===a.dep; })[0]; if(o) h+=lilTabDep(o); }
@@ -4551,30 +4552,67 @@ function lilDet(a){
 }
 function lilTabCis(o){
   return '<table><thead><tr><th>Cisterna '+esc(o.d)+' · '+lilF(o.fr)+'</th><th style="text-align:right">Litros</th><th style="text-align:right">Grasa</th><th style="text-align:right">Lo suyo</th><th style="text-align:right">Proteína</th><th style="text-align:right">Crioscopía</th></tr></thead><tbody>'
-    +o.g.map(function(z){ var x=z.x; return '<tr class="nolink"><td>'+esc(x?x.n:lilNombre(z.c))+(z.de?' · <b>del '+esc(z.de)+'</b>':(z.arr&&/[OD]/.test(z.e)&&/^\d[VC]/i.test(o.d)?' · arrastre':''))+'</td><td class="num">'+fmtN(z.l)+'</td>'+(x?'<td class="num">'+(x.mal?'<b class="ro">':'')+lil2(x.g)+(x.mal?'</b>':'')+'</td><td class="num">'+lil2(x.mg)+'</td><td class="num">'+lil2(x.p)+'</td><td class="num">−0,'+Math.round(x.cr)+'</td>':'<td colspan="4">Sin analítica</td>')+'</tr>'; }).join('')
+    +o.g.map(function(z){ var x=z.x; return '<tr class="'+(x?'lz':'nolink')+'"'+(x?' data-lz="'+z.c+z.e+'|'+x.f+'" title="Ver sus muestras"':'')+'><td>'+(x?'<span class="fl">▸</span> ':'')+esc(x?x.n:lilNombre(z.c))+(z.de?' · <b>del '+esc(z.de)+'</b>':(z.arr&&/[OD]/.test(z.e)&&/^\d[VC]/i.test(o.d)?' · arrastre':''))+'</td><td class="num">'+fmtN(z.l)+'</td>'+(x?'<td class="num">'+(x.mal?'<b class="ro">':'')+lil2(x.g)+(x.mal?'</b>':'')+'</td><td class="num">'+lil2(x.mg)+'</td><td class="num">'+lil2(x.p)+'</td><td class="num">−0,'+Math.round(x.cr)+'</td>':'<td colspan="4">Sin analítica</td>')+'</tr>'; }).join('')
     // (v170) Las tres líneas del «Informe diario de cisternas» del programa de gestión: ganaderos, cisterna (contador y muestra) y diferencia
-    +(function(){ var c=function(t,l,g,p,q){ return '<tr class="nolink"><td><b>'+t+'</b></td><td class="num">'+l+'</td><td class="num">'+g+'</td><td></td><td class="num">'+p+'</td><td class="num">'+q+'</td></tr>'; };
+    +(function(){ var c=function(t,l,g,p,q,cl){ return '<tr class="nolink '+cl+'"><td><b>'+t+'</b></td><td class="num">'+l+'</td><td class="num">'+g+'</td><td></td><td class="num">'+p+'</td><td class="num">'+q+'</td></tr>'; };
       var sg=function(x,n,mal){ return '<b'+(mal?' class="ro"':'')+'>'+(x<0?'−':(x>0?'+':''))+n(Math.abs(x))+'</b>'; }, L=function(x){ return fmtN(Math.round(x)); }, cr=function(x){ return (Math.round(x)/1000).toFixed(3).replace('.',','); };
-      var hc=o.con!=null, hx=!!o.x, he=o.eg!=null, h=c('Total ganaderos',L(o.l),he?lil2(o.eg):'—',he?lil2(o.ep):'—',he?'−'+cr(o.ec):'—');
-      h+=c('Total cisterna',hc?L(o.con):'—',hx?lil2(o.x.g):'—',hx?lil2(o.x.p):'—',hx?'−'+cr(o.x.cr):'—');
-      return h+c('Diferencia',hc?sg(o.con-o.l,L,Math.abs(o.con-o.l)>=80):'',he&&hx?sg(o.dif,lil2,Math.abs(o.dif)>.2):'',he&&hx?sg(o.x.p-o.ep,lil2,Math.abs(o.x.p-o.ep)>.2):'',he&&hx?sg(Math.round(o.x.cr-o.ec),cr,o.ag>.03):''); })()+'</tbody></table>'+(lilOveja(o)?'<p style="margin:-4px 0 10px">'+lilOveja(o)+'</p>':'');
+      var hc=o.con!=null, hx=!!o.x, he=o.eg!=null, h=c('Total ganaderos',L(o.l),he?lil2(o.eg):'—',he?lil2(o.ep):'—',he?'−'+cr(o.ec):'—','tg');
+      h+=c('Total cisterna',hc?L(o.con):'—',hx?lil2(o.x.g):'—',hx?lil2(o.x.p):'—',hx?'−'+cr(o.x.cr):'—','tc');
+      return h+c('Diferencia',hc?sg(o.con-o.l,L,Math.abs(o.con-o.l)>=80):'',he&&hx?sg(o.dif,lil2,Math.abs(o.dif)>.2):'',he&&hx?sg(o.x.p-o.ep,lil2,Math.abs(o.x.p-o.ep)>.2):'',he&&hx?sg(Math.round(o.x.cr-o.ec),cr,o.ag>.03):'','td'); })()+'</tbody></table>'+(lilOveja(o)?'<p style="margin:-4px 0 10px">'+lilOveja(o)+'</p>':'');
 }
+document.addEventListener('click', function(e){   // (v171) pinchar un ganadero dentro de la cisterna: sus muestras debajo
+  var t=e.target.closest&&e.target.closest('tr[data-lz]'); if(!t) return;
+  var n=t.nextElementSibling, ab=n&&n.classList.contains('lzd'); t.querySelector('.fl').textContent=ab?'▸':'▾';
+  if(ab){ t.parentNode.removeChild(n); return; }
+  var q=t.getAttribute('data-lz').split('|'), tr=document.createElement('tr'); tr.className='lzd nolink';
+  tr.innerHTML='<td colspan="6">'+lilBloque(q[0],q[1])+'</td>'; t.parentNode.insertBefore(tr,n);
+});
 function lilNombre(c){ var r=''; Object.keys(LIL.G||{}).forEach(function(k){ if(!r&&k.slice(0,-1)===c) r=LIL.G[k][0].n; }); return r||c; }
 function lilTabDep(o){
   return '<table><thead><tr><th>Depósito '+esc(o.dep)+' · '+lilF(o.f)+'</th><th style="text-align:right">Litros</th><th style="text-align:right">Grasa</th></tr></thead><tbody>'
     +o.comps.map(function(r){ var x=LIL.m.filter(function(z){ return z.k&&z.f===o.f&&(z.c==='R'+r[1]||z.c===String(r[1]).slice(0,2)); })[0]; return '<tr class="nolink"><td>'+esc(r[1])+'</td><td class="num">'+fmtN(r[4])+'</td><td class="num">'+(x?lil2(x.g):'—')+'</td></tr>'; }).join('')
     +(o.agua?'<tr class="nolink"><td>Agua de arrastre</td><td class="num">'+fmtN(o.agua)+'</td><td></td></tr>':'')+'<tr class="nolink"><td><b>Tocaba</b></td><td></td><td class="num">'+lil2(o.e)+'</td></tr><tr class="nolink"><td><b>Muestra del depósito</b></td><td></td><td class="num"><b'+(Math.abs(o.dif)>.2?' class="ro"':'')+'>'+lil2(o.g)+'</b></td></tr></tbody></table>';
 }
-// Gráfica de la grasa de un ganadero (últimas 30 muestras hasta la que se mira y 8 después)
+// (v171) Gráfica de la grasa de UN ganadero: cada punto es una muestra, separada por meses, con «lo suyo» en línea de puntos.
+// Un pico exagerado no aplasta el resto: se corta arriba (o abajo) y se escribe su valor.
 function lilGraf(v, f){
-  var i=v.length-1; if(f) v.forEach(function(d,j){ if(d.f===f) i=j; }); v=v.slice(Math.max(0,i-29),i+9); if(v.length<3) return '';
-  var W=760,H=150,g=v.map(function(d){return d.g;}), a=Math.min.apply(null,g), b=Math.max.apply(null,g), m=(b-a)*.12||.3; a-=m; b+=m;
-  var X=function(j){ return 44+j*(W-60)/(v.length-1); }, Y=function(y){ return 12+(b-y)*(H-40)/(b-a); };
-  return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:'+W+'px;display:block;margin-bottom:8px;font-family:inherit">'
-    +[a+m,(a+b)/2,b-m].map(function(y){ return '<line x1="44" x2="'+(W-16)+'" y1="'+Y(y)+'" y2="'+Y(y)+'" stroke="#e6ddd3"/><text x="38" y="'+(Y(y)+4)+'" text-anchor="end" font-size="11" fill="#6a5f61">'+lil2(y)+'</text>'; }).join('')
-    +'<polyline fill="none" stroke="#862133" stroke-width="1.8" points="'+v.map(function(d,j){ return X(j).toFixed(1)+','+Y(d.g).toFixed(1); }).join(' ')+'"/>'
-    +v.map(function(d,j){ var s=d.f===f; return '<circle cx="'+X(j).toFixed(1)+'" cy="'+Y(d.g).toFixed(1)+'" r="'+(s?6:3)+'" fill="'+(s?'#c8102e':'#862133')+'"><title>'+lilF(d.f)+' · '+lil2(d.g)+'</title></circle>'; }).join('')
-    +[0,v.length>>1,v.length-1].map(function(j,q){ return '<text x="'+X(j)+'" y="'+(H-6)+'" font-size="11" fill="#6a5f61" text-anchor="'+['start','middle','end'][q]+'">'+lilF(v[j].f)+'</text>'; }).join('')+'</svg>';
+  var i=v.length-1; if(f) v.forEach(function(d,j){ if(d.f===f) i=j; }); v=v.slice(Math.max(0,i-24),i+11); if(v.length<3) return '';
+  var W=860,H=210,L=46,R=16,T=26,B=40, so=v.map(function(d){return d.g;}).sort(function(x,y){return x-y;}), q=function(p){ return so[Math.round((so.length-1)*p)]; }, iq=Math.max(q(.75)-q(.25),q(.5)*.05);
+  var lo=Math.max(so[0],q(.25)-2.5*iq), hi=Math.min(so[so.length-1],q(.75)+2.5*iq), m=(hi-lo)*.15||.3; lo-=m; hi+=m;
+  var ms=function(f){ return new Date(+f.slice(0,4),+f.slice(4,6)-1,+f.slice(6)).getTime(); }, t0=ms(v[0].f), t1=ms(v[v.length-1].f);
+  var X=function(f){ return L+8+(ms(f)-t0)*(W-L-R-16)/((t1-t0)||1); }, Y=function(y){ return T+(hi-Math.max(lo,Math.min(hi,y)))*(H-T-B)/(hi-lo); };
+  var N=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'], h='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:'+W+'px;display:block;font-family:inherit">';
+  // Meses: franja alterna, raya de separación y nombre debajo
+  var mm=[]; v.forEach(function(d){ var k=d.f.slice(0,6); if(mm.indexOf(k)<0) mm.push(k); });
+  mm.forEach(function(k,j){ var z=+k.slice(4)-1, xa=j?X(k+'01'):L, sg=mm[j+1], xb=sg?X(sg+'01'):W-R;
+    h+='<rect x="'+xa+'" y="'+T+'" width="'+Math.max(0,xb-xa)+'" height="'+(H-T-B)+'" fill="'+(j%2?'#faf3e8':'#fff')+'"/>'+(j?'<line x1="'+xa+'" x2="'+xa+'" y1="'+(T-8)+'" y2="'+(H-B+22)+'" stroke="#b9a58c" stroke-width="1.5"/>':'');
+    if(xb-xa>34) h+='<text x="'+((xa+xb)/2)+'" y="'+(H-B+20)+'" text-anchor="middle" font-size="13" font-weight="700" fill="#5d4a4c">'+(xb-xa>80?N[z]:N[z].slice(0,3))+'</text>'; });
+  [lo+m,(lo+hi)/2,hi-m].forEach(function(y){ h+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(y)+'" y2="'+Y(y)+'" stroke="#e6ddd3"/><text x="'+(L-6)+'" y="'+(Y(y)+4)+'" text-anchor="end" font-size="12" fill="#6a5f61">'+lil2(y)+'</text>'; });
+  var sel=f?v.filter(function(d){ return d.f===f; })[0]:null;
+  if(sel&&sel.mg!=null) h+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(sel.mg)+'" y2="'+Y(sel.mg)+'" stroke="#24477a" stroke-width="1.5" stroke-dasharray="6 4"/>';
+  h+='<polyline fill="none" stroke="#862133" stroke-width="1.8" points="'+v.map(function(d){ return X(d.f).toFixed(1)+','+Y(d.g).toFixed(1); }).join(' ')+'"/>';
+  v.forEach(function(d){ var es=sel===d, fu=d.g>hi||d.g<lo, x=X(d.f), y=Y(d.g);
+    h+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(es?7:3.5)+'" fill="'+(es?'#c8102e':'#862133')+'"><title>'+lilF(d.f)+' · '+lil2(d.g)+'</title></circle>';
+    if(es||fu) h+='<text x="'+Math.max(L+40,Math.min(W-R-40,x)).toFixed(1)+'" y="'+Math.max(12,y-12).toFixed(1)+'" text-anchor="middle" font-size="13" font-weight="700" fill="'+(es?'#c8102e':'#1d1618')+'">'+lilF(d.f).slice(0,5)+' · '+lil2(d.g)+'</text>'; });
+  return h+'</svg>';
+}
+// Las muestras de un ganadero alrededor de un día: gráfica y las 5 de antes y 5 de después
+function lilBloque(k, f){
+  var v=LIL.G[k]||[]; if(!v.length) return ''; var i=v.length-1; v.forEach(function(d,j){ if(d.f===f) i=j; }); var w=v.slice(Math.max(0,i-5),i+6), s=v[i];
+  var fila=function(t,c){ return '<tr class="nolink"><td><b>'+t+'</b></td>'+w.map(function(d){ return '<td class="num'+(d.f===f?' el':'')+'">'+c(d)+'</td>'; }).join('')+'</tr>'; };
+  return '<div class="lzb"><h4>Muestras de '+esc(v[0].n)+' · '+LIL_NE[v[0].e]+'<small>grasa, una por punto'+(s.mg!=null&&f?' · - - - lo suyo: '+lil2(s.mg):'')+'</small></h4>'+lilGraf(v,f)
+    +'<table class="lzt"><thead><tr><th></th>'+w.map(function(d){ return '<th style="text-align:right"'+(d.f===f?' class="el"':'')+'>'+lilF(d.f).slice(0,5)+'</th>'; }).join('')+'</tr></thead><tbody>'
+    +fila('Grasa',function(d){ return d.mal?'<b class="ro">'+lil2(d.g)+'</b>':lil2(d.g); })+fila('Proteína',function(d){ return lil2(d.p); })+fila('Crioscopía',function(d){ return '−0,'+Math.round(d.cr); })+'</tbody></table></div>';
+}
+// ¿Botes cambiados entre dos ganaderos? Alguien del mismo día con lo contrario: cada uno con lo normal del otro, en grasa y en proteína
+function lilCambio(x){
+  if(!x||x.mg==null||Math.abs(x.dg)<.08) return null; var r=null, mejor=1e9, cam='', ks=Object.keys(LIL.C||{});
+  ks.some(function(k){ var o=LIL.C[k]; if(o.g.some(function(z){ return z.x===x&&!z.de; })){ cam=o.fr+'|'+o.d.charAt(0); return true; } });
+  if(!cam) return null;
+  ks.forEach(function(k){ var o=LIL.C[k]; if(o.fr+'|'+o.d.charAt(0)!==cam) return; o.g.forEach(function(z){ var y=z.x; if(!y||y===x||y.mg==null||(y.g===x.g&&y.p===x.p)) return;
+    var a=Math.abs(x.g-y.mg)/y.mg, b=Math.abs(y.g-x.mg)/x.mg, c=Math.abs(x.p-y.mp)/y.mp, d=Math.abs(y.p-x.mp)/x.mp;
+    if(a<.08&&b<.08&&c<.06&&d<.06&&Math.abs(y.dg)>=.08&&a+b<Math.abs(x.dg)+Math.abs(y.dg)&&a+b+c+d<mejor){ mejor=a+b+c+d; r=y; } }); });
+  return r;
 }
 function lilVGan(){
   var lt={}; ((LIL.lit||{}).rec||[]).forEach(function(q){ if(q[0]>=lilSum(LIL.ult,-60)){ var z=lt[q[2]+q[3]]||(lt[q[2]+q[3]]={l:0,d:{}}); z.l+=q[5]+q[7]+q[9]; z.d[q[0]]=1; } });
