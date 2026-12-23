@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v166';
+var VER = 'v167';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -654,10 +654,11 @@ var MENU=[
     {id:'gdes', t:'Gestión de desdoblamientos'},   // (v164) minis, desdoblamientos y cuñas; sustituye a «Tarjetones de cuñas»
     {id:'fallos', t:'Detectar fallos de registros'},
     {id:'herr', t:'Funcionalidades diversas'},   // (v140) Joaquín 09/12: las herramientas sueltas van aquí dentro
-    {t:'Analíticas de leche', pronto:1},
+    {id:'lil', t:'Analíticas de leche'},   // (v167)
     {t:'Informes de auditoría', pronto:1}
   ]},
   {g:'ADMINISTRACIÓN', items:[
+    {id:'lil', t:'Analíticas de leche'},   // (v167) la misma: Calidad y Administración
     {t:'Recogida y recepción de leche', url:'https://ximo1800.github.io/recogida/?desde=oficina'},   // (v123) una sola entrada: es la misma app (Joaquín, 28/11)
     {t:'Albaranes', pronto:1}
   ]},
@@ -679,7 +680,7 @@ function pintarMenu(){
     g.items.forEach(function(it){
       if(it.url) h+='<button data-url="'+esc(it.url)+'">'+esc(it.t)+'<span class="ext">abre ↗</span></button>';
       else if(it.pronto) h+='<button class="dis">'+esc(it.t)+'<span class="pr">pronto</span></button>';
-      else h+='<button data-v="'+it.id+'" class="'+((VISTA===it.id||(it.id==='herr'&&esHerr(VISTA)))?'on':'')+'">'+esc(it.t)+(it.id==='mat'&&MAT.cargado?(function(){ var n=matArticulos().filter(function(a){ return a.bajo; }).length; return n?'<span class="nb" title="Artículos bajo mínimo">'+n+'</span>':''; })():'')+'</button>';
+      else h+='<button data-v="'+it.id+'" class="'+((VISTA===it.id||(it.id==='herr'&&esHerr(VISTA)))?'on':'')+'">'+esc(it.t)+(it.id==='mat'&&MAT.cargado?(function(){ var n=matArticulos().filter(function(a){ return a.bajo; }).length; return n?'<span class="nb" title="Artículos bajo mínimo">'+n+'</span>':''; })():'')+(it.id==='lil'?(function(){ var n=lilPend().length; return n?'<span class="nb" title="Muestras que mirar">'+n+'</span>':''; })():'')+'</button>';
     });
     h+='</div>';
   });
@@ -722,6 +723,7 @@ function refrescar(){
   else if(VISTA==='auditstk') vistaAudit();
   else if(VISTA==='fallos') vistaFallos();
   else if(VISTA==='gdes') vistaGestDesd();
+  else if(VISTA==='lil') vistaLil();
   else vistaInicio();
 }
 
@@ -744,6 +746,7 @@ function vistaInicio(){
   h+='<div class="kpi"><span>Registros en total</span><b>'+fmtN(ROWS.length)+'</b></div></div>';
   // (v164) Si a algún desdoblamiento, selección o palet de cuñas del último mes le falta algo, se avisa aquí
   try{ var _gdm=gdRevisar(30).length; if(_gdm) h='<div class="aviso" onclick="GD.mal=true;GD.tipo=\'\';GD.op=\'\';GD.q=\'\';ir(\'gdes\')" style="cursor:pointer;font-size:1.05rem">⚠️ <b>'+_gdm+' desdoblamiento'+(_gdm>1?'s':'')+' para revisar.</b> Pulsa aquí para verlo'+(_gdm>1?'s':'')+'.</div>'+h; }catch(e){ console.error('gdes', e); }
+  try{ h=lilAvisoInicio()+h; }catch(e){ console.error('lil', e); }   // (v167)
   h+='<div class="bloques">';
   MENU.forEach(function(g){
     h+='<div class="bloque"><h3>'+esc(g.g)+'</h3><ul>';
@@ -4281,6 +4284,280 @@ function gdCSV(){
   document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// (v167) ANALÍTICAS DE LECHE (Joaquín, 23/12): el trabajo gordo lo hace la app y
+// aquí solo sale lo que hay que mirar. Lee los ficheros del laboratorio (LILCAM) de
+// la carpeta del servidor y los cruza con los litros de la app de recogida:
+//   ganadero contra sí mismo · ganaderos → cisterna · cisternas → depósito.
+// Los ficheros NO salen del ordenador: se leen en el navegador y se guarda una copia
+// en este ordenador. Lo revisado se guarda en la misma carpeta (subcarpeta TRACEQUESO)
+// para que lo vean los demás ordenadores. Formato: claude/ANALITICAS-LILCAM.md.
+// ═══════════════════════════════════════════════════════════════════════════
+var LIL={m:[], per:{}, lit:null, rev:{}, dir:null, permiso:'', leido:0, err:'', leyendo:false, av:[], tab:'avisos', ver:'pend', mes:'', ab:{}, gan:'', listo:false};
+var LIL_API='https://script.google.com/macros/s/AKfycbx7uB5N55ZiEpH2EpCQBNsK-YI0X_7wVlkDvweUWNcBNplai0csOa34sMIEKptRdVRe/exec';
+var LIL_ESP={'0':'V','1':'O','2':'C','4':'D'}, LIL_NE={V:'Vaca',O:'Oveja',C:'Cabra',D:'D.O.',M:'Mezcla'};
+var LIL_MESES=13;
+function lilF(f){ f=String(f); return f.slice(6,8)+'/'+f.slice(4,6)+'/'+f.slice(2,4); }
+function lilSum(f,n){ f=String(f); var d=new Date(+f.slice(0,4),+f.slice(4,6)-1,+f.slice(6,8)+n); return ''+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate()); }
+function lil2(x){ return x==null||isNaN(x)?'—':Number(x).toFixed(2).replace('.',','); }
+function lilMed(a){ if(!a.length) return null; a=a.slice().sort(function(x,y){return x-y;}); var k=a.length>>1; return a.length%2?a[k]:(a[k-1]+a[k])/2; }
+function lilNom(s){ return String(s||'').trim().replace(/\s+[FA]$/,'').trim(); }
+// ── Lectura de un fichero (columnas fijas) ──
+function lilLeerTexto(t){
+  var out=[], l=t.split(/\r?\n/);
+  for(var i=0;i<l.length;i++){ var s=l[i]; if(s.slice(0,6)!=='CM0139') continue;
+    var x=s.slice(98), m=s.match(/(\d{4})(.)(\d{5})[A-Z]\d{6}(.)(\d+?)(\d\d\.\d\d)(\d\d\.\d\d)(\d{5})(\d\d\.\d\d)\s*$/); if(!m) continue;
+    var cod=s.slice(12,22).trim().split(/\s+/)[0], cis=s.slice(22,26).trim()==='C' && !/^\d/.test(cod);
+    out.push({c:cod, e:LIL_ESP[m[1].charAt(0)]||'?', k:cis?1:0, n:lilNom(s.slice(32,72)), r:cis?'':s.slice(22,26).trim(), f:s.slice(82,90), fa:s.slice(90,98),
+      g:+x.slice(0,5), p:+x.slice(5,10), es:+x.slice(10,15), b:+x.slice(20,25), cel:+x.slice(25,30), cr:+m[3], R:m[2]==='R'?1:0, q:m[5]}); }
+  return out;
+}
+// Cabecera: «0139202612  20/12/2026» = mes de los datos y día del informe
+function lilCab(t){ var m=t.match(/^0139(\d{6})\s+(\d\d)\/(\d\d)\/(\d{4})/m); return m?{per:m[1], dia:m[4]+m[3]+m[2]}:null; }
+async function lilDeFicheros(files, avance){
+  // files: [{nombre, file}]. De cada mes solo hace falta el último: trae el mes entero.
+  var best={}, i;
+  for(i=0;i<files.length;i++){ var f=files[i].file, h=lilCab(await f.slice(0,900).text()); if(!h) continue;
+    var b=best[h.per]; if(!b || h.dia>b.dia || (h.dia===b.dia && f.size>b.size)) best[h.per]={per:h.per, dia:h.dia, size:f.size, nombre:files[i].nombre, file:f}; }
+  var pers=Object.keys(best).sort().reverse().slice(0,LIL_MESES), n=0;
+  for(i=0;i<pers.length;i++){ var x=best[pers[i]], y=LIL.per[x.per];
+    if(y && (y.dia>x.dia || (y.dia===x.dia && y.size>=x.size))) continue;
+    if(avance) avance(x.per);
+    var ms=lilLeerTexto(new TextDecoder('windows-1252').decode(await x.file.arrayBuffer())); if(!ms.length) continue;
+    LIL.m=LIL.m.filter(function(z){ return z.f.slice(0,6)!==x.per; }).concat(ms); LIL.per[x.per]={dia:x.dia,size:x.size,nombre:x.nombre}; n++; }
+  return {vistos:Object.keys(best).length, nuevos:n};
+}
+// ── Carpeta del servidor ──
+async function lilCarpeta(){
+  if(!window.showDirectoryPicker){ $('lil-files').click(); return; }
+  try{ LIL.dir=await window.showDirectoryPicker({id:'lilcam', mode:'readwrite'}); }catch(e){ if(e&&e.name!=='AbortError') alert('No se ha podido abrir la carpeta: '+e.message); return; }
+  LIL.permiso='granted'; try{ await idbEscribir({lil_dir:LIL.dir}); }catch(e){}
+  lilActualizar(true);
+}
+async function lilPermiso(pedir){
+  if(!LIL.dir) return ''; var o={mode:'readwrite'};
+  try{ LIL.permiso=await LIL.dir.queryPermission(o); if(LIL.permiso!=='granted' && pedir) LIL.permiso=await LIL.dir.requestPermission(o); }catch(e){ LIL.permiso=''; }
+  return LIL.permiso;
+}
+async function lilActualizar(pedir){
+  if(LIL.leyendo) return; LIL.err='';
+  if(pedir && !LIL.dir){ lilCarpeta(); return; }
+  var ok=(await lilPermiso(pedir))==='granted'; if(!ok && !pedir && !LIL.m.length) return;
+  LIL.leyendo=true; lilPintaEst();
+  try{
+    if(ok){ var fs=[]; for await (var h of LIL.dir.values()) if(h.kind==='file' && /^\d{8}\.0139$/i.test(h.name)) fs.push(h);
+      if(!fs.length) throw new Error('en esa carpeta no hay ficheros del laboratorio (.0139)');
+      // De toda la carpeta solo se abren los que aún no se han leído
+      var ya=LIL.vistos||(LIL.vistos={}), ab=[];
+      for(var i=0;i<fs.length;i++){ var f=await fs[i].getFile(), k=f.size+'|'+f.lastModified; if(ya[fs[i].name]===k) continue; ab.push({nombre:fs[i].name,file:f,k:k}); }
+      await lilDeFicheros(ab); ab.forEach(function(a){ ya[a.nombre]=a.k; }); LIL.leido=Date.now(); await lilRevSync(); }
+  }catch(e){ LIL.err='No se ha podido leer la carpeta: '+e.message; }
+  await lilLitros();
+  LIL.leyendo=false; lilGuardar(); lilAnaliza(); lilRefresca();
+}
+function lilGuardar(){ return idbEscribir({lil:{v:1,m:LIL.m,per:LIL.per,lit:LIL.lit,rev:LIL.rev,leido:LIL.leido,vistos:LIL.vistos||{}}}).catch(function(){}); }
+async function lilManual(inp){ var fs=[].slice.call(inp.files||[]).map(function(f){ return {nombre:f.name,file:f}; }); inp.value=''; if(!fs.length) return;
+  LIL.leyendo=true; lilPintaEst(); var r={vistos:0}; try{ r=await lilDeFicheros(fs); }catch(e){ LIL.err=e.message; }
+  if(!r.vistos) LIL.err='Esos ficheros no son del laboratorio.'; else LIL.leido=Date.now();
+  await lilLitros(); LIL.leyendo=false; lilGuardar(); lilAnaliza(); lilRefresca(); }
+// Litros y destinos: de la app de recogida, con el PIN con el que se ha entrado (igual que al abrir Recogida desde aquí)
+async function lilLitros(){
+  var pin=''; try{ var s=JSON.parse(localStorage.getItem('tq_sesion')||'null'); pin=s&&s.u?String(s.u.pin||''):''; }catch(e){}
+  if(!pin || LIL.sinLitros==='PIN') return;
+  try{ var d=new Date(); d.setMonth(d.getMonth()-LIL_MESES);
+    var j=await (await fetch(LIL_API,{method:'POST',body:JSON.stringify({accion:'litrosAnaliticas',pin:pin,dev:'OFICINA',desde:fDia(d)})})).json();
+    if(j&&j.ok){ LIL.lit={rec:j.rec,dep:j.dep,agua:j.agua}; LIL.sinLitros=''; } else LIL.sinLitros=/PIN|intentos|desconocida/i.test(j&&j.error||'')?'PIN':'red';
+  }catch(e){ LIL.sinLitros='red'; }
+}
+// ── Lo revisado: en la carpeta del servidor, para todos los ordenadores ──
+async function lilRevSync(){
+  if(!LIL.dir || LIL.permiso!=='granted') return false;
+  try{ var d=await LIL.dir.getDirectoryHandle('TRACEQUESO',{create:true}), h=await d.getFileHandle('analiticas-revisadas.json',{create:true}), t=await (await h.getFile()).text(), o={};
+    if(t.trim()){ o=JSON.parse(t); } var antes=JSON.stringify(o);
+    Object.keys(o).forEach(function(k){ if(!LIL.rev[k] || (o[k].ts||0)>(LIL.rev[k].ts||0)) LIL.rev[k]=o[k]; });
+    var des=JSON.stringify(LIL.rev); if(des!==antes && Object.keys(LIL.rev).length){ var w=await h.createWritable(); await w.write(des); await w.close(); }
+    return true; }catch(e){ console.error('lilRev',e); return false; }
+}
+function lilRevisar(id, res){
+  var nota=$('lil-nota')?$('lil-nota').value.trim():''; if(document.activeElement) document.activeElement.blur();
+  LIL.rev[id]={res:res, nota:nota, quien:(CU&&CU.n)||'', ts:Date.now()}; delete LIL.ab[id];
+  lilGuardar(); lilRefresca(); lilRevSync().then(function(ok){ if(ok) lilGuardar(); });
+}
+// ── Análisis ──
+// Avisos: {id,f,niv(2 mirar,1 leve),t(tipo),quien,que,sal,nor,mala,cis(clave de cisterna),gan(clave de ganadero)}
+function lilAnaliza(){
+  var S={}, G={}, K={}, av=[], i;
+  LIL.m.forEach(function(d){ if(!(d.g>0.5)) return; var k=d.k?('K'+d.c+'|'+d.f):(d.c+d.e+'|'+d.f); (S[k]||(S[k]=[])).push(d); });
+  // Varias muestras del mismo sitio el mismo día: se usa la media
+  var X={}; Object.keys(S).forEach(function(k){ var v=S[k], n=v.length, o=Object.assign({},v[0]); if(n>1){ ['g','p','cr','es'].forEach(function(c){ o[c]=v.reduce(function(a,b){ return a+b[c]; },0)/n; }); o.nm=n; o.R=v.every(function(z){ return z.R; })?1:0; o.todas=v; } X[k]=o; if(!o.k) (G[o.c+o.e]||(G[o.c+o.e]=[])).push(o); });
+  Object.keys(G).forEach(function(k){ var v=G[k].sort(function(a,b){ return a.f<b.f?-1:1; });
+    v.forEach(function(d,i){ var ot=v.slice(Math.max(0,i-5),i).concat(v.slice(i+1,i+5)); if(ot.length<4) return;
+      d.mg=lilMed(ot.map(function(z){return z.g;})); d.mp=lilMed(ot.map(function(z){return z.p;})); d.mc=lilMed(ot.map(function(z){return z.cr;}));
+      d.ag=1-d.cr/d.mc; d.dp=1-d.p/d.mp; d.dg=d.g/d.mg-1;
+      d.mal=(d.ag>.03&&d.dp>.025)?'agua':(Math.abs(d.dg)>.12?'pico':''); }); });
+  // Recogidas por ruta y día. El laboratorio a veces pone la fecha un día antes: se prueba el mismo día, el anterior y el siguiente
+  var V={}, C={}, L=LIL.lit||{rec:[],dep:[],agua:[]};
+  L.rec.forEach(function(r){ var k=r[0]+'|'+(r[4]||'').charAt(0); (V[k]||(V[k]=[])).push(r); });
+  Object.keys(V).forEach(function(k){ var f=k.split('|')[0], best=0, bn=-1; [0,-1,1].forEach(function(o){ var n=V[k].filter(function(r){ return X[r[2]+r[3]+'|'+lilSum(f,o)]; }).length; if(n>bn){ bn=n; best=o; } });
+    var fl=lilSum(f,best);
+    V[k].forEach(function(r){ [[4,5],[6,7],[8,9]].forEach(function(q){ if(!r[q[0]]||!(r[q[1]]>0)) return; var c=r[q[0]]+'|'+fl, o=C[c]||(C[c]={k:c, d:r[q[0]], f:fl, fr:f, l:0, g:[]}); o.l+=r[q[1]]; o.g.push({c:r[2],e:r[3],l:r[q[1]],x:X[r[2]+r[3]+'|'+fl]||null}); }); }); });
+  var porD={};
+  Object.keys(C).forEach(function(k){ var o=C[k], s=0,g=0,p=0,c=0,gn=0; o.x=X['KR'+o.d+'|'+o.f]||null;
+    o.g.forEach(function(z){ if(!z.x) return; s+=z.l; g+=z.l*z.x.g; p+=z.l*z.x.p; c+=z.l*z.x.cr; gn+=z.l*(z.x.mg||z.x.g); });
+    o.ok=s>=o.l*.97; if(!s||!o.ok||!o.x) return; o.eg=g/s; o.ep=p/s; o.ec=c/s; o.en=gn/s; o.dif=o.x.g-o.eg; o.ag=1-o.x.cr/o.ec; o.dp=1-o.x.p/o.ep; (porD[o.d]||(porD[o.d]=[])).push(o); });
+  LIL.uso={}; Object.keys(porD).forEach(function(d){ var v=porD[d].sort(function(a,b){ return a.f<b.f?-1:1; }).slice(-40); LIL.uso[d]={n:v.length, dif:lilMed(v.map(function(o){return o.dif;})), ag:lilMed(v.map(function(o){return o.ag;})), ok:v.filter(function(o){ return Math.abs(o.dif)<=.2; }).length}; });
+  var deG={}; Object.keys(C).forEach(function(k){ C[k].g.forEach(function(z){ (deG[z.c+z.e+'|'+C[k].f]||(deG[z.c+z.e+'|'+C[k].f]=[])).push({o:C[k],l:z.l}); }); });
+  var hecho={}, nom=function(x){ return x.n; };
+  function avG(d, o, extra){ var id='G|'+d.c+d.e+'|'+d.f; if(hecho[id]) return; hecho[id]=1;
+    var agua=d.mal==='agua';
+    av.push(Object.assign({id:id,f:d.f,t:agua?'Agua':'Grasa',quien:d.n,esp:d.e,que:agua?('Señal de agua · '+Math.round(d.ag*100)+' %'):(d.g>d.mg?'Grasa alta':'Grasa baja'),sal:d.g,nor:d.mg,cis:o?o.k:'',cg:o&&o.x?o.x.g:null,gan:d.c+d.e,R:d.R,x:d},extra)); }
+  // Botes cambiados: dos cisternas del mismo día con el error al revés
+  var ks=Object.keys(C).filter(function(k){ return C[k].dif!=null; });
+  ks.forEach(function(a){ ks.forEach(function(b){ if(a>=b||C[a].f!==C[b].f) return; var A=C[a],B=C[b]; if(Math.abs(A.dif)<.5||Math.abs(B.dif)<.5||A.dif*B.dif>0) return;
+    if(Math.abs(A.x.g-B.eg)<.45*Math.abs(A.dif) && Math.abs(B.x.g-A.eg)<.45*Math.abs(B.dif)){ A.cam=B.d; B.cam=A.d;
+      av.push({id:'B|'+A.d+B.d+'|'+A.f,f:A.f,t:'Bote',quien:'Cisternas '+A.d+' y '+B.d,que:'Botes cambiados',sal:A.x.g,nor:A.eg,mala:'Las dos cisternas',niv:2,cis:A.k,cis2:B.k}); } }); });
+  // Cisternas que no cuadran: ¿ganadero o cisterna?
+  ks.forEach(function(k){ var o=C[k]; if(o.cam) return; var u=LIL.uso[o.d]||{dif:0,ag:0}, base=u.n>=8?u:{dif:0,ag:0};
+    var agua=o.ag>.03&&o.dp>.025&&(o.ag-Math.max(0,base.ag))>.03, mal=Math.abs(o.dif)>=.3&&Math.abs(o.dif-base.dif)>=.3; if(!agua&&!mal) return;
+    // el ganadero que, puesto en su valor normal, hace que la cisterna cuadre
+    var cul=null, mej=Math.abs(o.dif); o.g.forEach(function(z){ if(!z.x||z.x.mg==null) return; var d2=Math.abs(o.x.g-(o.eg+z.l/o.l*(z.x.mg-z.x.g))); if(d2<mej-1e-6){ mej=d2; cul=z; } });
+    if(!agua && cul && mej<=Math.max(.2,Math.abs(o.dif)*.5) && Math.abs(cul.x.dg)>.06){ if(!cul.x.mal) cul.x.mal='pico'; avG(cul.x,o,{mala:'La del ganadero',niv:o.l>=300?2:1}); return; }
+    av.push({id:'C|'+k,f:o.f,t:agua?'Agua':'Cisterna',quien:'Cisterna '+o.d,que:agua?('Señal de agua · '+Math.round(o.ag*100)+' %'):('No cuadra: '+(o.dif>0?'+':'−')+lil2(Math.abs(o.dif))),sal:o.x.g,nor:o.eg,mala:'La de la cisterna',niv:(o.l>=300&&(agua||Math.abs(o.dif)>=.4))?2:1,cis:k}); });
+  // Muestras raras de ganadero que no han salido ya
+  Object.keys(G).forEach(function(k){ G[k].forEach(function(d){ if(!d.mal) return; var q=(deG[k+'|'+d.f]||[]).slice().sort(function(a,b){ return b.l-a.l; })[0], o=q&&q.o, m='', n=2, ql=q?q.l:0;
+    if(o){ ql=0; o.g.forEach(function(z){ if(z.x&&z.x.g===d.g&&z.x.p===d.p&&z.x.cr===d.cr&&z.x.cel===d.cel) ql+=z.l; }); }   // dos códigos con la misma muestra: cuentan juntos
+    if(!o||o.dif==null){ m='Sin contraste'; n=(d.mal==='agua'||Math.abs(d.dg)>.2)&&!(o&&ql<100)?2:1; }
+    else { var ef=Math.abs(ql/o.l*(d.g-d.mg)), efa=ql/o.l*d.ag;
+      if(d.mal==='agua'?efa>=.025:ef>=.2){ var conf=d.mal==='agua'?(Math.abs(o.ag)<efa*.5):Math.abs(o.dif)<ef*.5; m=conf?(d.mal==='agua'?'La cisterna también la nota':'Ninguna: la leche venía así'):'La del ganadero'; n=conf?(d.mal==='agua'?2:1):2; }
+      else { m='Poca leche: no se sabe'; n=1; } }
+    avG(d,o,{mala:m,niv:n}); }); });
+  // Cisternas → depósito
+  var D={}; L.dep.forEach(function(r){ var k=r[0]+'|'+r[3]; (D[k]||(D[k]=[])).push(r); }); LIL.dep=[];
+  var ag={}; L.agua.forEach(function(r){ var k=r[0]+'|'+r[1]; ag[k]=(ag[k]||0)+r[2]; });
+  var depX={}; Object.keys(X).forEach(function(k){ var m=k.match(/^KD(\d)(.)\|(\d+)$/); if(m) (depX[m[3]+'|'+m[1]]||(depX[m[3]+'|'+m[1]]=[])).push(X[k]); });
+  Object.keys(D).forEach(function(k){ var x=depX[k]; if(!x) return; var f=k.split('|')[0], l=0,s=0,g=0; D[k].forEach(function(r){ var y=X['KR'+r[1]+'|'+f]||X['K'+String(r[1]).slice(0,2)+'|'+f]; l+=r[4]; if(y){ s+=r[4]; g+=r[4]*y.g; } });
+    if(!l||s<l*.95) return; var w=ag[k]||0, e=g/(s+w), ms=[]; x.forEach(function(z){ (z.todas||[z]).forEach(function(q){ ms.push(q.g); }); }); var m=ms.slice().sort(function(a,b){ return Math.abs(a-e)-Math.abs(b-e); })[0];
+    var o={k:k,f:f,dep:k.split('|')[1],n:x[0].n,l:l,agua:w,e:e,g:m,dif:m-e,comps:D[k]}; LIL.dep.push(o);
+    if(Math.abs(o.dif)>=.3) av.push({id:'D|'+k,f:f,t:'Depósito',quien:'Depósito '+o.dep,que:'No cuadra: '+(o.dif>0?'+':'−')+lil2(Math.abs(o.dif)),sal:m,nor:e,mala:'Mirar cisterna o depósito',niv:Math.abs(o.dif)>=.4?2:1,dep:k}); });
+  // Dos códigos con la misma muestra: un solo aviso con los dos nombres
+  var vis={}, fin=[]; av.forEach(function(a){ if(a.x){ var q=a.f+'|'+a.x.g+'|'+a.x.p+'|'+a.x.cr+'|'+a.x.cel; if(vis[q]){ vis[q].quien+=' / '+a.quien; vis[q].niv=Math.max(vis[q].niv,a.niv); return; } vis[q]=a; } fin.push(a); });
+  fin.sort(function(a,b){ return a.f<b.f?1:a.f>b.f?-1:(b.niv-a.niv)||(a.quien<b.quien?-1:1); });
+  LIL.av=fin; LIL.C=C; LIL.G=G; LIL.ult=LIL.m.reduce(function(a,b){ return b.f>a?b.f:a; },'');
+}
+// Lo pendiente que cuenta para el punto rojo: importante, sin revisar y de los últimos 15 días de datos
+function lilPend(){ if(!LIL.ult) return []; var l=lilSum(LIL.ult,-15); return LIL.av.filter(function(a){ return a.niv===2 && a.f>=l && !LIL.rev[a.id]; }); }
+function lilRefresca(){ pintarMenu(); if(VISTA==='lil') vistaLil(); else if(VISTA==='inicio') vistaInicio(); }
+function lilArranca(){
+  idbLeer('tq_oficina',['lil','lil_dir'],true).then(function(o){ if(o.lil&&o.lil.v===1){ ['m','per','lit','rev','leido','vistos'].forEach(function(k){ if(o.lil[k]!=null) LIL[k]=o.lil[k]; }); } LIL.dir=o.lil_dir||null; LIL.listo=true;
+    if(LIL.m.length){ lilAnaliza(); lilRefresca(); } else if(VISTA==='lil') vistaLil(); lilActualizar(false); }).catch(function(e){ LIL.listo=true; console.error('lil',e); });
+  setInterval(function(){ if(!document.hidden) lilActualizar(false); }, 30*60*1000);
+}
+function lilAvisoInicio(){
+  var n=lilPend().length, h='';
+  if(n) h='<div class="aviso" onclick="LIL.tab=\'avisos\';LIL.ver=\'pend\';LIL.mes=\'\';ir(\'lil\')" style="cursor:pointer;font-size:1.05rem">🥛 <b>Analíticas: '+n+' cosa'+(n>1?'s':'')+' que mirar.</b> Pulsa aquí.</div>';
+  if(LIL.leido && LIL.dir && LIL.permiso!=='granted') h+='<div class="aviso" onclick="ir(\'lil\');lilActualizar(true)" style="cursor:pointer;font-size:1.05rem">🥛 Analíticas leídas el '+fDia(new Date(LIL.leido))+'. <b>Pulsa para leer las nuevas.</b></div>';
+  return h;
+}
+// ── Pantalla ──
+function lilPintaEst(){ var e=$('lil-est'); if(e) e.innerHTML=LIL.leyendo?'Leyendo…':((LIL.ult?'Muestras hasta el <b>'+lilF(LIL.ult)+'</b>':'')+(LIL.leido?' · leído '+fDia(new Date(LIL.leido)).slice(0,5)+' '+fHora(new Date(LIL.leido)):'')); }
+function vistaLil(){
+  if(document.activeElement&&document.activeElement.id==='lil-nota') return;   // no borrar la nota a medio escribir al ponerse al día
+  $('t-tit').textContent='Analíticas de leche'; $('t-sub').textContent='Muestras del laboratorio contrastadas con los litros de recogida y recepción';
+  var h='<input type="file" id="lil-files" multiple hidden onchange="lilManual(this)">';
+  if(!LIL.m.length){
+    $('cont').innerHTML=h+(LIL.err?'<div class="aviso">'+esc(LIL.err)+'</div>':'')+'<div class="card" style="max-width:640px"><h3>Primera vez en este ordenador</h3><p>'
+      +(window.showDirectoryPicker?'Pulsa el botón y elige la carpeta <b>LILCAM</b> del servidor (unidad V:). Si el navegador pregunta, di que sí.':'Este navegador no deja leer la carpeta sola. Ábrelo con <b>Chrome</b> o <b>Edge</b>, o elige los ficheros a mano.')
+      +'</p><p><button class="btn pri" onclick="lilCarpeta()">'+(window.showDirectoryPicker?'Elegir la carpeta':'Elegir los ficheros')+'</button> <span id="lil-est"></span></p></div>'; lilPintaEst(); return; }
+  var T=[['avisos','Avisos'],['gan','Ganaderos'],['cis','Cisternas'],['dep','Depósitos']], np=lilPend().length;
+  h+='<div style="display:flex;gap:12px;align-items:center;margin-bottom:8px"><span id="lil-est" style="color:var(--muted)"></span><button class="btn" onclick="lilActualizar(true)">'+(window.showDirectoryPicker?'Leer la carpeta':'Añadir ficheros')+'</button></div>'
+    +(LIL.err?'<div class="aviso">'+esc(LIL.err)+' <button class="btn" onclick="lilCarpeta()">Elegir la carpeta</button></div>':'')
+    +(!LIL.lit?'<div class="aviso">Sin los litros de Recogida: solo se compara cada ganadero consigo mismo.</div>':'')
+    +'<div class="tabs">'+T.map(function(t){ return '<button data-lt="'+t[0]+'" class="'+(LIL.tab===t[0]?'on':'')+'">'+t[1]+(t[0]==='avisos'&&np?'<span class="n">'+np+'</span>':'')+'</button>'; }).join('')+'</div><div id="lil-c" class="pagina"></div>'+LIL_CSS;
+  $('cont').innerHTML=h; lilPintaEst();
+  document.querySelectorAll('[data-lt]').forEach(function(b){ b.onclick=function(){ LIL.tab=b.getAttribute('data-lt'); vistaLil(); }; });
+  ({avisos:lilVAvisos,gan:lilVGan,cis:lilVCis,dep:lilVDep}[LIL.tab]||lilVAvisos)();
+}
+var LIL_CSS='<style>#lil-c tr.ln{cursor:pointer}#lil-c tr.ln:hover>td{background:#faf3e8}#lil-c tr.sel>td{background:#f1e4d0!important;font-weight:700}#lil-c tr.dia>td{background:var(--surface2);font-weight:700;color:var(--brand);cursor:default}#lil-c table table{width:auto;min-width:62%;background:#fff;border:1px solid var(--line);margin:0 0 12px}#lil-c table table th{position:static;box-shadow:none;cursor:default}#lil-c .det>td{padding:12px 8px 18px 34px;white-space:normal;background:#fff!important;cursor:default}#lil-c b.ro{color:var(--bad)}#lil-c tr.ln>td:nth-child(2),#lil-c tr.ln>td:last-child{white-space:normal}#lil-c .kpi:hover{background:#faf3e8!important}#lil-c .kpi.on{background:#f1e4d0!important}#lil-c .fl{color:var(--brand);font-size:18px;font-weight:700;width:22px}</style>';
+var LIL_RES=['Muestra mal cogida','Botes cambiados','Agua de arrastre','Está bien'];
+function lilMeses(){ return Object.keys(LIL.per).sort().reverse(); }
+function lilVAvisos(){
+  var N=['','enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'], ini=lilSum(LIL.ult,-15);
+  var base=LIL.av.filter(function(a){ return LIL.mes?a.f.slice(0,6)===LIL.mes:a.f>=ini; });
+  var gr={pend:base.filter(function(a){ return a.niv===2&&!LIL.rev[a.id]; }), leve:base.filter(function(a){ return a.niv===1&&!LIL.rev[a.id]; }), rev:base.filter(function(a){ return LIL.rev[a.id]; })};
+  var K=[['pend','Que mirar'],['leve','Leves'],['rev','Revisados']], l=gr[LIL.ver]||gr.pend;
+  var h='<div style="display:flex;gap:14px;align-items:stretch"><div class="kpis mini pl-ks" style="flex:1">'+K.map(function(k){ return '<div class="kpi'+(LIL.ver===k[0]?' on':'')+'" data-lv="'+k[0]+'"><span>'+k[1]+'</span><b>'+gr[k[0]].length+'</b></div>'; }).join('')+'</div>'
+    +'<div class="filt" style="padding:5px 10px"><label>Días<select id="lil-mes"><option value="">Últimos 15 días</option>'+lilMeses().map(function(m){ return '<option value="'+m+'"'+(LIL.mes===m?' selected':'')+'>'+N[+m.slice(4)]+' '+m.slice(0,4)+'</option>'; }).join('')+'</select></label></div></div>';
+  if(!l.length) h+='<div class="vacio">'+(LIL.ver==='pend'?'✔ Todo bien: no hay nada que mirar.':'No hay nada aquí.')+'</div>';
+  else { var ud=''; h+='<table><thead><tr><th></th><th>Quién</th><th>Qué pasa</th><th style="text-align:right">Grasa</th><th style="text-align:right">Tocaba</th><th style="text-align:right">Cisterna</th><th>La mala parece</th></tr></thead><tbody>';
+    l.forEach(function(a){ if(a.f!==ud){ ud=a.f; h+='<tr class="dia"><td colspan="7">'+['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][new Date(+a.f.slice(0,4),+a.f.slice(4,6)-1,+a.f.slice(6)).getDay()]+' '+lilF(a.f)+'</td></tr>'; }
+      var ab=!!LIL.ab[a.id], rv=LIL.rev[a.id];
+      h+='<tr class="ln'+(ab?' sel':'')+'" data-la="'+esc(a.id)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td>'+esc(a.quien)+(a.esp?' · '+LIL_NE[a.esp]:'')+'</td><td>'+esc(a.que)+'</td><td class="num"><b class="ro">'+lil2(a.sal)+'</b></td><td class="num">'+lil2(a.nor)+'</td><td class="num">'+(a.x?lil2(a.cg):'')+'</td><td>'+esc(rv?('✔ '+rv.res):a.mala)+'</td></tr>';
+      if(ab) h+='<tr class="det"><td colspan="7">'+lilDet(a)+'</td></tr>'; });
+    h+='</tbody></table>'; }
+  $('lil-c').innerHTML=h;
+  document.querySelectorAll('[data-lv]').forEach(function(b){ b.onclick=function(){ LIL.ver=b.getAttribute('data-lv'); LIL.ab={}; lilVAvisos(); }; });
+  $('lil-mes').onchange=function(){ LIL.mes=this.value; LIL.ab={}; lilVAvisos(); };
+  document.querySelectorAll('[data-la]').forEach(function(t){ t.onclick=function(){ var k=t.getAttribute('data-la'), y=LIL.ab[k]; LIL.ab={}; if(!y) LIL.ab[k]=1; lilVAvisos(); }; });
+  document.querySelectorAll('[data-lr]').forEach(function(b){ b.onclick=function(){ lilRevisar(b.getAttribute('data-id'), b.getAttribute('data-lr')); }; });
+}
+function lilDet(a){
+  var h=''; if(a.x) h+=lilGraf(LIL.G[a.gan]||[], a.f)+(a.R?'<p style="margin:0 0 10px">El laboratorio no la cuenta en la media del mes.</p>':'');
+  if(a.x && a.t==='Agua') h+='<p style="margin:0 0 10px">Crioscopía −0,'+Math.round(a.x.cr)+' (lo suyo −0,'+Math.round(a.x.mc)+') · proteína '+lil2(a.x.p)+' (lo suyo '+lil2(a.x.mp)+')</p>';
+  [a.cis,a.cis2].forEach(function(k){ if(k&&LIL.C[k]) h+=lilTabCis(LIL.C[k]); });
+  if(a.dep){ var o=LIL.dep.filter(function(d){ return d.k===a.dep; })[0]; if(o) h+=lilTabDep(o); }
+  var rv=LIL.rev[a.id];
+  if(rv) h+='<p style="margin:0"><b>'+esc(rv.res)+'</b>'+(rv.nota?' · '+esc(rv.nota):'')+' · '+esc(rv.quien)+' '+fDia(new Date(rv.ts))+'</p>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><input id="lil-nota" placeholder="Nota" style="border:1px solid var(--line);border-radius:4px;padding:7px 9px;font-size:15px;min-width:240px" value="'+esc(rv?rv.nota||'':'')+'">'+LIL_RES.map(function(r){ return '<button class="btn" data-lr="'+r+'" data-id="'+esc(a.id)+'">'+r+'</button>'; }).join('')+'</div>';
+  return h;
+}
+function lilTabCis(o){
+  return '<table><thead><tr><th>Cisterna '+esc(o.d)+' · '+lilF(o.fr)+'</th><th style="text-align:right">Litros</th><th style="text-align:right">Grasa</th><th style="text-align:right">Lo suyo</th><th style="text-align:right">Proteína</th><th style="text-align:right">Crioscopía</th></tr></thead><tbody>'
+    +o.g.map(function(z){ var x=z.x; return '<tr class="nolink"><td>'+esc(x?x.n:lilNombre(z.c))+'</td><td class="num">'+fmtN(z.l)+'</td>'+(x?'<td class="num">'+(x.mal?'<b class="ro">':'')+lil2(x.g)+(x.mal?'</b>':'')+'</td><td class="num">'+lil2(x.mg)+'</td><td class="num">'+lil2(x.p)+'</td><td class="num">−0,'+Math.round(x.cr)+'</td>':'<td colspan="4">Sin analítica</td>')+'</tr>'; }).join('')
+    +(o.eg!=null?'<tr class="nolink"><td><b>Tocaba</b></td><td class="num">'+fmtN(o.l)+'</td><td class="num">'+lil2(o.eg)+'</td><td></td><td class="num">'+lil2(o.ep)+'</td><td class="num">−0,'+Math.round(o.ec)+'</td></tr>':'')
+    +(o.x?'<tr class="nolink"><td><b>Muestra de la cisterna</b></td><td></td><td class="num"><b'+(Math.abs(o.dif||0)>.2?' class="ro"':'')+'>'+lil2(o.x.g)+'</b></td><td></td><td class="num">'+lil2(o.x.p)+'</td><td class="num">−0,'+Math.round(o.x.cr)+'</td></tr>':'<tr class="nolink"><td colspan="6">Cisterna sin analítica</td></tr>')+'</tbody></table>';
+}
+function lilNombre(c){ var r=''; Object.keys(LIL.G||{}).forEach(function(k){ if(!r&&k.slice(0,-1)===c) r=LIL.G[k][0].n; }); return r||c; }
+function lilTabDep(o){
+  return '<table><thead><tr><th>Depósito '+esc(o.dep)+' · '+lilF(o.f)+'</th><th style="text-align:right">Litros</th><th style="text-align:right">Grasa</th></tr></thead><tbody>'
+    +o.comps.map(function(r){ var x=LIL.m.filter(function(z){ return z.k&&z.f===o.f&&(z.c==='R'+r[1]||z.c===String(r[1]).slice(0,2)); })[0]; return '<tr class="nolink"><td>'+esc(r[1])+'</td><td class="num">'+fmtN(r[4])+'</td><td class="num">'+(x?lil2(x.g):'—')+'</td></tr>'; }).join('')
+    +(o.agua?'<tr class="nolink"><td>Agua de arrastre</td><td class="num">'+fmtN(o.agua)+'</td><td></td></tr>':'')+'<tr class="nolink"><td><b>Tocaba</b></td><td></td><td class="num">'+lil2(o.e)+'</td></tr><tr class="nolink"><td><b>Muestra del depósito</b></td><td></td><td class="num"><b'+(Math.abs(o.dif)>.2?' class="ro"':'')+'>'+lil2(o.g)+'</b></td></tr></tbody></table>';
+}
+// Gráfica de la grasa de un ganadero (últimas 30 muestras hasta la que se mira y 8 después)
+function lilGraf(v, f){
+  var i=v.length-1; if(f) v.forEach(function(d,j){ if(d.f===f) i=j; }); v=v.slice(Math.max(0,i-29),i+9); if(v.length<3) return '';
+  var W=760,H=150,g=v.map(function(d){return d.g;}), a=Math.min.apply(null,g), b=Math.max.apply(null,g), m=(b-a)*.12||.3; a-=m; b+=m;
+  var X=function(j){ return 44+j*(W-60)/(v.length-1); }, Y=function(y){ return 12+(b-y)*(H-40)/(b-a); };
+  return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:'+W+'px;display:block;margin-bottom:8px;font-family:inherit">'
+    +[a+m,(a+b)/2,b-m].map(function(y){ return '<line x1="44" x2="'+(W-16)+'" y1="'+Y(y)+'" y2="'+Y(y)+'" stroke="#e6ddd3"/><text x="38" y="'+(Y(y)+4)+'" text-anchor="end" font-size="11" fill="#6a5f61">'+lil2(y)+'</text>'; }).join('')
+    +'<polyline fill="none" stroke="#862133" stroke-width="1.8" points="'+v.map(function(d,j){ return X(j).toFixed(1)+','+Y(d.g).toFixed(1); }).join(' ')+'"/>'
+    +v.map(function(d,j){ var s=d.f===f; return '<circle cx="'+X(j).toFixed(1)+'" cy="'+Y(d.g).toFixed(1)+'" r="'+(s?6:3)+'" fill="'+(s?'#c8102e':'#862133')+'"><title>'+lilF(d.f)+' · '+lil2(d.g)+'</title></circle>'; }).join('')
+    +[0,v.length>>1,v.length-1].map(function(j,q){ return '<text x="'+X(j)+'" y="'+(H-6)+'" font-size="11" fill="#6a5f61" text-anchor="'+['start','middle','end'][q]+'">'+lilF(v[j].f)+'</text>'; }).join('')+'</svg>';
+}
+function lilVGan(){
+  var lt={}; ((LIL.lit||{}).rec||[]).forEach(function(q){ if(q[0]>=lilSum(LIL.ult,-60)){ var z=lt[q[2]+q[3]]||(lt[q[2]+q[3]]={l:0,d:{}}); z.l+=q[5]+q[7]+q[9]; z.d[q[0]]=1; } });
+  var l=Object.keys(LIL.G).map(function(k){ var v=LIL.G[k], u=v[v.length-1], c=lilSum(LIL.ult,-60), r=v.filter(function(d){ return d.f>=c; }); return {k:k,li:lt[k]?Math.round(lt[k].l/Object.keys(lt[k].d).length):0,n:u.n,e:u.e,r:u.r,g:u.g,p:u.p,f:u.f,med:lilMed(r.map(function(d){return d.g;})),nm:r.length,mal:r.filter(function(d){return d.mal;}).length}; }).filter(function(x){ return x.nm; });
+  l.sort(function(a,b){ return (b.mal/b.nm*(b.li||1))-(a.mal/a.nm*(a.li||1))||(a.n<b.n?-1:1); });
+  $('lil-c').innerHTML='<table><thead><tr><th></th><th>Ganadero</th><th>Leche</th><th>Ruta</th><th style="text-align:right">Litros</th><th style="text-align:right">Última grasa</th><th style="text-align:right">Normal</th><th style="text-align:right">Proteína</th><th style="text-align:right">Raras en 60 días</th></tr></thead><tbody>'
+    +l.map(function(x){ var ab=LIL.gan===x.k; return '<tr class="ln'+(ab?' sel':'')+'" data-lg="'+x.k+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td>'+esc(x.n)+'</td><td>'+LIL_NE[x.e]+'</td><td>'+esc(x.r)+'</td><td class="num">'+(x.li?fmtN(x.li):'')+'</td><td class="num">'+lil2(x.g)+'</td><td class="num">'+lil2(x.med)+'</td><td class="num">'+lil2(x.p)+'</td><td class="num">'+(x.mal?x.mal+' de '+x.nm:'')+'</td></tr>'
+      +(ab?'<tr class="det"><td colspan="9">'+lilGraf(LIL.G[x.k])+'<table><thead><tr><th>Fecha</th><th style="text-align:right">Grasa</th><th style="text-align:right">Lo suyo</th><th style="text-align:right">Proteína</th><th style="text-align:right">Crioscopía</th><th></th></tr></thead><tbody>'+LIL.G[x.k].slice(-15).reverse().map(function(d){ return '<tr class="nolink"><td>'+lilF(d.f)+'</td><td class="num">'+(d.mal?'<b class="ro">'+lil2(d.g)+'</b>':lil2(d.g))+'</td><td class="num">'+lil2(d.mg)+'</td><td class="num">'+lil2(d.p)+'</td><td class="num">−0,'+Math.round(d.cr)+'</td><td>'+(d.mal==='agua'?'Agua':'')+(d.R?' El laboratorio no la cuenta':'')+'</td></tr>'; }).join('')+'</tbody></table></td></tr>':''); }).join('')+'</tbody></table>';
+  document.querySelectorAll('[data-lg]').forEach(function(t){ t.onclick=function(){ var k=t.getAttribute('data-lg'); LIL.gan=LIL.gan===k?'':k; lilVGan(); }; });
+}
+function lilVCis(){
+  var u=LIL.uso||{}, h='<table style="margin-bottom:18px"><thead><tr><th>Cisterna</th><th style="text-align:right">Días</th><th style="text-align:right">Cuadran</th><th style="text-align:right">Diferencia habitual</th><th style="text-align:right">Agua habitual</th></tr></thead><tbody>'
+    +Object.keys(u).sort().map(function(d){ var x=u[d]; return '<tr class="nolink"><td><b>'+esc(d)+'</b></td><td class="num">'+x.n+'</td><td class="num">'+x.ok+'</td><td class="num">'+(Math.abs(x.dif)>.2?'<b class="ro">':'<b>')+(x.dif<0?'−':'+')+lil2(Math.abs(x.dif))+'</b></td><td class="num">'+(x.ag>.03?'<b class="ro">'+(x.ag*100).toFixed(0)+' %</b>':(x.ag>.01?(x.ag*100).toFixed(0)+' %':''))+'</td></tr>'; }).join('')+'</tbody></table>';
+  var l=Object.keys(LIL.C).map(function(k){ return LIL.C[k]; }).filter(function(o){ return o.dif!=null; }).sort(function(a,b){ return a.f<b.f?1:a.f>b.f?-1:(a.d<b.d?-1:1); }).slice(0,120);
+  h+='<table><thead><tr><th></th><th>Fecha</th><th>Cisterna</th><th style="text-align:right">Litros</th><th style="text-align:right">Grasa</th><th style="text-align:right">Tocaba</th><th style="text-align:right">Diferencia</th></tr></thead><tbody>'
+    +l.map(function(o){ var ab=LIL.ab[o.k]; return '<tr class="ln'+(ab?' sel':'')+'" data-lc="'+esc(o.k)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td>'+lilF(o.f)+'</td><td>'+esc(o.d)+'</td><td class="num">'+fmtN(o.l)+'</td><td class="num">'+lil2(o.x.g)+'</td><td class="num">'+lil2(o.eg)+'</td><td class="num">'+(Math.abs(o.dif)>.2?'<b class="ro">':'<b>')+(o.dif<0?'−':'+')+lil2(Math.abs(o.dif))+'</b></td></tr>'+(ab?'<tr class="det"><td colspan="7">'+lilTabCis(o)+'</td></tr>':''); }).join('')+'</tbody></table>';
+  $('lil-c').innerHTML=l.length?h:'<div class="vacio">Hacen falta los litros de Recogida.</div>';
+  document.querySelectorAll('[data-lc]').forEach(function(t){ t.onclick=function(){ var k=t.getAttribute('data-lc'); if(LIL.ab[k]) delete LIL.ab[k]; else LIL.ab[k]=1; lilVCis(); }; });
+}
+function lilVDep(){
+  var l=(LIL.dep||[]).slice().sort(function(a,b){ return a.k<b.k?1:-1; }).slice(0,120);
+  $('lil-c').innerHTML=l.length?'<table><thead><tr><th></th><th>Fecha</th><th>Depósito</th><th style="text-align:right">Litros</th><th style="text-align:right">Grasa</th><th style="text-align:right">Tocaba</th><th style="text-align:right">Diferencia</th></tr></thead><tbody>'
+    +l.map(function(o){ var ab=LIL.ab['D'+o.k]; return '<tr class="ln'+(ab?' sel':'')+'" data-ld="'+esc(o.k)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td>'+lilF(o.f)+'</td><td>'+esc(o.n)+'</td><td class="num">'+fmtN(o.l)+'</td><td class="num">'+lil2(o.g)+'</td><td class="num">'+lil2(o.e)+'</td><td class="num">'+(Math.abs(o.dif)>.2?'<b class="ro">':'<b>')+(o.dif<0?'−':'+')+lil2(Math.abs(o.dif))+'</b></td></tr>'+(ab?'<tr class="det"><td colspan="7">'+lilTabDep(o)+'</td></tr>':''); }).join('')+'</tbody></table>':'<div class="vacio">Hacen falta los contadores de Recepción.</div>';
+  document.querySelectorAll('[data-ld]').forEach(function(t){ t.onclick=function(){ var k='D'+t.getAttribute('data-ld'); if(LIL.ab[k]) delete LIL.ab[k]; else LIL.ab[k]=1; lilVDep(); }; });
+}
+
 var HERR=[
   {id:'auditstk', t:'Revisar consumos contra el stock', d:'Compara lo que dicen los partes, envasados, capas y pinturas con lo que de verdad se ha descontado del stock, y saca solo lo que no cuadra.'},
   {id:'cambios',  t:'Cambios recientes', d:'Lo que se ha modificado o borrado en los registros estos días. Permite deshacerlo.'},
@@ -7294,8 +7571,9 @@ function crRecuperar(c, btn){
   $('app').hidden=false;
   $('t-who').textContent=nombre;
   $('s-ver').textContent=VER+(puedeGuardar()?' · en pruebas':' · en pruebas · solo mirar');
-  try{ var v=localStorage.getItem('tqof_vista'); if(v==='traz') v='trazq'; if(v==='tarjcu') v='gdes'; if(['registros','mat','traz','trazq','trazinv','pale','revision','ubic','partes','papel','stock','plan','cerrados','cambios','corlote','herr','auditstk','fallos','gdes'].indexOf(v)>=0) VISTA=v; }catch(e){}
+  try{ var v=localStorage.getItem('tqof_vista'); if(v==='traz') v='trazq'; if(v==='tarjcu') v='gdes'; if(['registros','mat','traz','trazq','trazinv','pale','revision','ubic','partes','papel','stock','plan','cerrados','cambios','corlote','herr','auditstk','fallos','gdes','lil'].indexOf(v)>=0) VISTA=v; }catch(e){}
   pintarMenu();
+  lilArranca();   // (v167)
   cargarMat();   // (v17) para el aviso de mínimos en el menú, se esté donde se esté
   $('b-act').onclick=function(){ ponerAlDia(); };
   estado('Abriendo los datos del ordenador…');
