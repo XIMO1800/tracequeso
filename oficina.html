@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v190';
+var VER = 'v191';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4763,6 +4763,7 @@ function lilDet(a){
   var fc=/^C\|/.test(a.id)&&LIL.C[a.cis]?lilFichaCis(LIL.C[a.cis]):''; if(fc) h+='<div class="lgr" data-fijo="1" data-k="'+esc('K:'+a.cis)+'">'+fc+'</div>';
   [a.cis,a.cis2].forEach(function(k){ if(k&&LIL.C[k]) h+=fc?lilPar(LIL.C[k]):lilTabCis(LIL.C[k]); });
   if(a.dep&&!fc){ var o=LIL.dep.filter(function(d){ return d.k===a.dep; })[0]; if(o) h+=lilTabDep(o); }
+  if(a.t==='Bote'&&LIL.C[a.cis]&&!fc) h=lilFichaCis(LIL.C[a.cis])?'<div class="lgr" data-fijo="1" data-k="'+esc('K:'+a.cis)+'">'+lilFichaCis(LIL.C[a.cis])+'</div>'+h:h;
   if(a.dtx&&!fc) h+='<p style="margin:0 0 10px"><b>'+esc(a.dtx)+'</b></p>';
   var rv=LIL.rev[a.id];
   if(rv) h+='<p style="margin:0"><b>'+esc(rv.res)+'</b>'+(rv.nota?' · '+esc(rv.nota):'')+' · '+esc(rv.quien)+' '+fDia(new Date(rv.ts))+'</p>';
@@ -4810,6 +4811,26 @@ document.addEventListener('click',function(e){
   else { su=lilSuFal(o); lilSuSos(o).forEach(function(q){ Object.keys(q.ks).forEach(function(z){ su[z]=1; }); }); }
   LIL.su[o.k]=su; w.innerHTML=lilTabCisH(o); var pa=w.closest('.li-de')||w.closest('tr.det>td'); if(pa) lilMarca(pa);
 });
+// (v191) ETIQUETAS CAMBIADAS (Joaquín, 23/12): en recepción se pega la pegatina de una cisterna en el bote de otra. Se prueba a cruzar la muestra
+// con las demás cisternas de ese día: si estaban cambiadas, cuadran LAS DOS, en grasa y sin que la proteína empeore.
+// Si se está probando «lo suyo» con algún ganadero, la cuenta se hace con eso.
+function lilEspera(o,su){ var h=su&&Object.keys(su).length, c=h?lilSuCalc(o,su):null; if(c) return {g:c.g,p:c.p}; if(o.eg!=null) return {g:o.eg,p:o.ep};
+  var d=((LIL.K||{})['K:'+o.d]||[]).filter(function(z){ return z.f===o.f; })[0]; return d&&d.mg!=null?{g:d.mg,p:null,hab:1}:null; }
+function lilEtiq(o,con){
+  if(!o.x) return []; var A=lilEspera(o,con?lilSu(o):null), l=[]; if(!A) return l; var a0=o.x.g-A.g; if(Math.abs(a0)<=.2) return l;
+  Object.keys(LIL.C).forEach(function(k){ var b=LIL.C[k]; if(b===o||b.f!==o.f||!b.x||(b.x.g===o.x.g&&b.x.p===o.x.p)) return; var B=lilEspera(b,con?lilSu(b):null); if(!B) return;
+    var b0=b.x.g-B.g, a1=b.x.g-A.g, b1=o.x.g-B.g; if(Math.abs(a1)>=Math.abs(a0)-.05) return;
+    var P=A.p!=null&&B.p!=null, p0=P?Math.abs(o.x.p-A.p)+Math.abs(b.x.p-B.p):null, p1=P?Math.abs(b.x.p-A.p)+Math.abs(o.x.p-B.p):null, pm=P?p1<=p0+.12:null, t0=Math.abs(a0)+Math.abs(b0), t1=Math.abs(a1)+Math.abs(b1);
+    l.push({b:b,a0:a0,b0:b0,a1:a1,b1:b1,p0:p0,p1:p1,pm:pm,t:t1,hab:B.hab,si:Math.abs(b0)>.2&&Math.abs(a1)<=Math.max(.25,Math.abs(a0)*.2)&&Math.abs(b1)<=Math.max(.25,Math.abs(b0)*.2)&&t1<=t0*.5&&pm===true}); });
+  return l.sort(function(x,y){ return (y.si?1:0)-(x.si?1:0)||x.t-y.t; });
+}
+function lilEtiH(o){
+  if(!o.x) return ''; var A=lilEspera(o,lilSu(o)); if(!A||Math.abs(o.x.g-A.g)<=.2) return ''; var l=lilEtiq(o,1), sg=function(d){ return '<b class="'+(Math.abs(d)>.2?'ro':'ve')+'">'+(d<0?'−':'+')+lil2(Math.abs(d))+'</b>'; }, R=function(t){ return '<th style="text-align:right">'+t+'</th>'; };
+  if(!l.length) return '<p style="margin:0 0 12px"><b>Etiquetas:</b> cruzándola con otra cisterna de ese día tampoco cuadra.</p>';
+  var s=l.filter(function(z){ return z.si; }), h='<table class="sut"><thead><tr><th>Etiqueta cambiada con</th>'+R('La '+esc(o.d))+R('La otra')+R('Proteína')+'</tr></thead><tbody>';
+  l.slice(0,3).forEach(function(z){ h+='<tr class="nolink'+(z.si?' sel':'')+'"><td>Cisterna '+esc(z.b.d)+'</td><td class="num"><small>'+(z.a0<0?'−':'+')+lil2(Math.abs(z.a0))+' → </small>'+sg(z.a1)+'</td><td class="num"><small>'+(z.b0<0?'−':'+')+lil2(Math.abs(z.b0))+' → </small>'+sg(z.b1)+'</td><td class="num">'+(z.pm==null?'—':z.pm?(z.p1<z.p0-.12?'<b class="ve">Mejora</b>':'Igual'):'<b class="ro">Empeora</b>')+'</td></tr>'; });
+  return h+'</tbody></table><p style="margin:0 0 12px"><b>'+(s.length?'Parecen cambiadas las etiquetas de la '+esc(o.d)+' y la '+esc(s[0].b.d)+': cruzándolas encajan las dos.':'No parecen etiquetas cambiadas: ninguna deja bien a las dos.')+'</b></p>';
+}
 // (v184) ¿Quién falla, la muestra de recepción o los ganaderos? Lo que hace Joaquín a ojo: 1) lo que viene dando esa cisterna otros días,
 // 2) si ese día venían los ganaderos de siempre, 3) lo que dio el depósito al que fue
 function lilFichaCis(o){ var j=lilJuicio(o); return j?lilBloque('K:'+o.d,o.f)+'<p style="margin:0 0 10px">'+j.t.join('<br>')+(j.fin?'<br><b>'+j.fin+'</b>':'')+'</p>':''; }
@@ -4841,6 +4862,7 @@ function lilJuicio(o){
     else if(pg>pr){ c='Algún ganadero'; fin=(pg===3?'Los otros días y el depósito dicen que la mala es ':pg===2?'Por el depósito, la mala es ':'Por los otros días, parece mala ')+N+'.'; }
     else if(hab){ c='Le pasa casi siempre'; fin='Le pasa casi siempre: no es cosa de ese día. Mirar cómo se coge la muestra en esa cisterna.'; }
     else { c='No está claro cuál'; fin='No está claro cuál es la mala.'; } }
+  if(d.mal){ var et=lilEtiq(o).filter(function(z){ return z.si; })[0]; if(et){ c='Etiquetas cambiadas con la '+et.b.d; fin='Parecen cambiadas las etiquetas de la '+esc(o.d)+' y la '+esc(et.b.d)+': cruzándolas encajan las dos.'; } }
   return {t:t,fin:fin,c:c};
 }
 // En la ficha de una cisterna que no cuadra sale ya abierto; en las demás, pinchando «Total cisterna»
@@ -4859,7 +4881,7 @@ function lilTabCisH(o){
       :'<td class="num">—</td><td class="num">'+bt+'</td><td colspan="2">'+(o.f>LIL.ult?'Aún sin llegar':'Sin analítica')+'</td>')+'</tr>'; }).join('')
     +(o.sale?'<tr class="nolink"><td><i>Sin apuntar: a la '+esc(o.sale.a)+'</i></td><td class="num">−'+fmtN(o.sale.l)+'</td><td colspan="4"></td></tr>':'')
     // (v170) Las tres líneas del «Informe diario de cisternas» del programa de gestión: ganaderos, cisterna (contador y muestra) y diferencia
-    +lilPie(hay?'Total ganaderos (con lo suyo)':'Total ganaderos',o.l,cu,'Total cisterna',o.con,o.x).replace('<tr class="nolink tc"><td><b>',o.x?'<tr class="tc" data-tc="'+esc(o.k)+'" title="Ver otros días de esta cisterna"><td><span class="fl">▸</span> <b>':'<tr class="nolink tc"><td><b>')+'</tbody></table>'+lilSuPie(o)+(lilOveja(o)?'<p style="margin:-4px 0 10px">'+lilOveja(o)+'</p>':'');
+    +lilPie(hay?'Total ganaderos (con lo suyo)':'Total ganaderos',o.l,cu,'Total cisterna',o.con,o.x).replace('<tr class="nolink tc"><td><b>',o.x?'<tr class="tc" data-tc="'+esc(o.k)+'" title="Ver otros días de esta cisterna"><td><span class="fl">▸</span> <b>':'<tr class="nolink tc"><td><b>')+'</tbody></table>'+lilSuPie(o)+lilEtiH(o)+(lilOveja(o)?'<p style="margin:-4px 0 10px">'+lilOveja(o)+'</p>':'');
 }
 // (v176) Pinchar un ganadero dentro de una cisterna: sus muestras ARRIBA, en el único hueco de la ficha (nunca dos gráficas a la vez)
 document.addEventListener('click', function(e){
