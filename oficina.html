@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v197';
+var VER = 'v198';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4962,12 +4962,13 @@ function lilPar(o){ var d=lilDepDe(o); return lilCoB(o.fr)+'<div class="lcd"><di
 function lilSolo(o){ return lilCoB(o.fr)+'<div class="lcd"><div></div><div>'+lilTabDep(o)+'</div></div>'; }
 function lilPon(t){
   var L=t.closest('.lcd'); if(!L) return false; var iz=L.children[0], v=L._v||[], k=t.hasAttribute('data-lk')?'c:'+t.getAttribute('data-lk'):'d:'+t.getAttribute('data-lr');
-  if(iz.contains(t)) v=v.concat([k]); else v=v.length&&v[0]===k?[]:[k];
-  L._v=v; lilIzq(L); return true;
+  // (v198) pinchar otra vez la misma fila ya no la cierra: con un doble clic se abría y se cerraba sin llegar a verse. Se cierra con «Volver»
+  if(iz.contains(t)){ if(v[v.length-1]!==k) v=v.concat([k]); } else v=[k];
+  L._v=v; try{ lilIzq(L); }catch(err){ iz.innerHTML='<p class="lbv"><button type="button" class="btn" data-lat="1">← Volver</button></p><div class="aviso">No se ha podido abrir ('+esc(k)+'): '+esc(err&&err.message||err)+'</div>'; } return true;
 }
 function lilIzq(L){
   var iz=L.children[0], v=L._v||[], de=(L.children[1]&&L.children[1].querySelector('.ltd[data-de]')), b=de&&LIL.C[de.getAttribute('data-de')], x=v[v.length-1], h='', nom=function(q){ return q.charAt(0)==='c'?'la '+q.slice(2).split('|')[0]:'depósito '+q.slice(2).split('|')[1]; };
-  if(!x) h=b?lilTabCis(b):''; else { var id=x.slice(2), o=x.charAt(0)==='c'?LIL.C[id]:LIL.dep.filter(function(q){ return q.k===id; })[0]; if(!o) return;
+  if(!x) h=b?lilTabCis(b):''; else { var id=x.slice(2), o=x.charAt(0)==='c'?LIL.C[id]:LIL.dep.filter(function(q){ return q.k===id; })[0]; if(!o) throw new Error('no están los datos de ese día');
     h='<p class="lbv"><button type="button" class="btn" data-lat="1">'+(v.length>1?'← Volver '+esc(nom(v[v.length-2]).replace(/^depósito/,'al depósito').replace(/^la /,'a la ')):b?'← Volver a la '+esc(b.d):'✕ Cerrar')+'</button>'+(x.charAt(0)==='d'?' <button type="button" class="btn lco" data-lco="'+o.fr+'">Contadores del '+lilF(o.fr).slice(0,5)+' ↗</button>':'')+'</p>'+(x.charAt(0)==='c'?lilTabCis(o):lilTabDep(o).replace('<th>Depósito ','<th>Resto · depósito ')); }
   iz.innerHTML=h; lilMira(L); var pa=L.closest('.li-de')||L.closest('tr.det>td'); if(pa) lilMarca(pa);
   // (v196) al lado: se queda siempre a la vista (pegado arriba) y la pantalla no se mueve. Solo si va uno encima del otro se sube hasta él
