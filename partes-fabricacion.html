@@ -1081,7 +1081,7 @@ input[type="email"] {
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0">
     <div style="background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:20px;font-size:0.7rem;font-weight:700;white-space:nowrap" id="hdr-fecha">—</div>
-    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.546</div>
+    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.547</div>
   </div>
 </div>
 <div class="nav-tabs">
@@ -3534,8 +3534,43 @@ function eliminarCubaActiva(id){
 // FUNCIONES AUXILIARES
 // ═══════════════════════════════════════════════
 
+// (v2.6.547) SI EL NAVEGADOR ESTÁ LLENO (Joaquín, 23/12). Antes el fallo se callaba y el parte se
+// quedaba sin guardar en el aparato. Ahora se hace sitio, por este orden, y si no hay manera se avisa:
+//  1) no se guardan en el aparato los partes CERRADOS de hace más de 7 días (están en Google y se
+//     vuelven a bajar al buscar su fecha). Los abiertos y los que falten por enviar, nunca se quitan.
+//  2) se quitan las copias de TraceQueso que se bajan solas, igual que hace él mismo.
+//  3) se guarda en la memoria de la pestaña, que aguanta un F5, y sale un aviso fijo.
+function _partesParaGuardar(){
+  var lim = new Date(Date.now()-7*864e5).toISOString().slice(0,10), pend = {};
+  (SYNC_PENDIENTE||[]).forEach(function(x){ var d=x&&x.data; if(d) pend[String(d.ID||d.id||'')]=1; });
+  return (PARTES||[]).filter(function(q){
+    if(!q) return false; var f=String(q.fecha||'').slice(0,10);
+    return !q.cerrado || q.id===CUBA_ACTIVA_ID || pend[String(q.id)] || !/^\d{4}-\d\d-\d\d$/.test(f) || f>=lim;
+  });
+}
+function _avisoSinSitio(on){
+  var e=document.getElementById('aviso-sin-sitio');
+  if(!on){ if(e) e.remove(); return; }
+  if(e || !document.body) return;
+  e=document.createElement('div'); e.id='aviso-sin-sitio';
+  e.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:9998;background:#b3261e;color:#fff;font-weight:700;font-size:1rem;padding:12px 16px;text-align:center';
+  e.textContent='Navegador lleno: el parte no se guarda en este aparato. No cierres esta página hasta cerrar el parte.';
+  document.body.appendChild(e);
+}
 function persistir(){
-  try{localStorage.setItem('tq_partes_demo',JSON.stringify({recetas:RECETAS_DEMO,stock:STOCK_DEMO,lotesActivos:LOTES_ACTIVOS,partes:PARTES,pendientes:SYNC_PENDIENTE}));}catch(e){}
+  var K='tq_partes_demo', txt;
+  function hacer(ps){ return JSON.stringify({recetas:RECETAS_DEMO,stock:STOCK_DEMO,lotesActivos:LOTES_ACTIVOS,partes:ps,pendientes:SYNC_PENDIENTE,ts:Date.now()}); }
+  function pon(){ try{ localStorage.setItem(K,txt); }catch(e){ return false; } try{ sessionStorage.removeItem(K); }catch(e){} _avisoSinSitio(false); return true; }
+  try{ txt=hacer(PARTES); }catch(e){ return; }
+  if(pon()) return;
+  try{ txt=hacer(_partesParaGuardar()); }catch(e){}
+  if(pon()) return;
+  try{ localStorage.removeItem('tq_datos_cache'); localStorage.removeItem('tq_datos_cache_time'); localStorage.setItem('tq_datos_cache_parcial','1'); }catch(e){}
+  if(pon()) return;
+  try{ ['tq_ubic_cache','tq_stock_cache','tq_cajanegra'].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
+  if(pon()) return;
+  try{ sessionStorage.setItem(K,txt); }catch(e){}
+  _avisoSinSitio(true);
 }
 
 function formatearFecha(iso){if(!iso)return'—';var p=iso.toString().split('-');if(p.length<3)return iso;return p[2].slice(0,2)+'/'+p[1]+'/'+p[0].slice(2);}
@@ -13295,9 +13330,11 @@ function init(){
   } catch(e) {}
 
   try{
-    var s = localStorage.getItem('tq_partes_demo');
-    if(s){
-      var d = JSON.parse(s);
+    var s = localStorage.getItem('tq_partes_demo'), d = null;
+    try{ d = s ? JSON.parse(s) : null; }catch(e){ console.error('localStorage error:', e); }
+    // (v2.6.547) lo que no cupo en el navegador está en la memoria de la pestaña: vale lo más nuevo
+    try{ var s2 = JSON.parse(sessionStorage.getItem('tq_partes_demo')||'null'); if(s2 && (s2.ts||0) > ((d&&d.ts)||0)) d = s2; }catch(e){}
+    if(d){
       if(d.recetas) {
         // MIGRACIÓN: quitar Lisozima de las recetas guardadas en versiones anteriores
         // (la lisozima ya no es auxiliar fijo de la receta MEZCLA)
