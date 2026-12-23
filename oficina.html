@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v175';
+var VER = 'v176';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4568,7 +4568,7 @@ function lilBarra(g,iz,ba){
   ba.onpointerup=ba.onpointercancel=function(){ x0=null; ba.classList.remove('on'); if(px) try{ localStorage.setItem(lilAnK(),px); }catch(e){} };
   ba.ondblclick=function(){ lilAncho(g,iz,0); try{ localStorage.removeItem(lilAnK()); }catch(e){} };
 }
-function lilLado(){ lilLado1(); lilHist(); }
+function lilLado(){ lilLado1(); lilHist(); [].forEach.call(document.querySelectorAll('#lil-c .li-de, #lil-c tr.det>td'),lilMarca); }
 function lilLado1(){
   var c=$('lil-c'); if(!c||c.clientWidth<1000) return; var iz=document.createElement('div'), de=document.createElement('div'), g=document.createElement('div'), va=false; g.className='li2'; iz.className='li-iz'; de.className='li-de';
   [].slice.call(c.childNodes).forEach(function(n){ if(n.nodeType===1&&(n.tagName==='TABLE'||n.tagName==='H3')) va=true; if(va) iz.appendChild(n); }); if(!va) return;
@@ -4600,16 +4600,17 @@ function lilVAvisos(){
   lilLado();
 }
 function lilDet(a){
-  var h=''; if(a.x) h+=lilBloque(a.gan, a.f)+(a.R?'<p style="margin:0 0 10px">El laboratorio no la cuenta en la media del mes.</p>':'');
+  var h=''; if(a.x) h+='<div class="lgr" data-fijo="1" data-k="'+esc(a.gan+'|'+a.f)+'">'+lilBloque(a.gan, a.f)+(a.R?'<p style="margin:0 0 10px">El laboratorio no la cuenta en la media del mes.</p>':'');
   if(a.x){ var ca=lilCambio(a.x); h+='<p style="margin:0 0 10px">'+(ca?'<b>Puede ser un cambio de botes con '+esc(ca.n)+' · '+LIL_NE[ca.e]+'</b>: ese día dio '+lil2(ca.g)+' y lo suyo es '+lil2(ca.mg)+'.':'Nadie de ese camión tiene lo contrario: no parece un cambio de botes.')+'</p>'; }
   if(a.x && a.t==='Agua') h+='<p style="margin:0 0 10px">Crioscopía −0,'+Math.round(a.x.cr)+' (lo suyo −0,'+Math.round(a.x.mc)+') · proteína '+lil2(a.x.p)+' (lo suyo '+lil2(a.x.mp)+')</p>';
+  if(a.x) h+='</div>';
   if(a.txt) h+='<p style="margin:0 0 10px">'+esc(a.txt)+'</p>';
   [a.cis,a.cis2].forEach(function(k){ if(k&&LIL.C[k]) h+=lilTabCis(LIL.C[k]); });
   if(a.dep){ var o=LIL.dep.filter(function(d){ return d.k===a.dep; })[0]; if(o) h+=lilTabDep(o); }
   if(a.dtx) h+='<p style="margin:0 0 10px"><b>'+esc(a.dtx)+'</b></p>';
   var rv=LIL.rev[a.id];
   if(rv) h+='<p style="margin:0"><b>'+esc(rv.res)+'</b>'+(rv.nota?' · '+esc(rv.nota):'')+' · '+esc(rv.quien)+' '+fDia(new Date(rv.ts))+'</p>';
-  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><input id="lil-nota" placeholder="Nota" style="border:1px solid var(--line);border-radius:4px;padding:7px 9px;font-size:15px;min-width:240px" value="'+esc(rv?rv.nota||'':'')+'">'+LIL_RES.map(function(r){ return '<button class="btn" data-lr="'+r+'" data-id="'+esc(a.id)+'">'+r+'</button>'; }).join('')+'</div>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><b style="flex:1 0 100%">'+esc(a.quien)+' · '+lilF(a.f)+'</b><input id="lil-nota" placeholder="Nota" style="border:1px solid var(--line);border-radius:4px;padding:7px 9px;font-size:15px;min-width:240px" value="'+esc(rv?rv.nota||'':'')+'">'+LIL_RES.map(function(r){ return '<button class="btn" data-lr="'+r+'" data-id="'+esc(a.id)+'">'+r+'</button>'; }).join('')+'</div>';
   return h;
 }
 function lilTabCis(o){
@@ -4619,13 +4620,19 @@ function lilTabCis(o){
     // (v170) Las tres líneas del «Informe diario de cisternas» del programa de gestión: ganaderos, cisterna (contador y muestra) y diferencia
     +lilPie('Total ganaderos',o.l,o.eg!=null?{g:o.eg,p:o.ep,cr:o.ec}:null,'Total cisterna',o.con,o.x)+'</tbody></table>'+(lilOveja(o)?'<p style="margin:-4px 0 10px">'+lilOveja(o)+'</p>':'');
 }
-document.addEventListener('click', function(e){   // (v171) pinchar un ganadero dentro de la cisterna: sus muestras debajo
+// (v176) Pinchar un ganadero dentro de una cisterna: sus muestras ARRIBA, en el único hueco de la ficha (nunca dos gráficas a la vez)
+document.addEventListener('click', function(e){
   var t=e.target.closest&&e.target.closest('tr[data-lz]'); if(!t) return;
-  var n=t.nextElementSibling, ab=n&&n.classList.contains('lzd'); t.querySelector('.fl').textContent=ab?'▸':'▾';
-  if(ab){ t.parentNode.removeChild(n); return; }
-  var q=t.getAttribute('data-lz').split('|'), tr=document.createElement('tr'); tr.className='lzd nolink';
-  tr.innerHTML='<td colspan="6">'+lilBloque(q[0],q[1])+'</td>'; t.parentNode.insertBefore(tr,n); lilHist();
+  var pa=t.closest('.li-de')||t.closest('tr.det>td'); if(!pa) return; var id=t.getAttribute('data-lz'), q=id.split('|'), b=pa.querySelector('.lgr'), fijo=b&&b.getAttribute('data-fijo');
+  if(b&&b.getAttribute('data-k')===id){ if(!fijo){ pa.removeChild(b); lilMarca(pa); } return; }
+  // tiene su propio aviso en la lista: se abre ese, y así la nota y los botones de abajo son también los suyos
+  if(LIL.tab==='avisos'){ var av=LIL.av.filter(function(a){ return a.x&&a.gan===q[0]&&a.f===q[1]&&!LIL.ab[a.id]; })[0], fl=av&&[].filter.call(document.querySelectorAll('[data-la]'),function(z){ return z.getAttribute('data-la')===av.id; })[0]; if(fl){ fl.click(); return; } }
+  if(!b){ b=document.createElement('div'); b.className='lgr'; pa.insertBefore(b,pa.firstChild); }
+  var x=(LIL.G[q[0]]||[]).filter(function(d){ return d.f===q[1]; })[0], ca=x&&x.mal?lilCambio(x):null;
+  b.setAttribute('data-k',id); b.innerHTML=lilBloque(q[0],q[1])+(ca?'<p style="margin:0 0 10px"><b>Puede ser un cambio de botes con '+esc(ca.n)+' · '+LIL_NE[ca.e]+'</b></p>':'');
+  lilHist(); lilMarca(pa); var y=b.getBoundingClientRect().top; if(y<80) window.scrollBy(0,y-90);
 });
+function lilMarca(pa){ var b=pa.querySelector('.lgr'), k=b?b.getAttribute('data-k'):''; [].forEach.call(pa.querySelectorAll('tr[data-lz]'),function(t){ var y=t.getAttribute('data-lz')===k; t.classList.toggle('sel',y); t.querySelector('.fl').textContent=y?'▾':'▸'; }); }
 function lilNombre(c){ var r=''; Object.keys(LIL.G||{}).forEach(function(k){ if(!r&&k.slice(0,-1)===c) r=LIL.G[k][0].n; }); return r||c; }
 // (v173) Pie de tres líneas, igual en cisterna y en depósito
 function lilPie(t1,l1,a,t2,l2,b,tope){
