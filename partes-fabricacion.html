@@ -1081,7 +1081,7 @@ input[type="email"] {
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0">
     <div style="background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:20px;font-size:0.7rem;font-weight:700;white-space:nowrap" id="hdr-fecha">—</div>
-    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.544</div>
+    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.545</div>
   </div>
 </div>
 <div class="nav-tabs">
@@ -2678,6 +2678,7 @@ function autoGuardarParte(parteId){
         pAct.bloqueado_quesero = true;
         pAct.bloqueado_quesero_por = pAct.operario || OPERARIO_ACTUAL || '';
         pAct.bloqueado_quesero_ts = _ahoraSelloMadrid();
+        pAct.bloqueado_quesero_ms = Date.now();   // (v2.6.545) las piezas siguen abiertas media hora desde AQUÍ
         try{ persistir(); }catch(e){}
         if(CUBA_ACTIVA_ID === pAct.id){ try{ aplicarBloqueoQuesero(pAct); }catch(e){} }
       }catch(e){}
@@ -5021,10 +5022,13 @@ var CAMPOS_QUESERO = ['np-tipo-sel','np-var-sel','np-lote','np-litros','np-lvaca
   'mol-hi','mol-ph','mol-temp','mol-hf'];
 // (v2.6.544) Las PIEZAS (y caseínas) las pone el quesero: que la sala no las toque.
 // (v2.6.544) Pero las piezas se las dicen al quesero un rato DESPUÉS de acabar el
-// moldeo: se quedan abiertas hasta 1 hora después de la hora de FIN de moldeo, y
-// luego se cierran solas (Joaquín, 15/12). La sala entra por la tarde: ya cerradas.
+// moldeo: se quedan abiertas un rato y luego se cierran solas (Joaquín, 15/12).
+// La sala entra por la tarde: ya cerradas.
+// (v2.6.545) MEDIA HORA DESDE QUE SE CIERRA LO DEL QUESERO (Joaquín, 23/12). Antes se
+// contaba 1 h desde la hora de fin de moldeo ESCRITA: si se metía tarde (o al pasar el
+// papel), el margen ya estaba gastado y las piezas se cerraban a los 4 segundos.
 var CAMPOS_PIEZAS = ['pzas-3kg','pzas-2kg','pzas-1kg','pzas-05kg','pzas-barra','pzas-gigante'];
-var PIEZAS_GRACIA_MIN = 60;
+var PIEZAS_GRACIA_MIN = 30;
 // (v2.6.544) Al completar el moldeo, las casillas del quesero que se han quedado VACÍAS
 // se ponen en ámbar, para ver de un vistazo si se olvidó una hora, un pH… (Joaquín, 18/12).
 // No se marcan las que no rellena el quesero (vienen solas o son de otros), las casillas
@@ -5062,6 +5066,11 @@ function _marcarFaltasQuesero(activo){
 }
 function _finGraciaPiezas(p){
   try{
+    if(!p) return 0;
+    if(+p.bloqueado_quesero_ms) return (+p.bloqueado_quesero_ms) + PIEZAS_GRACIA_MIN*60000;
+    // Cerradas antes de la v2.6.545: el sello dd/mm/aaaa hh:mm
+    var q = String(p.bloqueado_quesero_ts||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\D+(\d{1,2}):(\d{2})/);
+    if(q) return new Date(+q[3], +q[2]-1, +q[1], +q[4], +q[5]).getTime() + PIEZAS_GRACIA_MIN*60000;
     var hf = (document.getElementById('mol-hf')||{}).value || (p.moldeo&&p.moldeo.hf) || '';
     var m = String(hf).match(/^(\d{1,2}):(\d{2})$/); if(!m) return 0;
     var f = String(p.fecha||'').slice(0,10).split('-'); if(f.length<3) return 0;
@@ -5090,8 +5099,10 @@ function aplicarBloqueoQuesero(p){
   var _sala = false; try{ _sala = esOperarioSala(); }catch(e){}
   var bloquearTodo = (!!(p && p.bloqueado_quesero) || _sala) && !desbloqueoActivo;
   var bloquear = bloquearTodo;
-  // Piezas y caseínas: abiertas hasta 1 h después del fin de moldeo; se re-bloquean solas.
+  // Piezas y caseínas: abiertas media hora desde el cierre de lo del quesero; se re-bloquean solas.
   var finGracia = _finGraciaPiezas(p), ahora = Date.now();
+  // Si justo entonces se están escribiendo, se espera un minuto más
+  try{ var _ae=document.activeElement; if(finGracia && ahora>=finGracia && ahora-finGracia<600000 && _ae && !_ae.readOnly && (CAMPOS_PIEZAS.indexOf(_ae.id)>=0 || (_ae.closest && _ae.closest('#cas-rangos')))) finGracia=ahora+60000; }catch(e){}
   var bloquearPzas = bloquearTodo && (_sala || !(finGracia && ahora < finGracia));
   clearTimeout(window._graciaPzasT);
   if(bloquearTodo && finGracia && ahora < finGracia){
