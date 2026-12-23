@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v165';
+var VER = 'v166';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4187,6 +4187,9 @@ function gdGrupos(){
     x.pzP=x.padres.reduce(function(a,b){ return a+b.pz; },0); x.pzH=x.hijos.reduce(function(a,b){ return a+b.pz; },0);
     x.cuP=x.padres.reduce(function(a,b){ return a+b.cun; },0); x.cuH=x.hijos.reduce(function(a,b){ return a+b.cun; },0);
     x.hijos.sort(function(a,b){ return gdK(a.id)<gdK(b.id)?-1:1; });
+    // (v166) Joaquín, 23/12: los manchegos D.O. de 1 kg partidos son siempre pesaje de minis, aunque al
+    // principio se registraran como desdoblamiento. Aquí se clasifican bien; el registro no se toca.
+    if(x.t==='DESD'){ var _u=x.padres[0]||x.hijos[0]; if(_u && /^[34]/.test(String(_u.id).trim()) && parsearId(_u.id).fmt==='1 KG'){ x.t='MINIS'; x.comoDesd=1; } }
     var hay={}; x.hijos.forEach(function(h){ hay[gdK(h.id)]=1; });
     x.falta=Object.keys(x.esp).filter(function(c){ return !hay[c]; }).map(function(c){ return x.esp[c]; });
     x.est='ok'; x.txt='Correcto';
@@ -4266,7 +4269,7 @@ function gdDetalle(x){
     +x.hijos.map(function(p){ var a=gdAhora(p.id); return '<tr class="nolink"><td>'+lnk(p.id)+'</td><td class="num">'+fmtN(p.pz)+'</td>'+(cu?'<td class="num">'+fmtN(p.cun)+'</td>':'')+'<td>'+esc(a.sala)+'</td><td>'+(a.u?esc(secDe(a.u))+' · '+fDia(a.u.__f)+' · '+esc(a.u['OPERARIO']||''):'—')+'</td></tr>'; }).join('')
     +x.falta.map(function(id){ var a=gdAhora(id); return '<tr class="nolink"><td class="mono"><b style="color:var(--bad)">'+esc(id)+'</b></td><td colspan="3"><b style="color:var(--bad)">Falta su registro de nacimiento</b>'+(a.u?' · pero tiene otros registros: '+esc(secDe(a.u))+' del '+fDia(a.u.__f):'')+'</td></tr>'; }).join('')
     +'</tbody></table>';
-  if(!cu) h+='<p style="margin:10px 0 0">'+fmtN(x.pzH)+' en palets'+(x.apart?' + '+x.apart+' apartadas':'')+(x.nohay?' + '+x.nohay+' que no aparecen':'')+' = <b>'+fmtN(x.pzH+x.apart+x.nohay)+'</b> · el original tenía <b>'+fmtN(x.pzP)+'</b></p>';
+  if(!cu) h+='<p style="margin:10px 0 0">'+fmtN(x.pzH)+' en palets'+(x.apart?' + '+x.apart+' apartadas':'')+(x.nohay?' + '+x.nohay+' que no aparecen':'')+' = <b>'+fmtN(x.pzH+x.apart+x.nohay)+'</b> · el original tenía <b>'+fmtN(x.pzP)+'</b>'+(x.comoDesd?' · se registró como desdoblamiento':'')+'</p>';
   else if(x.cierre) h+='<p style="margin:10px 0 0"><button class="btn" data-gi="'+esc(x.k)+'">Imprimir tarjetón</button></p>';
   return h;
 }
