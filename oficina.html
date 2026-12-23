@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v171';
+var VER = 'v172';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4296,7 +4296,7 @@ function gdCSV(){
 var LIL={m:[], per:{}, lit:null, rev:{}, dir:null, permiso:'', leido:0, err:'', leyendo:false, av:[], tab:'avisos', ver:'pend', mes:'', ab:{}, gan:'', listo:false};
 var LIL_API='https://script.google.com/macros/s/AKfycbx7uB5N55ZiEpH2EpCQBNsK-YI0X_7wVlkDvweUWNcBNplai0csOa34sMIEKptRdVRe/exec';
 var LIL_ESP={'0':'V','1':'O','2':'C','4':'D'}, LIL_NE={V:'Vaca',O:'Oveja',C:'Cabra',D:'D.O.',M:'Mezcla'};
-var LIL_MESES=13;
+var LIL_MESES=13, LIL_ARR=[80,100];   // (v172) arrastre de UN ganadero: leve desde 80 l, a mirar desde 100 (pendiente de confirmar con Araceli)
 function lilF(f){ f=String(f); return f.slice(6,8)+'/'+f.slice(4,6)+'/'+f.slice(2,4); }
 function lilSum(f,n){ f=String(f); var d=new Date(+f.slice(0,4),+f.slice(4,6)-1,+f.slice(6,8)+n); return ''+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate()); }
 function lil2(x){ return x==null||isNaN(x)?'—':Number(x).toFixed(2).replace('.',','); }
@@ -4376,7 +4376,7 @@ async function lilLitros(){
 }
 // (v169) EL CONTADOR (Joaquín, 23/12): lo que marcó al descargar cada compartimento frente a lo apuntado por el recogedor.
 //  1) Camión sin recepción cuyos litros son justo los que le sobran a otro ese día: se descargó en él (16/12: el 5 dentro del 4).
-//  2) A un compartimento le faltan 100 l o más y a otro del mismo camión le sobran: arrastre mayor que el apuntado.
+//  2) A un compartimento le faltan 100 l o más y a otro del mismo camión le sobran: leche que pasó de uno a otro sin apuntar.
 //  En los dos casos la leche se cuenta donde fue de verdad. Los arrastres apuntados ya vienen repartidos de Recogida.
 function lilContador(C, L, av){
   var con={}; L.dep.forEach(function(r){ var k=r[0]+'|'+r[1]; con[k]=(con[k]||0)+r[4]; });
@@ -4393,9 +4393,14 @@ function lilContador(C, L, av){
       A.forEach(function(o){ o.fuera=q.split('|')[1]; });
       av.push({id:'J|'+k+'|'+q,f:A[0].f,t:'Litros',quien:'Camión '+k.split('|')[1],que:'Descargado en el '+q.split('|')[1]+' · '+fmtN(tot)+' l',mala:'Ninguna: ya está contado',niv:1,cis:(so[0]||sn[0]||B[0]).k,cis2:(so[0]&&sn[0])?sn[0].k:''}); return true; }); });
   Object.keys(T).forEach(function(k){ var B=T[k].filter(function(o){ return o.con!=null; });
-    B.filter(function(o){ return ov(esp(o))&&o.l-o.con>=100; }).forEach(function(a){ B.filter(function(o){ return o!==a&&o.con-o.l>=100; }).forEach(function(b){ var n=Math.min(a.l-a.con,b.con-b.l); if(n<100) return; pasa(a.g.slice(),n,b,a.d); a.l-=n; a.g.forEach(function(z){ z.l=Math.round(z.l*a.l/(a.l+n)); });
-      av.push({id:'A|'+a.k+b.d,f:b.f,t:'Litros',quien:'Cisterna '+a.d+' → '+b.d,que:'Arrastre de más · '+fmtN(Math.round(n))+' l',mala:'Ninguna: ya está contado',niv:2,cis:b.k,cis2:a.k}); }); });
-    B.forEach(function(o){ o.dl=o.con-o.l; var n=Math.abs(o.dl); if(n>=150||(n>=80&&n>=o.l*.08)) av.push({id:'L|'+o.k,f:o.f,t:'Litros',quien:'Cisterna '+o.d,que:(o.dl>0?'Sobran ':'Faltan ')+fmtN(Math.round(n))+' l en el contador',mala:'Mirar los litros',niv:n>=150?2:1,cis:o.k}); }); });
+    B.filter(function(o){ return ov(esp(o))&&o.l-o.con>=100; }).forEach(function(a){ B.filter(function(o){ return o!==a&&o.con-o.l>=100; }).forEach(function(b){ var n=Math.min(a.l-a.con,b.con-b.l); if(n<100) return;
+      // (v172) Joaquín, 23/12: esto NO son arrastres apuntados. Va en una línea aparte y los litros de cada ganadero se quedan como los apuntó el recogedor
+      var md=null, sl=0; if(a.g.every(function(z){ return z.x; })){ md={n:'',g:0,p:0,cr:0,mg:0}; a.g.forEach(function(z){ sl+=z.l; ['g','p','cr'].forEach(function(c){ md[c]+=z.l*z.x[c]; }); md.mg+=z.l*(z.x.mg||z.x.g); }); ['g','p','cr','mg'].forEach(function(c){ md[c]/=sl; }); }
+      var ya=b.g.reduce(function(t,z){ return t+(z.arr&&ov(z.e)?z.l:0); },0); n=Math.round(n);
+      b.g.push({c:'',e:'D',l:n,x:md,sin:'Sin apuntar: del '+a.d}); b.l+=n; a.l-=n; a.sale={l:n,a:b.d};
+      av.push({id:'A|'+a.k+b.d,f:b.f,t:'Litros',quien:'Cisterna '+a.d+' → '+b.d,que:fmtN(n)+' l sin apuntar',mala:'Preguntar al recogedor',niv:n>=200?2:1,cis:b.k,cis2:a.k,
+        txt:'En la '+a.d+' el recogedor apuntó '+fmtN(Math.round(a.ap))+' l y el contador dio '+fmtN(Math.round(a.con))+'. En la '+b.d+' apuntó '+fmtN(Math.round(b.ap))+' y dio '+fmtN(Math.round(b.con))+'. '+(ya?'Arrastres de oveja apuntados: '+fmtN(ya)+' l.':'No apuntó ningún arrastre.')}); }); });
+    B.forEach(function(o){ o.dl=o.con-o.l; var n=Math.abs(o.dl); if(n>=100||(n>=80&&n>=o.l*.08)) av.push({id:'L|'+o.k,f:o.f,t:'Litros',quien:'Cisterna '+o.d,que:(o.dl>0?'Sobran ':'Faltan ')+fmtN(Math.round(n))+' l en el contador',mala:'Mirar los litros',niv:n>=200?2:1,cis:o.k}); }); });
 }
 // Por la grasa y la proteína: ¿cuánta oveja del mismo camión tendría que haber entrado en un compartimento de vaca o cabra?
 function lilOveja(o){
@@ -4438,6 +4443,8 @@ function lilAnaliza(){
     if(!cu(0)){ var bn=0; [-1,1].forEach(function(o){ if(V[lilSum(f,o)+'|'+rt]) return; var n=cu(o); if(n>bn){ bn=n; best=o; } }); }
     var fl=lilSum(f,best);
     V[k].forEach(function(r){ [[4,5],[6,7],[8,9]].forEach(function(q){ if(!r[q[0]]||!(r[q[1]]>0)) return; var c=r[q[0]]+'|'+fl, o=C[c]||(C[c]={k:c, d:r[q[0]], f:fl, fr:f, l:0, g:[]}); o.l+=r[q[1]]; o.g.push({c:r[2],e:r[3],l:r[q[1]],arr:q[0]>4?1:0,x:X[r[2]+r[3]+'|'+fl]||null}); }); }); });
+  Object.keys(C).forEach(function(k){ var o=C[k]; if(!/^\d[VC]/i.test(o.d)) return; o.g.forEach(function(z){ if(!z.arr||!/[OD]/.test(z.e)||z.l<LIL_ARR[0]) return; var g=G[z.c+z.e];
+    av.push({id:'R|'+k+z.c,f:o.f,t:'Arrastre',quien:g?g[0].n:z.c,esp:z.e,que:'Arrastre de '+fmtN(z.l)+' l a la '+o.d,mala:'Preguntar al recogedor',niv:z.l>=LIL_ARR[1]?2:1,cis:k}); }); });
   lilContador(C, L, av);
   var porD={};
   Object.keys(C).forEach(function(k){ var o=C[k], s=0,g=0,p=0,c=0,gn=0; o.x=X['KR'+o.d+'|'+o.f]||null;
@@ -4543,6 +4550,7 @@ function lilDet(a){
   var h=''; if(a.x) h+=lilBloque(a.gan, a.f)+(a.R?'<p style="margin:0 0 10px">El laboratorio no la cuenta en la media del mes.</p>':'');
   if(a.x){ var ca=lilCambio(a.x); h+='<p style="margin:0 0 10px">'+(ca?'<b>Puede ser un cambio de botes con '+esc(ca.n)+' · '+LIL_NE[ca.e]+'</b>: ese día dio '+lil2(ca.g)+' y lo suyo es '+lil2(ca.mg)+'.':'Nadie de ese camión tiene lo contrario: no parece un cambio de botes.')+'</p>'; }
   if(a.x && a.t==='Agua') h+='<p style="margin:0 0 10px">Crioscopía −0,'+Math.round(a.x.cr)+' (lo suyo −0,'+Math.round(a.x.mc)+') · proteína '+lil2(a.x.p)+' (lo suyo '+lil2(a.x.mp)+')</p>';
+  if(a.txt) h+='<p style="margin:0 0 10px">'+esc(a.txt)+'</p>';
   [a.cis,a.cis2].forEach(function(k){ if(k&&LIL.C[k]) h+=lilTabCis(LIL.C[k]); });
   if(a.dep){ var o=LIL.dep.filter(function(d){ return d.k===a.dep; })[0]; if(o) h+=lilTabDep(o); }
   var rv=LIL.rev[a.id];
@@ -4552,7 +4560,8 @@ function lilDet(a){
 }
 function lilTabCis(o){
   return '<table><thead><tr><th>Cisterna '+esc(o.d)+' · '+lilF(o.fr)+'</th><th style="text-align:right">Litros</th><th style="text-align:right">Grasa</th><th style="text-align:right">Lo suyo</th><th style="text-align:right">Proteína</th><th style="text-align:right">Crioscopía</th></tr></thead><tbody>'
-    +o.g.map(function(z){ var x=z.x; return '<tr class="'+(x?'lz':'nolink')+'"'+(x?' data-lz="'+z.c+z.e+'|'+x.f+'" title="Ver sus muestras"':'')+'><td>'+(x?'<span class="fl">▸</span> ':'')+esc(x?x.n:lilNombre(z.c))+(z.de?' · <b>del '+esc(z.de)+'</b>':(z.arr&&/[OD]/.test(z.e)&&/^\d[VC]/i.test(o.d)?' · arrastre':''))+'</td><td class="num">'+fmtN(z.l)+'</td>'+(x?'<td class="num">'+(x.mal?'<b class="ro">':'')+lil2(x.g)+(x.mal?'</b>':'')+'</td><td class="num">'+lil2(x.mg)+'</td><td class="num">'+lil2(x.p)+'</td><td class="num">−0,'+Math.round(x.cr)+'</td>':'<td colspan="4">Sin analítica</td>')+'</tr>'; }).join('')
+    +o.g.map(function(z){ var x=z.x; if(z.sin) return '<tr class="nolink"><td><i>'+esc(z.sin)+'</i></td><td class="num">'+fmtN(z.l)+'</td><td class="num">'+(x?lil2(x.g):'—')+'</td><td></td><td class="num">'+(x?lil2(x.p):'—')+'</td><td class="num">'+(x?'−0,'+Math.round(x.cr):'—')+'</td></tr>'; return '<tr class="'+(x?'lz':'nolink')+'"'+(x?' data-lz="'+z.c+z.e+'|'+x.f+'" title="Ver sus muestras"':'')+'><td>'+(x?'<span class="fl">▸</span> ':'')+esc(x?x.n:lilNombre(z.c))+(z.de?' · <b>del '+esc(z.de)+'</b>':(z.arr&&/[OD]/.test(z.e)&&/^\d[VC]/i.test(o.d)?' · arrastre':''))+'</td><td class="num">'+fmtN(z.l)+'</td>'+(x?'<td class="num">'+(x.mal?'<b class="ro">':'')+lil2(x.g)+(x.mal?'</b>':'')+'</td><td class="num">'+lil2(x.mg)+'</td><td class="num">'+lil2(x.p)+'</td><td class="num">−0,'+Math.round(x.cr)+'</td>':'<td colspan="4">'+(o.f>LIL.ult?'Aún sin llegar':'Sin analítica')+'</td>')+'</tr>'; }).join('')
+    +(o.sale?'<tr class="nolink"><td><i>Sin apuntar: a la '+esc(o.sale.a)+'</i></td><td class="num">−'+fmtN(o.sale.l)+'</td><td colspan="4"></td></tr>':'')
     // (v170) Las tres líneas del «Informe diario de cisternas» del programa de gestión: ganaderos, cisterna (contador y muestra) y diferencia
     +(function(){ var c=function(t,l,g,p,q,cl){ return '<tr class="nolink '+cl+'"><td><b>'+t+'</b></td><td class="num">'+l+'</td><td class="num">'+g+'</td><td></td><td class="num">'+p+'</td><td class="num">'+q+'</td></tr>'; };
       var sg=function(x,n,mal){ return '<b'+(mal?' class="ro"':'')+'>'+(x<0?'−':(x>0?'+':''))+n(Math.abs(x))+'</b>'; }, L=function(x){ return fmtN(Math.round(x)); }, cr=function(x){ return (Math.round(x)/1000).toFixed(3).replace('.',','); };
