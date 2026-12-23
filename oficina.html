@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v191';
+var VER = 'v192';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4659,7 +4659,7 @@ function lilOtroDia(lzb,f){
   var co=od.f0&&k===od.k0?lilComun(k,od.f0,f):[];
   h='<div class="ods"><b>'+lilDiaTx(f)+'</b><button type="button" class="btn" data-odv="1">'+(od.f0?'Volver al '+lilDiaTx(od.f0).toLowerCase():'Quitar')+'</button></div>'
     +(co.length?'<p style="margin:0 0 8px"><b>En común con el '+lilF(od.f0).slice(0,5)+':</b> '+co.join(' · ')+'.</p>':'')+(tx?'<p style="margin:0 0 10px">'+tx+'</p>':'')+(x&&!x.cis?lilCom(x):'')
-    +(cs.length?cs.map(function(c){ return x&&x.cis?lilPar(c):lilTabCis(c); }).join(''):'<p style="margin:0 0 10px">De ese día no hay litros de recogida'+(LIL.lit&&LIL.lit.rec&&LIL.lit.rec.length&&f<LIL.lit.rec.reduce(function(a,q){ return q[0]<a?q[0]:a; },'9')?': empiezan el '+lilF(LIL.lit.rec.reduce(function(a,q){ return q[0]<a?q[0]:a; },'9')):'')+'. Solo está su muestra.</p>');
+    +(cs.length?(x&&x.cis?'':lilCoB(cs[0].fr))+cs.map(function(c){ return x&&x.cis?lilPar(c):lilTabCis(c); }).join(''):'<p style="margin:0 0 10px">De ese día no hay litros de recogida'+(LIL.lit&&LIL.lit.rec&&LIL.lit.rec.length&&f<LIL.lit.rec.reduce(function(a,q){ return q[0]<a?q[0]:a; },'9')?': empiezan el '+lilF(LIL.lit.rec.reduce(function(a,q){ return q[0]<a?q[0]:a; },'9')):'')+'. Solo está su muestra.</p>');
   // si ese día tiene su propio aviso, se puede revisar desde aquí
   var av=LIL.av.filter(function(a){ return x&&!x.cis?a.x&&a.gan===k&&a.f===f:cs[0]&&a.id==='C|'+cs[0].k; })[0], rv=av&&LIL.rev[av.id];
   if(av) h+=(rv?'<p style="margin:0"><b>'+esc(rv.res)+'</b>'+(rv.nota?' · '+esc(rv.nota):'')+' · '+esc(rv.quien)+'</p>':'')+'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><b style="flex:1 0 100%">'+esc(av.quien)+' · '+lilF(av.f)+'</b><input id="lil-nota" placeholder="Nota" style="border:1px solid var(--line);border-radius:4px;padding:7px 9px;font-size:15px;min-width:240px" value="'+esc(rv?rv.nota||'':'')+'">'+LIL_RES.map(function(z){ return '<button class="btn" data-lro="'+z+'" data-id="'+esc(av.id)+'">'+z+'</button>'; }).join('')+'</div>';
@@ -4761,6 +4761,7 @@ function lilDet(a){
   if(a.x) h+='</div>';
   if(a.txt) h+='<p style="margin:0 0 10px">'+esc(a.txt)+'</p>';
   var fc=/^C\|/.test(a.id)&&LIL.C[a.cis]?lilFichaCis(LIL.C[a.cis]):''; if(fc) h+='<div class="lgr" data-fijo="1" data-k="'+esc('K:'+a.cis)+'">'+fc+'</div>';
+  var co=LIL.C[a.cis]||LIL.C[a.cis2]||(a.dep&&LIL.dep.filter(function(d){ return d.k===a.dep; })[0]); if(co&&!fc) h+=lilCoB(co.fr);
   [a.cis,a.cis2].forEach(function(k){ if(k&&LIL.C[k]) h+=fc?lilPar(LIL.C[k]):lilTabCis(LIL.C[k]); });
   if(a.dep&&!fc){ var o=LIL.dep.filter(function(d){ return d.k===a.dep; })[0]; if(o) h+=lilTabDep(o); }
   if(a.t==='Bote'&&LIL.C[a.cis]&&!fc) h=lilFichaCis(LIL.C[a.cis])?'<div class="lgr" data-fijo="1" data-k="'+esc('K:'+a.cis)+'">'+lilFichaCis(LIL.C[a.cis])+'</div>'+h:h;
@@ -4926,7 +4927,11 @@ function lilTabDepH(o,de){
 }
 // Los depósitos a los que fue una cisterna (puede repartirse entre dos)
 // (v190) Dos bloques: CISTERNA a la izquierda (cabecera granate) y DEPÓSITO a la derecha (cabecera azul); si no caben, uno debajo del otro
-function lilPar(o){ var d=lilDepDe(o); return '<div class="lcd"><div>'+lilTabCis(o)+'</div>'+(d?'<div>'+d+'</div>':'')+'</div>'; }
+// (v192) Contadores de Recogida de ese día en una ventana aparte, a la derecha; siempre la misma ventana
+function lilCoB(f){ return '<p style="margin:0 0 10px"><button type="button" class="btn" data-lco="'+f+'">Contadores del '+lilF(f).slice(0,5)+' ↗</button></p>'; }
+function lilCont(f){ var W=screen.availWidth||1400, H=screen.availHeight||900, w=Math.min(1000,Math.round(W*.6)), v=window.open('../recogida/?desde=oficina&dia='+f,'tq_contadores','popup=yes,width='+w+',height='+(H-80)+',left='+((screen.availLeft||0)+W-w)+',top='+(screen.availTop||0)+',resizable=yes,scrollbars=yes'); if(v) try{ v.focus(); }catch(e){} }
+document.addEventListener('click',function(e){ var t=e.target.closest&&e.target.closest('[data-lco]'); if(!t) return; e.stopPropagation(); lilCont(t.getAttribute('data-lco')); });
+function lilPar(o){ var d=lilDepDe(o); return lilCoB(o.fr)+'<div class="lcd"><div>'+lilTabCis(o)+'</div>'+(d?'<div>'+d+'</div>':'')+'</div>'; }
 function lilDepDe(o){ return (LIL.dep||[]).filter(function(q){ return q.cs.some(function(z){ return z.o===o; }); }).map(function(q){ return lilTabDep(q,o); }).join(''); }
 document.addEventListener('click',function(e){
   var t=e.target.closest&&e.target.closest('[data-sd]'); if(!t) return; var w=t.closest('.ltd'), dk=w&&w.getAttribute('data-dk'), o=dk&&LIL.dep.filter(function(q){ return q.k===dk; })[0]; if(!o) return;
@@ -4952,7 +4957,7 @@ function lilVDia(){
   if(i<0) h+='<div class="vacio">Ese día no hay recogida.</div>';
   if(dp.length) h+='<h3 class="lh">Depósitos</h3><table>'+lilCab2(['','Depósito','Cisternas'],['Contador','Real'],['Contador','Real'],1)+'<tbody>'
     +dp.map(function(o){ var ab=LIL.ab['D'+o.k]; return '<tr class="ln'+(ab?' sel':'')+'" data-lb="D'+esc(o.k)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td><b>'+esc(o.dep)+'</b>'+(o.x?' · '+esc(o.n.replace(/^DEPOSITO \d\s*/i,'').toLowerCase()):'')+'</td><td style="white-space:normal;max-width:130px;font-size:13px">'+esc(o.cs.map(function(z){ return z.d; }).join(' · '))+'</td>'+lilSeis(o.tot,o.mir,150,o.e,o.x?o.x.g:null,o.dif)+'<td>'+lilEst(o.dif,o.mir&&Math.abs(o.mir-o.tot)>=150?o.mir-o.tot:null,!!o.x,f)+'</td></tr>'
-      +(ab?'<tr class="det"><td colspan="10">'+lilTabDep(o)+'</td></tr>':''); }).join('')+'</tbody></table>';
+      +(ab?'<tr class="det"><td colspan="10">'+lilCoB(o.fr)+lilTabDep(o)+'</td></tr>':''); }).join('')+'</tbody></table>';
   if(cs.length) h+='<h3 class="lh">Cisternas</h3><table>'+lilCab2(['','Cisterna','Fue a'],['Recogida','Contador'],['Recogida','Recepción'],1)+'<tbody>'
     +cs.map(function(o){ var ab=LIL.ab['C'+o.k], a=dp.map(function(z){ var y=z.cs.filter(function(w){ return w.d===o.d; })[0]; return y?z.dep:''; }).filter(Boolean).join(' · '); return '<tr class="ln'+(ab?' sel':'')+'" data-lb="C'+esc(o.k)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td><b>'+esc(o.d)+'</b></td><td>'+(o.fuera?'Camión '+esc(o.fuera):esc(a||'—'))+'</td>'+lilSeis(o.ap,o.con,100,o.eg,o.x?o.x.g:null,o.dif)+'<td>'+(o.fuera?'':lilEst(o.dif,o.con==null?null:o.con-o.l,!!o.x,f))+'</td></tr>'
       +(ab?'<tr class="det"><td colspan="10">'+lilTabCisA(o)+'</td></tr>':''); }).join('')+'</tbody></table>';
@@ -5042,7 +5047,7 @@ function lilVCis(){
 function lilVDep(){
   var l=(LIL.dep||[]).filter(function(o){ return o.dif!=null; }).sort(function(a,b){ return a.k<b.k?1:-1; }).slice(0,120);
   $('lil-c').innerHTML=l.length?'<table>'+lilCab2(['','Fecha','Depósito'],['Contador','Real'],['Contador','Real'])+'<tbody>'
-    +l.map(function(o){ var ab=LIL.ab['D'+o.k]; return '<tr class="ln'+(ab?' sel':'')+'" data-ld="'+esc(o.k)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td>'+lilF(o.f)+'</td><td>'+esc(o.n)+'</td>'+lilSeis(o.tot,o.mir,150,o.e,o.x?o.x.g:o.g,o.dif)+'</tr>'+(ab?'<tr class="det"><td colspan="9">'+lilTabDep(o)+'</td></tr>':''); }).join('')+'</tbody></table>':'<div class="vacio">Hacen falta los contadores de Recepción.</div>';
+    +l.map(function(o){ var ab=LIL.ab['D'+o.k]; return '<tr class="ln'+(ab?' sel':'')+'" data-ld="'+esc(o.k)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td>'+lilF(o.f)+'</td><td>'+esc(o.n)+'</td>'+lilSeis(o.tot,o.mir,150,o.e,o.x?o.x.g:o.g,o.dif)+'</tr>'+(ab?'<tr class="det"><td colspan="9">'+lilCoB(o.fr)+lilTabDep(o)+'</td></tr>':''); }).join('')+'</tbody></table>':'<div class="vacio">Hacen falta los contadores de Recepción.</div>';
   document.querySelectorAll('[data-ld]').forEach(function(t){ t.onclick=function(){ LIL.sy=window.scrollY; var k='D'+t.getAttribute('data-ld'), y=LIL.ab[k]; LIL.ab={}; if(!y) LIL.ab[k]=1; lilVDep(); }; });
   lilLado();
 }
