@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v164';
+var VER = 'v165';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -648,11 +648,11 @@ var MENU=[
   {g:'CALIDAD', items:[
     {id:'papel', t:'Entrada registro'},
     {id:'registros', t:'Registros'},
-    {id:'gdes', t:'Gestión de desdoblamientos'},   // (v164) minis, desdoblamientos y cuñas; sustituye a «Tarjetones de cuñas»
     {id:'trazq', t:'Trazabilidad por lote'},
     {id:'trazinv', t:'Trazabilidad inversa'},
-    {id:'fallos', t:'Detectar fallos de registros'},
     {id:'mat', t:'Material auxiliar'},
+    {id:'gdes', t:'Gestión de desdoblamientos'},   // (v164) minis, desdoblamientos y cuñas; sustituye a «Tarjetones de cuñas»
+    {id:'fallos', t:'Detectar fallos de registros'},
     {id:'herr', t:'Funcionalidades diversas'},   // (v140) Joaquín 09/12: las herramientas sueltas van aquí dentro
     {t:'Analíticas de leche', pronto:1},
     {t:'Informes de auditoría', pronto:1}
@@ -4219,17 +4219,17 @@ function vistaGestDesd(){
   if(!ROWS.length){ $('cont').innerHTML='<div class="vacio">Cargando registros…</div>'; return; }
   var ops={}; gdGrupos().forEach(function(x){ Object.keys(x.ops).forEach(function(o){ ops[o]=1; }); });
   $('cont').innerHTML='<div class="filt">'
-    +'<label>Desde<input type="date" id="gd-d" value="'+esc(GD.desde)+'"></label><label>Hasta (opcional)<input type="date" id="gd-h" value="'+esc(GD.hasta)+'"></label>'
-    +'<div class="chips" style="align-self:flex-end;margin-bottom:2px">'+[['0','Hoy'],['7','7 días'],['30','30 días'],['90','90 días'],['ano','Este año'],['todo','Todo']].map(function(c){ return '<button data-gr="'+c[0]+'" class="'+(GD.r===c[0]?'on':'')+'">'+c[1]+'</button>'; }).join('')+'</div>'
+    +'<label>Desde<input type="date" id="gd-d" value="'+esc(GD.desde)+'"></label><label>Hasta<input type="date" id="gd-h" value="'+esc(GD.hasta)+'"></label>'
+    +'<div class="chips" style="align-self:flex-end;margin-bottom:2px">'+[['0','Hoy'],['7','7 días']].map(function(c){ return '<button data-gr="'+c[0]+'" class="'+(GD.r===c[0]?'on':'')+'">'+c[1]+'</button>'; }).join('')+'</div>'
     +'<label>Operario<select id="gd-op"><option value="">Todos</option>'+Object.keys(ops).sort().map(function(o){ return '<option'+(GD.op===o?' selected':'')+'>'+esc(o)+'</option>'; }).join('')+'</select></label>'
     +'<label>Buscar<input type="search" id="gd-q" placeholder="palet o lote" value="'+esc(GD.q)+'"></label>'
     +'<div style="flex:1"></div><button class="btn" id="gd-csv">⬇ Excel (CSV)</button></div>'
-    +'<div class="kpis mini pl-ks" id="gd-k"></div><div id="gd-t" class="pagina"></div><style>#gd-t>table{width:100%;font-size:14px}#gd-t>table>thead>tr>th{font-size:11.5px;letter-spacing:0}#gd-t>table>thead>tr>th,#gd-t>table>tbody>tr>td{padding-left:6px;padding-right:6px}#gd-t table table{width:auto;min-width:60%;background:#fff;border:1px solid var(--line)}#gd-t table table th{position:static;box-shadow:none;cursor:default}#gd-t .tag{white-space:nowrap}</style>';
+    +'<div class="kpis mini pl-ks" id="gd-k"></div><div id="gd-t" class="pagina"></div><style>#gd-t>table{width:100%;font-size:14px}#gd-t>table>thead>tr>th{font-size:11.5px;letter-spacing:0}#gd-t>table>thead>tr>th,#gd-t>table>tbody>tr>td{padding-left:6px;padding-right:6px}#gd-t table table{width:auto;min-width:60%;background:#fff;border:1px solid var(--line)}#gd-t table table th{position:static;box-shadow:none;cursor:default}#gd-t .tag{white-space:nowrap}#gd-t tr[data-gx]{cursor:pointer}#gd-t tr[data-gx]>td:first-child{color:var(--brand);font-size:19px;font-weight:700}#gd-t tr[data-gx]:hover>td{background:#faf3e8}#gd-t tr.sel>td,#gd-t tr.sel:hover>td{background:#f1e4d0;font-weight:700}#gd-t tr.sel>td:first-child{box-shadow:inset 4px 0 0 var(--brand)}#gd-k .kpi:hover{background:#faf3e8!important}#gd-k .kpi.on{background:#f1e4d0!important}</style>';
   var c=function(){ GD.desde=$('gd-d').value; GD.hasta=$('gd-h').value; GD.op=$('gd-op').value; GD.q=$('gd-q').value; gdGuardar(); gdPintar(); };
   ['gd-d','gd-h'].forEach(function(i){ $(i).onchange=function(){ GD.r=''; c(); document.querySelectorAll('[data-gr]').forEach(function(b){ b.className=''; }); }; });
   $('gd-op').onchange=c; var t=null; $('gd-q').oninput=function(){ clearTimeout(t); t=setTimeout(c,250); };
   document.querySelectorAll('[data-gr]').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-gr'), d=new Date(); GD.r=v; GD.hasta='';
-    if(v==='todo') GD.desde=''; else { if(v==='ano') d=new Date(d.getFullYear(),0,1); else d.setDate(d.getDate()-Math.max(0,(+v)-1)); GD.desde=isoDia(d); } gdGuardar(); vistaGestDesd(); }; });
+    d.setDate(d.getDate()-Math.max(0,(+v)-1)); GD.desde=isoDia(d); gdGuardar(); vistaGestDesd(); }; });
   $('gd-csv').onclick=gdCSV;
   gdPintar();
 }
