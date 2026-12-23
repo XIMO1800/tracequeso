@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v168';
+var VER = 'v169';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4374,6 +4374,36 @@ async function lilLitros(){
     if(j&&j.ok){ LIL.lit={rec:j.rec,dep:j.dep,agua:j.agua}; LIL.sinLitros=''; } else { LIL.litErr=(j&&j.error)||''; LIL.sinLitros=/PIN|intentos|desconocida/i.test(LIL.litErr)?'PIN':'red'; if(LIL.sinLitros==='PIN') LIL.pinMal=pin; }
   }catch(e){ LIL.sinLitros='red'; }
 }
+// (v169) EL CONTADOR (Joaquín, 23/12): lo que marcó al descargar cada compartimento frente a lo apuntado por el recogedor.
+//  1) Camión sin recepción cuyos litros son justo los que le sobran a otro ese día: se descargó en él (16/12: el 5 dentro del 4).
+//  2) A un compartimento le faltan 100 l o más y a otro del mismo camión le sobran: arrastre mayor que el apuntado.
+//  En los dos casos la leche se cuenta donde fue de verdad. Los arrastres apuntados ya vienen repartidos de Recogida.
+function lilContador(C, L, av){
+  var con={}; L.dep.forEach(function(r){ var k=r[0]+'|'+r[1]; con[k]=(con[k]||0)+r[4]; });
+  var T={}; Object.keys(C).forEach(function(k){ var o=C[k]; o.con=con[o.fr+'|'+o.d]; if(o.con==null) o.con=null; o.ap=o.l; var t=o.fr+'|'+o.d.charAt(0); (T[t]||(T[t]=[])).push(o); });
+  var ov=function(e){ return e==='O'||e==='D'; }, esp=function(o){ return o.d.slice(1,2).toUpperCase(); };
+  // Pasa n litros de una lista de ganaderos (en proporción) al compartimento o
+  var pasa=function(de, n, o, txt){ var t=de.reduce(function(a,z){ return a+z.l; },0); if(!(t>0)||!(n>0)) return; de.forEach(function(z){ o.g.push({c:z.c,e:z.e,l:Math.round(z.l*n/t),x:z.x,de:txt}); }); o.l+=n; };
+  Object.keys(T).forEach(function(k){ var A=T[k], f=k.split('|')[0]; if(A.some(function(o){ return o.con!=null; })) return; var tot=A.reduce(function(a,o){ return a+o.l; },0); if(tot<200) return;
+    Object.keys(T).some(function(q){ if(q===k||q.split('|')[0]!==f) return false; var B=T[q].filter(function(o){ return o.con!=null; }), s=B.reduce(function(a,o){ return a+o.con-o.l; },0);
+      if(!B.length||Math.abs(s-tot)>Math.max(40,tot*.03)) return false;
+      var z=[]; A.forEach(function(o){ z=z.concat(o.g); }); var txt='camión '+k.split('|')[1], O=z.filter(function(x){ return ov(x.e); }), N=z.filter(function(x){ return !ov(x.e); }), lo=O.reduce(function(a,x){ return a+x.l; },0), ln=N.reduce(function(a,x){ return a+x.l; },0);
+      var so=B.filter(function(o){ return ov(esp(o))&&o.con-o.l>20; }), sn=B.filter(function(o){ return !ov(esp(o))&&o.con-o.l>20; }).sort(function(a,b){ return (b.con-b.l)-(a.con-a.l); });
+      sn.forEach(function(o){ var n=Math.min(ln,o.con-o.l); pasa(N,n,o,txt); ln-=n; }); so.concat(sn).forEach(function(o){ var n=Math.min(lo,o.con-o.l); if(n>5){ pasa(O,n,o,txt); lo-=n; } });
+      A.forEach(function(o){ o.fuera=q.split('|')[1]; });
+      av.push({id:'J|'+k+'|'+q,f:A[0].f,t:'Litros',quien:'Camión '+k.split('|')[1],que:'Descargado en el '+q.split('|')[1]+' · '+fmtN(tot)+' l',mala:'Ninguna: ya está contado',niv:1,cis:(so[0]||sn[0]||B[0]).k,cis2:(so[0]&&sn[0])?sn[0].k:''}); return true; }); });
+  Object.keys(T).forEach(function(k){ var B=T[k].filter(function(o){ return o.con!=null; });
+    B.filter(function(o){ return ov(esp(o))&&o.l-o.con>=100; }).forEach(function(a){ B.filter(function(o){ return o!==a&&o.con-o.l>=100; }).forEach(function(b){ var n=Math.min(a.l-a.con,b.con-b.l); if(n<100) return; pasa(a.g.slice(),n,b,a.d); a.l-=n; a.g.forEach(function(z){ z.l=Math.round(z.l*a.l/(a.l+n)); });
+      av.push({id:'A|'+a.k+b.d,f:b.f,t:'Litros',quien:'Cisterna '+a.d+' → '+b.d,que:'Arrastre de más · '+fmtN(Math.round(n))+' l',mala:'Ninguna: ya está contado',niv:2,cis:b.k,cis2:a.k}); }); });
+    B.forEach(function(o){ o.dl=o.con-o.l; var n=Math.abs(o.dl); if(n>=150||(n>=80&&n>=o.l*.08)) av.push({id:'L|'+o.k,f:o.f,t:'Litros',quien:'Cisterna '+o.d,que:(o.dl>0?'Sobran ':'Faltan ')+fmtN(Math.round(n))+' l en el contador',mala:'Mirar los litros',niv:n>=150?2:1,cis:o.k}); }); });
+}
+// Por la grasa y la proteína: ¿cuánta oveja del mismo camión tendría que haber entrado en un compartimento de vaca o cabra?
+function lilOveja(o){
+  if(!/^\d[VCvc]/.test(o.d)||o.cam||o.dif==null||o.dif<.25||o.x.p-o.ep<.08) return ''; var r='';
+  Object.keys(LIL.C).forEach(function(k){ var a=LIL.C[k]; if(r||a.fr!==o.fr||a.d.charAt(0)!==o.d.charAt(0)||!/^\d[OD]/i.test(a.d)||a.eg==null) return;
+    var L=o.con||o.l, g=L*o.dif/(a.eg-o.eg), p=L*(o.x.p-o.ep)/(a.ep-o.ep); if(!(g>30&&p>30)||g/p>2||p/g>2) return; r='Por la grasa y la proteína podrían haber entrado unos '+fmtN(Math.round((g+p)/20)*10)+' l del '+a.d+'.'; });
+  return r;
+}
 // ── Lo revisado: en la carpeta del servidor, para todos los ordenadores ──
 async function lilRevSync(){
   if(!LIL.dir || LIL.permiso!=='granted') return false;
@@ -4403,9 +4433,12 @@ function lilAnaliza(){
   // Recogidas por ruta y día. El laboratorio a veces pone la fecha un día antes: se prueba el mismo día, el anterior y el siguiente
   var V={}, C={}, L=LIL.lit||{rec:[],dep:[],agua:[]};
   L.rec.forEach(function(r){ var k=r[0]+'|'+(r[4]||'').charAt(0); (V[k]||(V[k]=[])).push(r); });
-  Object.keys(V).forEach(function(k){ var f=k.split('|')[0], best=0, bn=-1; [0,-1,1].forEach(function(o){ var n=V[k].filter(function(r){ return X[r[2]+r[3]+'|'+lilSum(f,o)]; }).length; if(n>bn){ bn=n; best=o; } });
+  // (v169) Solo se cambia de día si ese día no hay NINGUNA muestra y el otro día no tiene ya su propia recogida (si no, se sumaban dos días)
+  Object.keys(V).forEach(function(k){ var f=k.split('|')[0], rt=k.split('|')[1], best=0, cu=function(o){ return V[k].filter(function(r){ return X[r[2]+r[3]+'|'+lilSum(f,o)]; }).length; };
+    if(!cu(0)){ var bn=0; [-1,1].forEach(function(o){ if(V[lilSum(f,o)+'|'+rt]) return; var n=cu(o); if(n>bn){ bn=n; best=o; } }); }
     var fl=lilSum(f,best);
-    V[k].forEach(function(r){ [[4,5],[6,7],[8,9]].forEach(function(q){ if(!r[q[0]]||!(r[q[1]]>0)) return; var c=r[q[0]]+'|'+fl, o=C[c]||(C[c]={k:c, d:r[q[0]], f:fl, fr:f, l:0, g:[]}); o.l+=r[q[1]]; o.g.push({c:r[2],e:r[3],l:r[q[1]],x:X[r[2]+r[3]+'|'+fl]||null}); }); }); });
+    V[k].forEach(function(r){ [[4,5],[6,7],[8,9]].forEach(function(q){ if(!r[q[0]]||!(r[q[1]]>0)) return; var c=r[q[0]]+'|'+fl, o=C[c]||(C[c]={k:c, d:r[q[0]], f:fl, fr:f, l:0, g:[]}); o.l+=r[q[1]]; o.g.push({c:r[2],e:r[3],l:r[q[1]],arr:q[0]>4?1:0,x:X[r[2]+r[3]+'|'+fl]||null}); }); }); });
+  lilContador(C, L, av);
   var porD={};
   Object.keys(C).forEach(function(k){ var o=C[k], s=0,g=0,p=0,c=0,gn=0; o.x=X['KR'+o.d+'|'+o.f]||null;
     o.g.forEach(function(z){ if(!z.x) return; s+=z.l; g+=z.l*z.x.g; p+=z.l*z.x.p; c+=z.l*z.x.cr; gn+=z.l*(z.x.mg||z.x.g); });
@@ -4497,7 +4530,7 @@ function lilVAvisos(){
   else { var ud=''; h+='<table><thead><tr><th></th><th>Quién</th><th>Qué pasa</th><th style="text-align:right">Grasa</th><th style="text-align:right">Tocaba</th><th style="text-align:right">Cisterna</th><th>La mala parece</th></tr></thead><tbody>';
     l.forEach(function(a){ if(a.f!==ud){ ud=a.f; h+='<tr class="dia"><td colspan="7">'+['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][new Date(+a.f.slice(0,4),+a.f.slice(4,6)-1,+a.f.slice(6)).getDay()]+' '+lilF(a.f)+'</td></tr>'; }
       var ab=!!LIL.ab[a.id], rv=LIL.rev[a.id];
-      h+='<tr class="ln'+(ab?' sel':'')+'" data-la="'+esc(a.id)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td>'+esc(a.quien)+(a.esp?' · '+LIL_NE[a.esp]:'')+'</td><td>'+esc(a.que)+'</td><td class="num"><b class="ro">'+lil2(a.sal)+'</b></td><td class="num">'+lil2(a.nor)+'</td><td class="num">'+(a.x?lil2(a.cg):'')+'</td><td>'+esc(rv?('✔ '+rv.res):a.mala)+'</td></tr>';
+      h+='<tr class="ln'+(ab?' sel':'')+'" data-la="'+esc(a.id)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td>'+esc(a.quien)+(a.esp?' · '+LIL_NE[a.esp]:'')+'</td><td>'+esc(a.que)+'</td><td class="num">'+(a.sal==null?'':'<b class="ro">'+lil2(a.sal)+'</b>')+'</td><td class="num">'+(a.nor==null?'':lil2(a.nor))+'</td><td class="num">'+(a.x?lil2(a.cg):'')+'</td><td>'+esc(rv?('✔ '+rv.res):a.mala)+'</td></tr>';
       if(ab) h+='<tr class="det"><td colspan="7">'+lilDet(a)+'</td></tr>'; });
     h+='</tbody></table>'; }
   $('lil-c').innerHTML=h;
@@ -4518,9 +4551,9 @@ function lilDet(a){
 }
 function lilTabCis(o){
   return '<table><thead><tr><th>Cisterna '+esc(o.d)+' · '+lilF(o.fr)+'</th><th style="text-align:right">Litros</th><th style="text-align:right">Grasa</th><th style="text-align:right">Lo suyo</th><th style="text-align:right">Proteína</th><th style="text-align:right">Crioscopía</th></tr></thead><tbody>'
-    +o.g.map(function(z){ var x=z.x; return '<tr class="nolink"><td>'+esc(x?x.n:lilNombre(z.c))+'</td><td class="num">'+fmtN(z.l)+'</td>'+(x?'<td class="num">'+(x.mal?'<b class="ro">':'')+lil2(x.g)+(x.mal?'</b>':'')+'</td><td class="num">'+lil2(x.mg)+'</td><td class="num">'+lil2(x.p)+'</td><td class="num">−0,'+Math.round(x.cr)+'</td>':'<td colspan="4">Sin analítica</td>')+'</tr>'; }).join('')
+    +o.g.map(function(z){ var x=z.x; return '<tr class="nolink"><td>'+esc(x?x.n:lilNombre(z.c))+(z.de?' · <b>del '+esc(z.de)+'</b>':(z.arr?' · arrastre':''))+'</td><td class="num">'+fmtN(z.l)+'</td>'+(x?'<td class="num">'+(x.mal?'<b class="ro">':'')+lil2(x.g)+(x.mal?'</b>':'')+'</td><td class="num">'+lil2(x.mg)+'</td><td class="num">'+lil2(x.p)+'</td><td class="num">−0,'+Math.round(x.cr)+'</td>':'<td colspan="4">Sin analítica</td>')+'</tr>'; }).join('')
     +(o.eg!=null?'<tr class="nolink"><td><b>Tocaba</b></td><td class="num">'+fmtN(o.l)+'</td><td class="num">'+lil2(o.eg)+'</td><td></td><td class="num">'+lil2(o.ep)+'</td><td class="num">−0,'+Math.round(o.ec)+'</td></tr>':'')
-    +(o.x?'<tr class="nolink"><td><b>Muestra de la cisterna</b></td><td></td><td class="num"><b'+(Math.abs(o.dif||0)>.2?' class="ro"':'')+'>'+lil2(o.x.g)+'</b></td><td></td><td class="num">'+lil2(o.x.p)+'</td><td class="num">−0,'+Math.round(o.x.cr)+'</td></tr>':'<tr class="nolink"><td colspan="6">Cisterna sin analítica</td></tr>')+'</tbody></table>';
+    +(o.x?'<tr class="nolink"><td><b>Cisterna</b> (contador y muestra)</td><td class="num">'+(o.con!=null?'<b'+(Math.abs(o.con-o.l)>=80?' class="ro"':'')+' title="Contador">'+fmtN(Math.round(o.con))+'</b>':'')+'</td><td class="num"><b'+(Math.abs(o.dif||0)>.2?' class="ro"':'')+'>'+lil2(o.x.g)+'</b></td><td></td><td class="num">'+lil2(o.x.p)+'</td><td class="num">−0,'+Math.round(o.x.cr)+'</td></tr>':'<tr class="nolink"><td>Contador</td><td class="num">'+(o.con!=null?fmtN(Math.round(o.con)):'—')+'</td><td colspan="4">Cisterna sin analítica</td></tr>')+'</tbody></table>'+(lilOveja(o)?'<p style="margin:-4px 0 10px">'+lilOveja(o)+'</p>':'');
 }
 function lilNombre(c){ var r=''; Object.keys(LIL.G||{}).forEach(function(k){ if(!r&&k.slice(0,-1)===c) r=LIL.G[k][0].n; }); return r||c; }
 function lilTabDep(o){
@@ -4552,8 +4585,8 @@ function lilVCis(){
   var u=LIL.uso||{}, h='<table style="margin-bottom:18px"><thead><tr><th>Cisterna</th><th style="text-align:right">Días</th><th style="text-align:right">Cuadran</th><th style="text-align:right">Diferencia habitual</th><th style="text-align:right">Agua habitual</th></tr></thead><tbody>'
     +Object.keys(u).sort().map(function(d){ var x=u[d]; return '<tr class="nolink"><td><b>'+esc(d)+'</b></td><td class="num">'+x.n+'</td><td class="num">'+x.ok+'</td><td class="num">'+(Math.abs(x.dif)>.2?'<b class="ro">':'<b>')+(x.dif<0?'−':'+')+lil2(Math.abs(x.dif))+'</b></td><td class="num">'+(x.ag>.03?'<b class="ro">'+(x.ag*100).toFixed(0)+' %</b>':(x.ag>.01?(x.ag*100).toFixed(0)+' %':''))+'</td></tr>'; }).join('')+'</tbody></table>';
   var l=Object.keys(LIL.C).map(function(k){ return LIL.C[k]; }).filter(function(o){ return o.dif!=null; }).sort(function(a,b){ return a.f<b.f?1:a.f>b.f?-1:(a.d<b.d?-1:1); }).slice(0,120);
-  h+='<table><thead><tr><th></th><th>Fecha</th><th>Cisterna</th><th style="text-align:right">Litros</th><th style="text-align:right">Grasa</th><th style="text-align:right">Tocaba</th><th style="text-align:right">Diferencia</th></tr></thead><tbody>'
-    +l.map(function(o){ var ab=LIL.ab[o.k]; return '<tr class="ln'+(ab?' sel':'')+'" data-lc="'+esc(o.k)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td>'+lilF(o.f)+'</td><td>'+esc(o.d)+'</td><td class="num">'+fmtN(o.l)+'</td><td class="num">'+lil2(o.x.g)+'</td><td class="num">'+lil2(o.eg)+'</td><td class="num">'+(Math.abs(o.dif)>.2?'<b class="ro">':'<b>')+(o.dif<0?'−':'+')+lil2(Math.abs(o.dif))+'</b></td></tr>'+(ab?'<tr class="det"><td colspan="7">'+lilTabCis(o)+'</td></tr>':''); }).join('')+'</tbody></table>';
+  h+='<table><thead><tr><th></th><th>Fecha</th><th>Cisterna</th><th style="text-align:right">Apuntado</th><th style="text-align:right">Contador</th><th style="text-align:right">Grasa</th><th style="text-align:right">Tocaba</th><th style="text-align:right">Diferencia</th></tr></thead><tbody>'
+    +l.map(function(o){ var ab=LIL.ab[o.k]; return '<tr class="ln'+(ab?' sel':'')+'" data-lc="'+esc(o.k)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td>'+lilF(o.f)+'</td><td>'+esc(o.d)+'</td><td class="num">'+fmtN(Math.round(o.ap))+'</td><td class="num">'+(o.con!=null?(Math.abs(o.con-o.ap)>=80?'<b class="ro">':'<b>')+fmtN(Math.round(o.con))+'</b>':'—')+'</td><td class="num">'+lil2(o.x.g)+'</td><td class="num">'+lil2(o.eg)+'</td><td class="num">'+(Math.abs(o.dif)>.2?'<b class="ro">':'<b>')+(o.dif<0?'−':'+')+lil2(Math.abs(o.dif))+'</b></td></tr>'+(ab?'<tr class="det"><td colspan="8">'+lilTabCis(o)+'</td></tr>':''); }).join('')+'</tbody></table>';
   $('lil-c').innerHTML=l.length?h:'<div class="vacio">Hacen falta los litros de Recogida.</div>';
   document.querySelectorAll('[data-lc]').forEach(function(t){ t.onclick=function(){ var k=t.getAttribute('data-lc'); if(LIL.ab[k]) delete LIL.ab[k]; else LIL.ab[k]=1; lilVCis(); }; });
 }
