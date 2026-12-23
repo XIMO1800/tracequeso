@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v167';
+var VER = 'v168';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4355,6 +4355,9 @@ async function lilActualizar(pedir){
   await lilLitros();
   LIL.leyendo=false; lilGuardar(); lilAnaliza(); lilRefresca();
 }
+async function lilPin(){ var p=$('lil-pin').value.trim(); if(!p) return; try{ sessionStorage.setItem('tqof_pinrec',p); }catch(e){} $('lil-pin').blur(); LIL.sinLitros=''; LIL.pinMal=''; await lilLitros();
+  if(LIL.sinLitros==='PIN') try{ sessionStorage.removeItem('tqof_pinrec'); }catch(e){}
+  lilGuardar(); lilAnaliza(); lilRefresca(); }
 function lilGuardar(){ return idbEscribir({lil:{v:1,m:LIL.m,per:LIL.per,lit:LIL.lit,rev:LIL.rev,leido:LIL.leido,vistos:LIL.vistos||{}}}).catch(function(){}); }
 async function lilManual(inp){ var fs=[].slice.call(inp.files||[]).map(function(f){ return {nombre:f.name,file:f}; }); inp.value=''; if(!fs.length) return;
   LIL.leyendo=true; lilPintaEst(); var r={vistos:0}; try{ r=await lilDeFicheros(fs); }catch(e){ LIL.err=e.message; }
@@ -4362,11 +4365,13 @@ async function lilManual(inp){ var fs=[].slice.call(inp.files||[]).map(function(
   await lilLitros(); LIL.leyendo=false; lilGuardar(); lilAnaliza(); lilRefresca(); }
 // Litros y destinos: de la app de recogida, con el PIN con el que se ha entrado (igual que al abrir Recogida desde aquí)
 async function lilLitros(){
-  var pin=''; try{ var s=JSON.parse(localStorage.getItem('tq_sesion')||'null'); pin=s&&s.u?String(s.u.pin||''):''; }catch(e){}
-  if(!pin || LIL.sinLitros==='PIN') return;
+  // (v168) La sesión puede venir de la pestaña de TraceQueso (CU) sin estar en 'tq_sesion'. Si el PIN de Recogida es otro, se pide.
+  var pin=''; try{ pin=sessionStorage.getItem('tqof_pinrec')||''; }catch(e){} if(!pin&&CU&&CU.pin) pin=String(CU.pin);
+  if(!pin) try{ var s=JSON.parse(localStorage.getItem('tq_sesion')||'null'); pin=s&&s.u?String(s.u.pin||''):''; }catch(e){}
+  if(!pin){ LIL.sinLitros='PIN'; return; } if(LIL.sinLitros==='PIN' && LIL.pinMal===pin) return;
   try{ var d=new Date(); d.setMonth(d.getMonth()-LIL_MESES);
     var j=await (await fetch(LIL_API,{method:'POST',body:JSON.stringify({accion:'litrosAnaliticas',pin:pin,dev:'OFICINA',desde:fDia(d)})})).json();
-    if(j&&j.ok){ LIL.lit={rec:j.rec,dep:j.dep,agua:j.agua}; LIL.sinLitros=''; } else LIL.sinLitros=/PIN|intentos|desconocida/i.test(j&&j.error||'')?'PIN':'red';
+    if(j&&j.ok){ LIL.lit={rec:j.rec,dep:j.dep,agua:j.agua}; LIL.sinLitros=''; } else { LIL.litErr=(j&&j.error)||''; LIL.sinLitros=/PIN|intentos|desconocida/i.test(LIL.litErr)?'PIN':'red'; if(LIL.sinLitros==='PIN') LIL.pinMal=pin; }
   }catch(e){ LIL.sinLitros='red'; }
 }
 // ── Lo revisado: en la carpeta del servidor, para todos los ordenadores ──
@@ -4461,7 +4466,7 @@ function lilAvisoInicio(){
 // ── Pantalla ──
 function lilPintaEst(){ var e=$('lil-est'); if(e) e.innerHTML=LIL.leyendo?'Leyendo…':((LIL.ult?'Muestras hasta el <b>'+lilF(LIL.ult)+'</b>':'')+(LIL.leido?' · leído '+fDia(new Date(LIL.leido)).slice(0,5)+' '+fHora(new Date(LIL.leido)):'')); }
 function vistaLil(){
-  if(document.activeElement&&document.activeElement.id==='lil-nota') return;   // no borrar la nota a medio escribir al ponerse al día
+  if(document.activeElement&&/^lil-(nota|pin)$/.test(document.activeElement.id)) return;   // no borrar la nota a medio escribir al ponerse al día
   $('t-tit').textContent='Analíticas de leche'; $('t-sub').textContent='Muestras del laboratorio contrastadas con los litros de recogida y recepción';
   var h='<input type="file" id="lil-files" multiple hidden onchange="lilManual(this)">';
   if(!LIL.m.length){
@@ -4471,7 +4476,8 @@ function vistaLil(){
   var T=[['avisos','Avisos'],['gan','Ganaderos'],['cis','Cisternas'],['dep','Depósitos']], np=lilPend().length;
   h+='<div style="display:flex;gap:12px;align-items:center;margin-bottom:8px"><span id="lil-est" style="color:var(--muted)"></span><button class="btn" onclick="lilActualizar(true)">'+(window.showDirectoryPicker?'Leer la carpeta':'Añadir ficheros')+'</button></div>'
     +(LIL.err?'<div class="aviso">'+esc(LIL.err)+' <button class="btn" onclick="lilCarpeta()">Elegir la carpeta</button></div>':'')
-    +(!LIL.lit?'<div class="aviso">Sin los litros de Recogida: solo se compara cada ganadero consigo mismo.</div>':'')
+    +(LIL.sinLitros==='PIN'?'<div class="aviso">'+(LIL.lit?'Los litros de Recogida no están al día.':'Faltan los litros de Recogida.')+' Pon tu PIN de Recogida: <input id="lil-pin" type="password" inputmode="numeric" autocomplete="off" style="width:110px;padding:6px 8px;font-size:15px;border:1px solid var(--line);border-radius:4px"> <button class="btn" onclick="lilPin()">Traer los litros</button>'+(LIL.litErr?' · '+esc(LIL.litErr):'')+'</div>'
+      :(!LIL.lit?'<div class="aviso">Faltan los litros de Recogida'+(LIL.litErr?' ('+esc(LIL.litErr)+')':': no hay conexión')+'. <button class="btn" onclick="lilActualizar(true)">Reintentar</button></div>':''))
     +'<div class="tabs">'+T.map(function(t){ return '<button data-lt="'+t[0]+'" class="'+(LIL.tab===t[0]?'on':'')+'">'+t[1]+(t[0]==='avisos'&&np?'<span class="n">'+np+'</span>':'')+'</button>'; }).join('')+'</div><div id="lil-c" class="pagina"></div>'+LIL_CSS;
   $('cont').innerHTML=h; lilPintaEst();
   document.querySelectorAll('[data-lt]').forEach(function(b){ b.onclick=function(){ LIL.tab=b.getAttribute('data-lt'); vistaLil(); }; });
