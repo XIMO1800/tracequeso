@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v201';
+var VER = 'v202';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -781,7 +781,7 @@ function filtrarRegistros(){
     if(RF.op && String(r['OPERARIO']||'').trim().toUpperCase()!==RF.op) return false;
     if(RF.sec && String(r['SECCIÓN']||'').trim().toUpperCase()!==RF.sec) return false;
     if(q){
-      var t=(String(r['ID PALET']||'')+' '+String(r['LOTE QUESO']||'')+' '+String(r['LOTE PRODUCTO']||'')+' '+String(r['OBSERVACIONES']||'')+' '+String(r['TIPO DE QUESO']||'')+' '+String(r['VARIEDAD']||'')).toUpperCase();
+      var t=(String(r['ID PALET']||'')+' '+String(r['LOTE QUESO']||'')+' '+String(r['LOTE PRODUCTO']||'')+' '+String(r['OBSERVACIONES']||'')+' '+String(r['TIPO DE QUESO']||'')+' '+String(r['VARIEDAD']||'')+' '+pedDe(r)).toUpperCase();
       if(t.indexOf(q)<0) return false;
     }
     return true;
@@ -804,7 +804,7 @@ var COLS=[
       return esc(o && d && o!==d ? o+' → '+d : (d||o)); }},
   {k:'prod', t:'Producto · lote', v:function(r){ return String(r['PRODUCTO']||'')+String(r['LOTE PRODUCTO']||''); }, h:function(r){
       var p=String(r['PRODUCTO']||''), l=String(r['LOTE PRODUCTO']||''); return esc(p+(p&&l?' · ':'')+l); }},
-  {k:'obs', t:'Observaciones', v:function(r){ return String(r['OBSERVACIONES']||''); }, c:'obs'}
+  {k:'obs', t:'Observaciones', v:function(r){ return [pedDe(r)?'Pedido '+pedDe(r):'', String(r['OBSERVACIONES']||'')].filter(Boolean).join(' · '); }, c:'obs'}
 ];
 function guardarRF(){ try{ sessionStorage.setItem('tqof_rf', JSON.stringify(RF)); }catch(e){} }
 function vistaRegistros(){
@@ -1063,6 +1063,7 @@ var CAMPOS_POR_SECCION={
   '2ª CAPA':[{k:'LOTE QUESO',l:'Lote queso'},{k:'LOTE PRODUCTO',l:'Lote antifúngico'},{k:'OBSERVACIONES',l:'Observaciones',type:'textarea'}],
   'VOLTEO':[{k:'LOTE QUESO',l:'Lote queso'},{k:'SALA DESTINO',l:'Sala volteo',type:'sala'},{k:'OBSERVACIONES',l:'Observaciones',type:'textarea'}],
   'MOVIMIENTO':[{k:'LOTE QUESO',l:'Lote queso'},{k:'SALA ORIGEN',l:'Sala origen',type:'sala'},{k:'SALA DESTINO',l:'Sala destino',type:'sala'},{k:'OBSERVACIONES',l:'Observaciones',type:'textarea'}],
+  'VENTA PARCIAL':[{k:'PEDIDO',l:'Pedido'},{k:'OBSERVACIONES',l:'Observaciones',type:'textarea'}],   // (v202)
   'PINTURA':[{k:'LOTE QUESO',l:'Lote queso'},{k:'ID PALET',l:'ID palet (vacío si es sin QR)'},{k:'PRODUCTO',l:'Producto'},{k:'LOTE PRODUCTO',l:'Lote pintura'},{k:'Nº DE PIEZAS',l:'Nº piezas',type:'number'},{k:'Nº PIEZAS NO APTAS',l:'Piezas no aptas',type:'number'},{k:'SALA ORIGEN',l:'Sala origen',type:'sala'},{k:'SALA DESTINO',l:'Sala destino',type:'sala'},{k:'OBSERVACIONES',l:'Observaciones',type:'textarea'}],
   'ENVASADO':[{k:'LOTE QUESO',l:'Lote queso'},{k:'TIPO DE QUESO',l:'Tipo de queso',type:'tipo'},{k:'VARIEDAD',l:'Variedad',type:'variedad'},{k:'FORMATO/PESO',l:'Formato/peso',type:'fmt'},{k:'Nº DE PIEZAS',l:'Nº piezas',type:'number'},
     {k:'SALA ORIGEN',l:'Sala origen',type:'sala'},{k:'SALA DESTINO',l:'Sala destino',type:'sala'},
@@ -1075,9 +1076,9 @@ var CAMPOS_POR_SECCION={
     {k:'Nº PIEZAS NO APTAS',l:'Piezas no aptas',type:'number'},{k:'OBSERVACIONES',l:'Observaciones',type:'textarea'}]
 };
 // Lo que se puede añadir si el registro lo trae (como en TraceQueso).
-var TIPO_EDIT_CAMPO={'ID PALET':'text','TIPO DE QUESO':'tipo','VARIEDAD':'variedad','FORMATO/PESO':'fmt','Nº DE PIEZAS':'number','LOTE QUESO':'text','PRODUCTO':'text','LOTE PRODUCTO':'text','PESO PALET':'number','SALA ORIGEN':'sala','SALA DESTINO':'sala','Nº PIEZAS NO APTAS':'number'};
-var ED_ORDEN_BASE=['ID PALET','TIPO DE QUESO','VARIEDAD','FORMATO/PESO','Nº DE PIEZAS','LOTE QUESO','PRODUCTO','LOTE PRODUCTO','PESO PALET','SALA ORIGEN','SALA DESTINO','Nº PIEZAS NO APTAS'];
-var ED_LBL={'ID PALET':'ID palet','TIPO DE QUESO':'Tipo de queso','VARIEDAD':'Variedad','FORMATO/PESO':'Formato/peso','Nº DE PIEZAS':'Nº piezas','LOTE QUESO':'Lote queso','PRODUCTO':'Producto','LOTE PRODUCTO':'Lote producto','PESO PALET':'Peso palet (kg)','SALA ORIGEN':'Sala origen','SALA DESTINO':'Sala destino','Nº PIEZAS NO APTAS':'Piezas no aptas'};
+var TIPO_EDIT_CAMPO={'ID PALET':'text','TIPO DE QUESO':'tipo','VARIEDAD':'variedad','FORMATO/PESO':'fmt','Nº DE PIEZAS':'number','LOTE QUESO':'text','PRODUCTO':'text','LOTE PRODUCTO':'text','PESO PALET':'number','SALA ORIGEN':'sala','SALA DESTINO':'sala','Nº PIEZAS NO APTAS':'number','PEDIDO':'text'};
+var ED_ORDEN_BASE=['ID PALET','TIPO DE QUESO','VARIEDAD','FORMATO/PESO','Nº DE PIEZAS','LOTE QUESO','PRODUCTO','LOTE PRODUCTO','PESO PALET','SALA ORIGEN','SALA DESTINO','PEDIDO','Nº PIEZAS NO APTAS'];
+var ED_LBL={'ID PALET':'ID palet','TIPO DE QUESO':'Tipo de queso','VARIEDAD':'Variedad','FORMATO/PESO':'Formato/peso','Nº DE PIEZAS':'Nº piezas','LOTE QUESO':'Lote queso','PRODUCTO':'Producto','LOTE PRODUCTO':'Lote producto','PESO PALET':'Peso palet (kg)','SALA ORIGEN':'Sala origen','SALA DESTINO':'Sala destino','Nº PIEZAS NO APTAS':'Piezas no aptas','PEDIDO':'Pedido'};
 var ED_TIPOS=['MEZCLA','OVEJA','D.O. PAST.','D.O. CRUDA','CABRA','OVEJA CRUDA','FINOS','MESNERA'];
 var ED_VARS=['ACEITE','TIERNO','BAJO EN SAL','NEGRO','PRUEBA','TOSTADO','BOUQUET','SEMICURADO'];
 var ED_FMTS=['1 KG','2 KG','3 KG','BARRA','SUPERMINIS','1/2 KG'];
@@ -1270,7 +1271,7 @@ document.addEventListener('keydown', function(e){ if(e.key==='Escape') cerrarFic
 
 function exportarCSV(){
   var lista=REG_LISTA||[]; if(!lista.length){ alert('No hay nada que descargar.'); return; }
-  var campos=['FECHA','OPERARIO','SECCIÓN','ID PALET','TIPO DE QUESO','VARIEDAD','FORMATO/PESO','Nº DE PIEZAS','LOTE QUESO','SALA ORIGEN','SALA DESTINO','SALA VOLTEO','PRODUCTO','LOTE PRODUCTO','OBSERVACIONES'];
+  var campos=['FECHA','OPERARIO','SECCIÓN','ID PALET','TIPO DE QUESO','VARIEDAD','FORMATO/PESO','Nº DE PIEZAS','LOTE QUESO','SALA ORIGEN','SALA DESTINO','SALA VOLTEO','PRODUCTO','LOTE PRODUCTO','OBSERVACIONES','PEDIDO'];
   function c(v){ v=String(v==null?'':v); return /[;"\n\r]/.test(v)?('"'+v.replace(/"/g,'""')+'"'):v; }
   var txt='﻿'+campos.join(';')+'\r\n'+lista.map(function(r){
     return campos.map(function(k){ return c(k==='FECHA' ? (fDia(r.__f)+' '+fHora(r.__f)) : r[k]); }).join(';');
@@ -2757,6 +2758,8 @@ function cunasDePal(id, band){
 }
 function pzU(id, n, texto){ if(!esPalCun(id)) return texto?n+' '+(texto===true?'pzas':texto):fmtN(n);
   return n+(texto?' bandeja'+(+n===1?'':'s')+' · '+fmtN(cunasDePal(id,+n||0))+' cuñas':' band.'); }
+// (v202) Pedido al que fue una venta parcial (o la venta final de un palet que salió a trozos).
+function pedDe(r){ return String(r['PEDIDO']==null?'':r['PEDIDO']).trim(); }
 function piezasDe(r){ var n=parseInt(r['Nº DE PIEZAS'],10); return n||parsearId(pidDe(r)).piezas||0; }
 function partirLotes(v){
   var s=String(v==null?'':v).trim(); if(!s) return [];
@@ -2997,7 +3000,8 @@ function tzFilas(regs){
   regs.forEach(function(r){
     var sec=secDe(r); if(!sec || sec==='DESDOBLAMIENTO' || !r.__f) return;
     var fk=isoDia(r.__f), prod=String(r['PRODUCTO']||'').trim(), lp=String(r['LOTE PRODUCTO']||'').trim(), ex='';
-    if(sec==='MOVIMIENTO') ex=sl(r['SALA ORIGEN'])+' → '+sl(r['SALA DESTINO']);
+    if(sec==='MOVIMIENTO') ex=sl(r['SALA ORIGEN'])+' → '+sl(r['SALA DESTINO'])+(pedDe(r)?' · pedido '+pedDe(r):'');
+    else if(sec==='VENTA PARCIAL') ex=pedDe(r)?'pedido '+pedDe(r):'';
     else if(sec==='ENVASADO') ex=MAT_ENV.map(function(m){ var l=lotesEnv(r,m); return l.length?(m.n.toLowerCase()+' '+l.join('/')):''; }).filter(Boolean).join(' · ');
     var k=sec+'|'+fk+'|'+prod+'|'+lp+'|'+ex;
     var o=g[k]||(g[k]={sec:sec, fk:fk, prod:prod, lp:lp, ex:ex, pz:0, pales:{}, regs:[]});
@@ -3032,6 +3036,7 @@ function tzAccion(x){
   var h='<table class="ptab"><thead><tr><th>Fecha</th><th>Palet</th><th class="r">Pzas</th><th>Operario</th><th>Detalle</th></tr></thead><tbody>';
   regs.forEach(function(r,i){
     var s=secDe(r), det=s==='MOVIMIENTO'?(sl(r['SALA ORIGEN'])+' → '+sl(r['SALA DESTINO'])):[r['PRODUCTO'],r['LOTE PRODUCTO']?('lote '+r['LOTE PRODUCTO']):'',r['Nº PIEZAS NO APTAS']&&r['Nº PIEZAS NO APTAS']!='0'?('no aptas '+r['Nº PIEZAS NO APTAS']):''].filter(Boolean).join(' · ');
+    if(pedDe(r)) det+=(det?' · ':'')+'pedido '+pedDe(r);   // (v202)
     h+='<tr data-r="'+i+'"><td>'+fDia(r.__f)+'</td><td class="mono">'+esc(pidDe(r))+'</td><td class="r">'+piezasDe(r)+'</td><td>'+esc(r['OPERARIO'])+'</td><td style="white-space:normal">'+esc(det)+'</td></tr>';
   });
   $('p-body').innerHTML='<p style="font-size:13px;color:var(--muted);margin:4px 0 8px">Pincha una línea para ver el registro completo.</p>'+h+'</tbody></table>';
@@ -3085,6 +3090,7 @@ function verPale(pid){
   var h='<table class="ptab"><thead><tr><th>Fecha</th><th>Acción</th><th>Detalle</th><th class="r">Pzas</th><th>Operario</th></tr></thead><tbody>';
   regs.forEach(function(r,k){
     var s=secDe(r), det=s==='MOVIMIENTO'?(sl(r['SALA ORIGEN'])+' → '+sl(r['SALA DESTINO'])):[r['PRODUCTO'],r['LOTE PRODUCTO']?('lote '+r['LOTE PRODUCTO']):'',sl(r['SALA DESTINO'])].filter(Boolean).join(' · ');
+    if(pedDe(r)) det+=(det?' · ':'')+'pedido '+pedDe(r);   // (v202)
     h+='<tr data-r="'+k+'"><td>'+fDia(r.__f)+'</td><td><b>'+esc((SEC_TXT[s]||s).replace(/^\S+\s/,''))+'</b></td><td style="white-space:normal">'+esc(det)+'</td><td class="r">'+(esPalCun(pidDe(r))?pzU(pidDe(r),piezasDe(r)):piezasDe(r))+'</td><td>'+esc(r['OPERARIO'])+'</td></tr>';
   });
   $('p-body').innerHTML='<div id="pv-ubic"></div>'+(regs.length?'<p style="font-size:13px;color:var(--muted);margin:4px 0 8px">'+regs.length+' registros. Pincha uno para verlo entero.</p>'+h+'</tbody></table>':'<p class="sinv">Este palet no tiene registros en este ordenador.</p>');
@@ -4000,7 +4006,8 @@ var FCHK=[
   {id:'dup', secs:null, t:'Posible registro duplicado',
    d:'El mismo palet con dos registros de la misma sección en menos de 15 minutos.',
    run:function(c){ var out=[]; c.rows.forEach(function(r){ var id=pidDe(r); if(!id) return; var s=secDe(r);
-     var o=(c.pp[ubKey(id)]||[]).filter(function(x){ return x!==r && secDe(x)===s && Math.abs((x.__t||0)-(r.__t||0))<15*60000 && (x.__t<r.__t || (x.__t===r.__t && String(x['ID'])<String(r['ID']))); })[0];
+     // (v202) Dos ventas parciales del mismo palet para pedidos distintos son normales.
+     var o=(c.pp[ubKey(id)]||[]).filter(function(x){ return x!==r && secDe(x)===s && !(s==='VENTA PARCIAL' && pedDe(x)!==pedDe(r)) && Math.abs((x.__t||0)-(r.__t||0))<15*60000 && (x.__t<r.__t || (x.__t===r.__t && String(x['ID'])<String(r['ID']))); })[0];
      if(o) out.push({r:r, pid:id, txt:s+' a las '+fHora(r.__f)+' ('+(r['OPERARIO']||'¿?')+') y otro a las '+fHora(o.__f)+' ('+(o['OPERARIO']||'¿?')+').'}); }); return out; }},
   {id:'mismasala', secs:['MOVIMIENTO'], t:'Movimiento a la misma sala',
    d:'Movimiento cuyo origen y destino son la misma sala.',
