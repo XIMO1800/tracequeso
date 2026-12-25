@@ -1,6 +1,6 @@
 # Mapa de enlaces entre las apps de la fábrica
 
-Primera versión: 25/12/2026. Al día con TraceQueso v733, oficina v203 y API 52.
+Primera versión: 25/12/2026. Al día con TraceQueso v734, oficina v203 y API 52.
 
 Dice qué app escribe cada dato, cuál lo lee, dónde se guarda y qué falta por decidir. Quien toque un enlace lee esto antes de empezar y lo actualiza al terminar.
 
@@ -107,7 +107,7 @@ Es el formato de hoy, con `PEDIDO` incluido. No mandar datos reales hasta haberl
 **Falta por decidir**
 - [ ] Qué hacer si la app dice que quedan piezas y el palet está vacío, o al revés. Si salen de más ya queda anotado en el cierre. Para el palet vacío con piezas en la app, propuesta: un botón «cerrar con resto» que pida el motivo.
 - [ ] Piezas de cada caja: hoy no se guardan. Hay que saberlas de verdad para descontar bien. Los palets de cuñas se cuentan en bandejas.
-- [ ] Terminar la lectura del QR con el móvil (ver «QR para la báscula», aquí debajo): falta que Expediciones publique su llamada y probarla en la báscula.
+- [ ] Terminar la lectura del QR con el móvil (ver «QR para la báscula», aquí debajo): Expediciones ya ha publicado su llamada (25/12/2026); falta probarla con el móvil y la báscula real.
 - [ ] Qué hacer si el palet se acaba a mitad de una caja. Propuesta: escanear el siguiente y apuntar dos salidas, una por palet.
 - [ ] Qué más se guarda además del número de pedido. Expediciones propone línea, cajas y kilos.
 - [ ] Cómo evitar el doble descuento si alguien apunta también la venta a mano en TraceQueso.
@@ -125,7 +125,7 @@ Pedido por Joaquín el 25/12/2026. Solo le sale a él en el menú (función `bas
 
 - **Envío:** POST con el JSON como texto: `{"accion":"qr","clave","mesa","codigo","id"}`. Al volver a enviar se repite el `id`.
 - **Respuesta:** `{"ok":true,"estado":"recibido"}` o `{"ok":false,"estado":"no_espera" | "clave" | "error","mensaje"}`. «Recibido» quiere decir que está en el buzón y que la báscula esperaba, no que ya lo haya recogido.
-- **Mesa:** "1" o "2". Viene en el enlace de conexión.
+- **Mesa:** "1" o "2". Viene en el enlace de conexión. Es obligatoria, igual que el `id`: un enlace sin mesa no se guarda.
 - **La dirección y la clave no van en este repositorio, que es público.** Joaquín pega el enlace de conexión (`…/exec?clave=…&mesa=…`) una vez y se queda en su móvil (`tq_bascula`).
 - **Sin red no se guarda para después:** un código que llegase tarde podría entrar en otro palet.
 
