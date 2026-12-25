@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v202';
+var VER = 'v203';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -2760,7 +2760,9 @@ function pzU(id, n, texto){ if(!esPalCun(id)) return texto?n+' '+(texto===true?'
   return n+(texto?' bandeja'+(+n===1?'':'s')+' · '+fmtN(cunasDePal(id,+n||0))+' cuñas':' band.'); }
 // (v202) Pedido al que fue una venta parcial (o la venta final de un palet que salió a trozos).
 function pedDe(r){ return String(r['PEDIDO']==null?'':r['PEDIDO']).trim(); }
-function piezasDe(r){ var n=parseInt(r['Nº DE PIEZAS'],10); return n||parsearId(pidDe(r)).piezas||0; }
+// (v203) Cierre a cero automático (gas/CierrePalet.gs): no lleva piezas, ya salieron en ventas parciales.
+function esCierreCero(r){ return String(r['ID']||'').indexOf('CIERRE-')===0; }
+function piezasDe(r){ if(esCierreCero(r)) return 0; var n=parseInt(r['Nº DE PIEZAS'],10); return n||parsearId(pidDe(r)).piezas||0; }
 function partirLotes(v){
   var s=String(v==null?'':v).trim(); if(!s) return [];
   var out=[], vis={};
@@ -3000,7 +3002,7 @@ function tzFilas(regs){
   regs.forEach(function(r){
     var sec=secDe(r); if(!sec || sec==='DESDOBLAMIENTO' || !r.__f) return;
     var fk=isoDia(r.__f), prod=String(r['PRODUCTO']||'').trim(), lp=String(r['LOTE PRODUCTO']||'').trim(), ex='';
-    if(sec==='MOVIMIENTO') ex=sl(r['SALA ORIGEN'])+' → '+sl(r['SALA DESTINO'])+(pedDe(r)?' · pedido '+pedDe(r):'');
+    if(sec==='MOVIMIENTO') ex=sl(r['SALA ORIGEN'])+' → '+sl(r['SALA DESTINO'])+(pedDe(r)?' · pedido '+pedDe(r):'')+(esCierreCero(r)?' · palet cerrado a cero':'');
     else if(sec==='VENTA PARCIAL') ex=pedDe(r)?'pedido '+pedDe(r):'';
     else if(sec==='ENVASADO') ex=MAT_ENV.map(function(m){ var l=lotesEnv(r,m); return l.length?(m.n.toLowerCase()+' '+l.join('/')):''; }).filter(Boolean).join(' · ');
     var k=sec+'|'+fk+'|'+prod+'|'+lp+'|'+ex;
@@ -3037,6 +3039,7 @@ function tzAccion(x){
   regs.forEach(function(r,i){
     var s=secDe(r), det=s==='MOVIMIENTO'?(sl(r['SALA ORIGEN'])+' → '+sl(r['SALA DESTINO'])):[r['PRODUCTO'],r['LOTE PRODUCTO']?('lote '+r['LOTE PRODUCTO']):'',r['Nº PIEZAS NO APTAS']&&r['Nº PIEZAS NO APTAS']!='0'?('no aptas '+r['Nº PIEZAS NO APTAS']):''].filter(Boolean).join(' · ');
     if(pedDe(r)) det+=(det?' · ':'')+'pedido '+pedDe(r);   // (v202)
+    if(esCierreCero(r)) det+=' · palet cerrado a cero';   // (v203)
     h+='<tr data-r="'+i+'"><td>'+fDia(r.__f)+'</td><td class="mono">'+esc(pidDe(r))+'</td><td class="r">'+piezasDe(r)+'</td><td>'+esc(r['OPERARIO'])+'</td><td style="white-space:normal">'+esc(det)+'</td></tr>';
   });
   $('p-body').innerHTML='<p style="font-size:13px;color:var(--muted);margin:4px 0 8px">Pincha una línea para ver el registro completo.</p>'+h+'</tbody></table>';
@@ -3091,6 +3094,7 @@ function verPale(pid){
   regs.forEach(function(r,k){
     var s=secDe(r), det=s==='MOVIMIENTO'?(sl(r['SALA ORIGEN'])+' → '+sl(r['SALA DESTINO'])):[r['PRODUCTO'],r['LOTE PRODUCTO']?('lote '+r['LOTE PRODUCTO']):'',sl(r['SALA DESTINO'])].filter(Boolean).join(' · ');
     if(pedDe(r)) det+=(det?' · ':'')+'pedido '+pedDe(r);   // (v202)
+    if(esCierreCero(r)) det+=' · palet cerrado a cero';   // (v203)
     h+='<tr data-r="'+k+'"><td>'+fDia(r.__f)+'</td><td><b>'+esc((SEC_TXT[s]||s).replace(/^\S+\s/,''))+'</b></td><td style="white-space:normal">'+esc(det)+'</td><td class="r">'+(esPalCun(pidDe(r))?pzU(pidDe(r),piezasDe(r)):piezasDe(r))+'</td><td>'+esc(r['OPERARIO'])+'</td></tr>';
   });
   $('p-body').innerHTML='<div id="pv-ubic"></div>'+(regs.length?'<p style="font-size:13px;color:var(--muted);margin:4px 0 8px">'+regs.length+' registros. Pincha uno para verlo entero.</p>'+h+'</tbody></table>':'<p class="sinv">Este palet no tiene registros en este ordenador.</p>');
@@ -4006,6 +4010,7 @@ var FCHK=[
   {id:'dup', secs:null, t:'Posible registro duplicado',
    d:'El mismo palet con dos registros de la misma sección en menos de 15 minutos.',
    run:function(c){ var out=[]; c.rows.forEach(function(r){ var id=pidDe(r); if(!id) return; var s=secDe(r);
+     if(esCierreCero(r)) return;   // (v203) lo pone el servidor, no es un registro repetido
      // (v202) Dos ventas parciales del mismo palet para pedidos distintos son normales.
      var o=(c.pp[ubKey(id)]||[]).filter(function(x){ return x!==r && secDe(x)===s && !(s==='VENTA PARCIAL' && pedDe(x)!==pedDe(r)) && Math.abs((x.__t||0)-(r.__t||0))<15*60000 && (x.__t<r.__t || (x.__t===r.__t && String(x['ID'])<String(r['ID']))); })[0];
      if(o) out.push({r:r, pid:id, txt:s+' a las '+fHora(r.__f)+' ('+(r['OPERARIO']||'¿?')+') y otro a las '+fHora(o.__f)+' ('+(o['OPERARIO']||'¿?')+').'}); }); return out; }},

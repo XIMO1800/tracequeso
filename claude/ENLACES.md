@@ -1,16 +1,16 @@
 # Mapa de enlaces entre las apps de la fábrica
 
-Primera versión: 25/12/2026. Mirado sobre TraceQueso v729, oficina v200 y API 50.
+Primera versión: 25/12/2026. Al día con TraceQueso v732, oficina v203 y API 52.
 
 Dice qué app escribe cada dato, cuál lo lee, dónde se guarda y qué falta por decidir. Quien toque un enlace lee esto antes de empezar y lo actualiza al terminar.
 
-**Los tres enlaces están pensados, no hechos** (del 1 están en preparación los puntos 1, 2 y 3 del plan). Lo que ya existe en el código se indica aparte. El código de Expediciones (`expediciones.py`) no está en GitHub: está en el proyecto Expediciones de Claude y en las básculas (`C:\pedidos`). Lo que se dice aquí de esa app lo ha contestado el proyecto Expediciones el 25/12/2026, mirando trozos del código (v151 a v163), no el fichero completo. Lo marcado con **(sin confirmar)** no lo han podido ver en el código.
+**Los enlaces 2 y 3 están pensados, no hechos.** Del enlace 1 ya está hecha la parte de TraceQueso (25/12/2026); falta conectar la báscula. Lo que ya existe en el código se indica aparte. El código de Expediciones (`expediciones.py`) no está en GitHub: está en el proyecto Expediciones de Claude y en las básculas (`C:\pedidos`). Lo que se dice aquí de esa app lo ha contestado el proyecto Expediciones el 25/12/2026, mirando trozos del código (v151 a v163), no el fichero completo. Lo marcado con **(sin confirmar)** no lo han podido ver en el código.
 
 ## Resumen
 
 | Enlace | Escribe | Lee | Dónde se guarda | Estado |
 |---|---|---|---|---|
-| 1. Salidas de palet | Expediciones (báscula) | TraceQueso móvil y oficina | Hoja REGISTRO TOTAL (propuesta) | Por hacer |
+| 1. Salidas de palet | Expediciones (báscula) | TraceQueso móvil y oficina | Hoja REGISTRO TOTAL | TraceQueso listo; falta la báscula |
 | 2. Marcha de los pedidos | Expediciones (báscula) | Oficina | Por decidir | Por hacer |
 | 3. Copia en la red local | Un programa en el Servidor-i7 | Oficina | Copia en el Servidor-i7; el original sigue en Google | Por hacer |
 
@@ -47,12 +47,11 @@ Dice qué app escribe cada dato, cuál lo lee, dónde se guarda y qué falta por
 - Se usa la `VENTA PARCIAL` que ya existe y se le añade el pedido. No se crea `SALIDA PARCIAL`.
 - Un palet puede tener varias ventas parciales en días distintos, cada una con su fecha y su pedido.
 - El palet se cierra solo, con su hito de cierre, cuando llega a cero piezas.
-- Visto bueno a los puntos 1, 2 y 3 del plan. El 4 se habla en el proyecto Expediciones.
 - En las básculas **no hay lector de códigos**. Cómo leer el QR del tarjetón se decide en el proyecto Expediciones.
 
 **Lo que ya existe**
 - TraceQueso ya tiene la sección **`VENTA PARCIAL`**: apunta las piezas que salen, las resta y deja el palet en su sala. El móvil y la oficina ya la entienden.
-- Cuando sale el palet entero se guarda un `MOVIMIENTO` a `9.VENTA`. No hay un registro propio de «palet cerrado a cero».
+- Cuando sale el palet entero se guarda un `MOVIMIENTO` a `9.VENTA`.
 
 **Cómo está hoy Expediciones**
 - **No se escanea nada.** El lote y el lote agrupado se teclean, y no se guarda de qué palet de curación sale cada caja.
@@ -60,25 +59,22 @@ Dice qué app escribe cada dato, cuál lo lee, dónde se guarda y qué falta por
 - Las piezas por caja no se guardan: se calculan dividiendo piezas entre cajas del pedido. Si la división no es exacta, no vale para descontar.
 - Una caja se puede borrar y volver a pesar con el mismo número **(sin confirmar)**. No consta rastro de esos cambios.
 
-**¿Cumple hoy la `VENTA PARCIAL`?** Mirado en el código y probado con un palet de ejemplo de 108 piezas (móvil v729, oficina v200):
+**Hecho en TraceQueso el 25/12/2026** (probado con datos de ejemplo; falta probarlo en un móvil de verdad)
+1. **La cuenta** (móvil v730, oficina v201): lo que queda es siempre lo del código del palet menos lo que ha salido (ventas parciales y piezas pasadas a cuñas). Antes, al cambiar de sala un palet empezado volvía a salir entero.
+2. **El pedido** (móvil v731, oficina v202, API 51): columna `PEDIDO` en REGISTRO TOTAL. El móvil lo pregunta al hacer una venta parcial y en la última salida de un palet empezado; se puede dejar en blanco. Sale en el historial del palet, la trazabilidad y los registros, y se puede corregir.
+3. **El cierre automático** (API 52, `gas/CierrePalet.gs`): al llegar a cero, el servidor apunta un `MOVIMIENTO` a `9.VENTA` con `ID` `CIERRE-…`, la fecha de la última salida, sin piezas y con la nota «CIERRE A CERO (automático)». El hueco de la cámara queda libre. Si se borra o corrige una salida y vuelven a quedar piezas, el cierre se quita y el palet vuelve a su hueco si sigue libre.
+   - Si salen más piezas de las que dice el código, se cierra igual y la nota dice cuántas de más.
+   - Si el palet se movió después de la última salida (una venta que llegó tarde), el cierre lleva la fecha de ese movimiento.
+   - Los palets que ya estaban a cero de antes no se cierran solos: solo se revisan al apuntar, corregir o borrar una salida.
 
-| Condición | Hoy |
-|---|---|
-| Varias ventas parciales en días distintos, cada una con su fecha | Sí |
-| Cada una con su pedido | No: no hay columna para el pedido |
-| Cierre solo al llegar a cero | No: con 40 + 30 + 38 el palet sigue en su cámara; el móvil dice 0 piezas y el plano de ubicaciones de la oficina vuelve a decir 108 |
-| La cuenta aguanta entre un día y otro | No siempre: si después de sacar piezas el palet se cambia de sala, vuelve a salir con 108 en vez de 38 |
+**Falta**
 
-**Plan (puntos 1, 2 y 3 aprobados, en preparación)**
-1. **Arreglar la cuenta** en móvil y oficina: lo que queda es siempre lo del tarjetón menos lo que ha salido (ventas parciales y piezas pasadas a cuñas).
-2. **Añadir el pedido**: columna `PEDIDO` en REGISTRO TOTAL y en la lista `COLS` del Apps Script (si no está en `COLS`, no llega a las apps). Se enseña en el historial del palet y en la trazabilidad.
-3. **Cierre automático en el Apps Script**, para que valga igual venga la salida de la báscula o del móvil. Al llegar a cero añade un `MOVIMIENTO` a `9.VENTA` con la fecha de la última salida, sin piezas (para no contarlas dos veces) y marcado como «cierre a cero». Las apps ya entienden ese movimiento y el hueco de la cámara queda libre. Si se borra o corrige una salida, el cierre se deshace.
-4. **Conectar Expediciones**: al empezar cada palet se escanea el tarjetón, y la báscula manda una `VENTA PARCIAL` por pedido, línea, palet de curación y día. Ver abajo «Qué tiene que mandar la báscula».
-5. **Probar** con palets y usuario de prueba antes de abrirlo a todos.
+4. **Conectar Expediciones**: al empezar cada palet se lee el tarjetón, y la báscula manda una `VENTA PARCIAL` por pedido, línea, palet de curación y día. Lo lleva el proyecto Expediciones.
+5. **Probar** con palets y usuario de prueba antes de abrir la báscula a todos.
 
 **Qué tiene que mandar la báscula**
 
-Es el formato de hoy. `PEDIDO` se añade con el punto 2 del plan; hasta entonces no hay que mandar nada.
+Es el formato de hoy, con `PEDIDO` incluido. No mandar datos reales hasta haberlo probado con Joaquín.
 
 | Campo | Contenido |
 |---|---|
@@ -91,13 +87,14 @@ Es el formato de hoy. `PEDIDO` se añade con el punto 2 del plan; hasta entonces
 | `LOTE QUESO`, `TIPO DE QUESO`, `VARIEDAD`, `FORMATO/PESO` | Los que dice el código del palet |
 | `Nº DE PIEZAS` | Las piezas que salen (en palets de cuñas, bandejas) |
 | `SALA ORIGEN` y `SALA DESTINO` | Las dos iguales: la sala donde está el palet. Si no se sabe, vacías |
-| `PEDIDO` | Número de pedido (columna nueva) |
+| `PEDIDO` | Número de pedido, como texto |
 
 - **Repetidos:** si llega un `ID` que ya está en la hoja, no se apunta otra vez y contesta `ok:true, duplicado:true`. La báscula lo da por enviado.
 - **Varias a la vez:** acción `_SHEET:'LOTE'` con la lista en `registros`, 50 como mucho. Contesta una a una; solo se quitan de la cola las que vuelven con `ok:true`.
 - **Corregir:** mismo `ID` con `_UPDATE:true` y los campos que cambian.
 - **Anular:** mismo `ID` con `_DELETE:true`. Con `_QUIEN` queda apuntado quién lo hizo, y la hoja CAMBIOS guarda cómo estaba el registro antes. Si se repite el borrado contesta `ok:false`, porque ya no está.
 - **Cantidades negativas: no usarlas.** Nada las rechaza y la resta saldría, pero las pantallas no están pensadas para ellas (saldría «-10 pzas») y complicarían el cierre a cero.
+- **El cierre no lo manda la báscula:** lo apunta el servidor al llegar a cero.
 - **Validación:** el Apps Script no comprueba que el palet exista ni que le queden piezas. La báscula solo debe mandar códigos escaneados.
 
 **El QR del tarjetón** ya existe y lleva el código completo del palet en texto, por ejemplo `126175111264*BAJO EN SAL`:
@@ -108,7 +105,7 @@ Es el formato de hoy. `PEDIDO` se añade con el punto 2 del plan; hasta entonces
 
 
 **Falta por decidir**
-- [ ] Qué hacer si la app dice que quedan piezas y el palet está vacío, o al revés. Propuesta: un botón «cerrar con resto» que pida el motivo; y si salen más piezas de las que quedan, apuntarlo y avisar, sin bloquear.
+- [ ] Qué hacer si la app dice que quedan piezas y el palet está vacío, o al revés. Si salen de más ya queda anotado en el cierre. Para el palet vacío con piezas en la app, propuesta: un botón «cerrar con resto» que pida el motivo.
 - [ ] Piezas de cada caja: hoy no se guardan. Hay que saberlas de verdad para descontar bien. Los palets de cuñas se cuentan en bandejas.
 - [ ] Cómo leer el QR en la báscula, que hoy no tiene lector (lo lleva Expediciones).
 - [ ] Qué hacer si el palet se acaba a mitad de una caja. Propuesta: escanear el siguiente y apuntar dos salidas, una por palet.
@@ -176,7 +173,7 @@ Es el formato de hoy. `PEDIDO` se añade con el punto 2 del plan; hasta entonces
 
 ## Orden propuesto
 
-1. Puntos 1, 2 y 3 del plan del enlace 1 (TraceQueso).
+1. Hecho: la parte de TraceQueso del enlace 1.
 2. Que Expediciones escanee el tarjetón al empezar cada palet y guarde palet, piezas, fecha e identificador en cada salida. Sin eso, el enlace 1 no puede funcionar.
 3. Hacer el enlace 1 y probarlo con un usuario de pruebas antes de abrirlo a todos.
 
