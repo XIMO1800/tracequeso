@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v200';
+var VER = 'v201';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -2946,11 +2946,12 @@ function tzPintar(lote, pales){
   pales.forEach(function(p){ var k=clavePalet(p); tipos[k]=(tipos[k]||0)+1; if(!D.hijos[_pkS(p)]) pzT+=parsearId(p).piezas||0; var f=fechaFabKey(p); if(f) fabs[f]=1; });
   var fk=Object.keys(fabs).sort(), fabTxt=fk.length?(fk.length===1?dmy(fk[0]):dmy(fk[0])+' — '+dmy(fk[fk.length-1])):'';
   // Resumen de lo que ha pasado con el lote
-  var env=0, ven=0, noApt=0;
+  var env=0, ven=0, noApt=0, venP={};
   regs.forEach(function(r){ var s=secDe(r);
     if(s==='ENVASADO') env+=piezasDe(r);
-    if(s==='VENTA PARCIAL') ven+=piezasDe(r);
-    if(s==='MOVIMIENTO' && /VENTA/i.test(String(r['SALA DESTINO']||''))) ven+=piezasDe(r);
+    // (v201) Por palet, y nunca más de las que lleva: si sale a trozos y luego el resto
+    // como palet entero, el movimiento antiguo traía las piezas del QR y se contaban dos veces.
+    if(s==='VENTA PARCIAL' || (s==='MOVIMIENTO' && /VENTA/i.test(String(r['SALA DESTINO']||'')))){ var _kv=ubKey(pidDe(r)), _mx=parsearId(pidDe(r)).piezas||0, _va=venP[_kv]||0, _vn=_va+piezasDe(r); if(_mx) _vn=Math.max(_va,Math.min(_mx,_vn)); ven+=_vn-_va; venP[_kv]=_vn; }
     noApt+=parseInt(r['Nº PIEZAS NO APTAS']||r['PIEZAS NO APTAS']||0,10)||0; });
   var h='<div class="tz-cab"><div><div class="tz-lote">Lote '+esc(lote)+'</div>'+(fabTxt?'<div class="tz-fab">Fabricado el '+fabTxt+'</div>':'')+'</div>'
     +'<div class="tz-tipos">'+Object.keys(tipos).sort(ordenClave).map(function(t){ return '<span><b>'+esc(t)+'</b> ('+tipos[t]+' palet'+(tipos[t]>1?'s':'')+')</span>'; }).join('')+'</div>'
@@ -3000,7 +3001,7 @@ function tzFilas(regs){
     else if(sec==='ENVASADO') ex=MAT_ENV.map(function(m){ var l=lotesEnv(r,m); return l.length?(m.n.toLowerCase()+' '+l.join('/')):''; }).filter(Boolean).join(' · ');
     var k=sec+'|'+fk+'|'+prod+'|'+lp+'|'+ex;
     var o=g[k]||(g[k]={sec:sec, fk:fk, prod:prod, lp:lp, ex:ex, pz:0, pales:{}, regs:[]});
-    var pid=pidDe(r).replace(/\s/g,''); if(!o.pales[pid]){ o.pales[pid]=1; o.pz+=piezasDe(r); }
+    var pid=pidDe(r).replace(/\s/g,''); if(!o.pales[pid] || sec==='VENTA PARCIAL'){ o.pales[pid]=1; o.pz+=piezasDe(r); }   // (v201) dos ventas parciales del mismo palet el mismo día suman las dos
     o.regs.push(r);
   });
   var l=Object.keys(g).map(function(k){ return g[k]; }).sort(function(a,b){ return a.fk<b.fk?-1:(a.fk>b.fk?1:0); });
@@ -5452,10 +5453,15 @@ function ubEstados(){
     var fuerte=(sec==='MOVIMIENTO'||sec==='VOLTEO'||sec==='1ª CAPA'||c==='1CAPA'||c.indexOf('1ACAPA')===0||(!!sx && !/^[1-8]\./.test(sx)));
     if(sx){ if(fuerte){ if(t>=p.tf){ p.tf=t; p.sf=sx; p.of=String(r['OPERARIO']||'').trim(); p.sof=ubNormSala(r['SALA ORIGEN']); } } else if(t>=p.td){ p.td=t; p.sd=sx; p.od=String(r['OPERARIO']||'').trim(); p.sod=ubNormSala(r['SALA ORIGEN']); } }
     var pz=parseInt(r['Nº DE PIEZAS'],10)||0;
-    if(sec==='VENTA PARCIAL'){ if(pz) p.pz=Math.max(0,p.pz-pz); } else if(pz && t>=p.tUlt){ p.pz=pz; }
+    if(sec==='VENTA PARCIAL' || sec==='A CUÑAS') p.ded=(p.ded||0)+pz; else if(pz && t>=p.tUlt){ p.pz=pz; }   // (v201) ver abajo
     if(t>=p.tUlt) p.tUlt=t;
   });
-  Object.keys(m).forEach(function(k){ var p=m[k], s=p.sf||p.sd; p.sala=(s==='9.VENTA')?'':s; p.tSala=p.sf?p.tf:p.td; p.quien=(p.sf?p.of:p.od)||''; p.origen=(p.sf?p.sof:p.sod)||''; if(!p.pz) p.pz=parsearId(p.id).piezas||0; });
+  Object.keys(m).forEach(function(k){ var p=m[k], s=p.sf||p.sd; p.sala=(s==='9.VENTA')?'':s; p.tSala=p.sf?p.tf:p.td; p.quien=(p.sf?p.of:p.od)||''; p.origen=(p.sf?p.sof:p.sod)||''; 
+    // (v201) LO QUE QUEDA = LO DEL QR MENOS LO QUE HA SALIDO (ventas parciales y quesos
+    // pasados a cuñas), igual que en el móvil (v730). Antes, si el palet se movía después
+    // de una venta parcial volvía a salir entero, y uno a cero salía con todas las del QR.
+    var b=parsearId(p.id).piezas||0;
+    if(p.ded) p.pz=Math.max(0,(b||p.pz)-p.ded); else if(!p.pz) p.pz=b; });
   UBE={n:ROWS.length, m:m}; return m;
 }
 function ubFalso(id){ var d=String(id).split('*')[0].split('!')[0].replace(/\s/g,''); if(anioAntesQR(d)) return true; return (d.charAt(0)==='3'||d.charAt(0)==='4') && d.substring(6,8)==='00'; }
@@ -7815,7 +7821,8 @@ function procesarDatos(rows){
     // (v362) Una fila de VENTA PARCIAL trae en Nº DE PIEZAS las piezas VENDIDAS:
     // se restan del palet en vez de machacarle el total. Cualquier otra fila
     // sigue como siempre (el último dato de piezas manda).
-    if(sec==='VENTA PARCIAL'){ if(pz) p.piezas=Math.max(0,(parseInt(p.piezas,10)||0)-(parseInt(pz,10)||0)); }
+    // (v201) Se apuntan aparte y se restan al final de lo que dice el QR, como en el móvil (v730).
+    if(sec==='VENTA PARCIAL'||sec==='A CUÑAS') p._ded=(p._ded||0)+pz;
     else if(pz)p.piezas=pz;
     if(lq)p.lote=lq;
     if(sec==='1ª CAPA'||sec.replace(/[^A-Z0-9]/g,'').startsWith('1ACAPA')){
@@ -7877,6 +7884,7 @@ function procesarDatos(rows){
     }
   });
   Object.values(map).forEach(function(p){
+    if(p._ded) p.piezas=Math.max(0,(parseInt(parsearId(p.id).piezas,10)||parseInt(p.piezas,10)||0)-p._ded);   // (v201)
     p.ops.sort(function(a,b){return new Date(a.fecha)-new Date(b.fecha);});
     // ══════════════════════════════════════════════════════════════════════
     // SALA ACTUAL DEL PALET  (v417)
