@@ -4,7 +4,7 @@ Primera versión: 25/12/2026. Mirado sobre TraceQueso v729, oficina v200 y API 5
 
 Dice qué app escribe cada dato, cuál lo lee, dónde se guarda y qué falta por decidir. Quien toque un enlace lee esto antes de empezar y lo actualiza al terminar.
 
-**Los tres enlaces están pensados, no hechos** (el 1 tiene plan, pendiente del visto bueno de Joaquín). Lo que ya existe en el código se indica aparte. El código de Expediciones (`expediciones.py`) no está en GitHub: está en el proyecto Expediciones de Claude y en las básculas (`C:\pedidos`). Lo que se dice aquí de esa app lo ha contestado el proyecto Expediciones el 25/12/2026, mirando trozos del código (v151 a v163), no el fichero completo. Lo marcado con **(sin confirmar)** no lo han podido ver en el código.
+**Los tres enlaces están pensados, no hechos** (del 1 están en preparación los puntos 1, 2 y 3 del plan). Lo que ya existe en el código se indica aparte. El código de Expediciones (`expediciones.py`) no está en GitHub: está en el proyecto Expediciones de Claude y en las básculas (`C:\pedidos`). Lo que se dice aquí de esa app lo ha contestado el proyecto Expediciones el 25/12/2026, mirando trozos del código (v151 a v163), no el fichero completo. Lo marcado con **(sin confirmar)** no lo han podido ver en el código.
 
 ## Resumen
 
@@ -47,7 +47,8 @@ Dice qué app escribe cada dato, cuál lo lee, dónde se guarda y qué falta por
 - Se usa la `VENTA PARCIAL` que ya existe y se le añade el pedido. No se crea `SALIDA PARCIAL`.
 - Un palet puede tener varias ventas parciales en días distintos, cada una con su fecha y su pedido.
 - El palet se cierra solo, con su hito de cierre, cuando llega a cero piezas.
-- No se toca código hasta que Joaquín vea el plan.
+- Visto bueno a los puntos 1, 2 y 3 del plan. El 4 se habla en el proyecto Expediciones.
+- En las básculas **no hay lector de códigos**. Cómo leer el QR del tarjetón se decide en el proyecto Expediciones.
 
 **Lo que ya existe**
 - TraceQueso ya tiene la sección **`VENTA PARCIAL`**: apunta las piezas que salen, las resta y deja el palet en su sala. El móvil y la oficina ya la entienden.
@@ -68,7 +69,7 @@ Dice qué app escribe cada dato, cuál lo lee, dónde se guarda y qué falta por
 | Cierre solo al llegar a cero | No: con 40 + 30 + 38 el palet sigue en su cámara; el móvil dice 0 piezas y el plano de ubicaciones de la oficina vuelve a decir 108 |
 | La cuenta aguanta entre un día y otro | No siempre: si después de sacar piezas el palet se cambia de sala, vuelve a salir con 108 en vez de 38 |
 
-**Plan (pendiente del visto bueno)**
+**Plan (puntos 1, 2 y 3 aprobados, en preparación)**
 1. **Arreglar la cuenta** en móvil y oficina: lo que queda es siempre lo del tarjetón menos lo que ha salido (ventas parciales y piezas pasadas a cuñas).
 2. **Añadir el pedido**: columna `PEDIDO` en REGISTRO TOTAL y en la lista `COLS` del Apps Script (si no está en `COLS`, no llega a las apps). Se enseña en el historial del palet y en la trazabilidad.
 3. **Cierre automático en el Apps Script**, para que valga igual venga la salida de la báscula o del móvil. Al llegar a cero añade un `MOVIMIENTO` a `9.VENTA` con la fecha de la última salida, sin piezas (para no contarlas dos veces) y marcado como «cierre a cero». Las apps ya entienden ese movimiento y el hueco de la cámara queda libre. Si se borra o corrige una salida, el cierre se deshace.
@@ -109,7 +110,7 @@ Es el formato de hoy. `PEDIDO` se añade con el punto 2 del plan; hasta entonces
 **Falta por decidir**
 - [ ] Qué hacer si la app dice que quedan piezas y el palet está vacío, o al revés. Propuesta: un botón «cerrar con resto» que pida el motivo; y si salen más piezas de las que quedan, apuntarlo y avisar, sin bloquear.
 - [ ] Piezas de cada caja: hoy no se guardan. Hay que saberlas de verdad para descontar bien. Los palets de cuñas se cuentan en bandejas.
-- [ ] Si hay lector de códigos en las básculas.
+- [ ] Cómo leer el QR en la báscula, que hoy no tiene lector (lo lleva Expediciones).
 - [ ] Qué hacer si el palet se acaba a mitad de una caja. Propuesta: escanear el siguiente y apuntar dos salidas, una por palet.
 - [ ] Qué más se guarda además del número de pedido. Expediciones propone línea, cajas y kilos.
 - [ ] Cómo evitar el doble descuento si alguien apunta también la venta a mano en TraceQueso.
@@ -175,7 +176,7 @@ Es el formato de hoy. `PEDIDO` se añade con el punto 2 del plan; hasta entonces
 
 ## Orden propuesto
 
-1. Visto bueno de Joaquín al plan del enlace 1.
+1. Puntos 1, 2 y 3 del plan del enlace 1 (TraceQueso).
 2. Que Expediciones escanee el tarjetón al empezar cada palet y guarde palet, piezas, fecha e identificador en cada salida. Sin eso, el enlace 1 no puede funcionar.
 3. Hacer el enlace 1 y probarlo con un usuario de pruebas antes de abrirlo a todos.
 
