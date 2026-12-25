@@ -4,7 +4,7 @@ Primera versión: 25/12/2026. Mirado sobre TraceQueso v729, oficina v200 y API 5
 
 Dice qué app escribe cada dato, cuál lo lee, dónde se guarda y qué falta por decidir. Quien toque un enlace lee esto antes de empezar y lo actualiza al terminar.
 
-**Los tres enlaces están pensados, no hechos.** Lo que ya existe en el código se indica aparte. El código de Expediciones (`expediciones.py`) no está en GitHub: está en el proyecto Expediciones de Claude y en las básculas (`C:\pedidos`). Lo que se dice aquí de esa app viene de lo que ha explicado Joaquín. Lo marcado con **(ver código)** queda pendiente hasta poder mirarlo.
+**Los tres enlaces están pensados, no hechos** (el 1 tiene plan, pendiente del visto bueno de Joaquín). Lo que ya existe en el código se indica aparte. El código de Expediciones (`expediciones.py`) no está en GitHub: está en el proyecto Expediciones de Claude y en las básculas (`C:\pedidos`). Lo que se dice aquí de esa app viene de lo que ha explicado Joaquín. Lo marcado con **(ver código)** queda pendiente hasta poder mirarlo.
 
 ## Resumen
 
@@ -33,24 +33,44 @@ Dice qué app escribe cada dato, cuál lo lee, dónde se guarda y qué falta por
 **Cómo funciona**
 1. Al preparar el pedido en la báscula se escanea el tarjetón del palet.
 2. Del código sale el lote.
-3. Las piezas o cajas se descuentan como SALIDA PARCIAL, con su fecha.
+3. Las piezas o cajas se descuentan como `VENTA PARCIAL`, con su fecha y su pedido.
 4. Se repite, en uno o varios días, hasta que el palet queda a cero.
 
 **Regla de oro:** un palet termina con un **hito de cierre con fecha**. No basta con que la resta dé cero: tiene que quedar un registro que diga qué día se cerró.
 
 - **Escribe:** Expediciones.
 - **Lee:** TraceQueso móvil y oficina (stock, historial de palet y trazabilidad por lote).
-- **Dónde se guarda:** propuesta, en REGISTRO TOTAL a través del Apps Script, como el resto de registros.
+- **Dónde se guarda:** en REGISTRO TOTAL a través del Apps Script, como el resto de registros.
+
+**Decidido (Joaquín, 25/12/2026)**
+- Se usa la `VENTA PARCIAL` que ya existe y se le añade el pedido. No se crea `SALIDA PARCIAL`.
+- Un palet puede tener varias ventas parciales en días distintos, cada una con su fecha y su pedido.
+- El palet se cierra solo, con su hito de cierre, cuando llega a cero piezas.
+- No se toca código hasta que Joaquín vea el plan.
 
 **Lo que ya existe**
 - TraceQueso ya tiene la sección **`VENTA PARCIAL`**: apunta las piezas que salen, las resta y deja el palet en su sala. El móvil y la oficina ya la entienden.
 - Cuando sale el palet entero se guarda un `MOVIMIENTO` a `9.VENTA`. No hay un registro propio de «palet cerrado a cero».
-- `SALIDA PARCIAL` no existe todavía en el código. Si se escribe con ese nombre sin adaptar antes las apps, **no se descontaría nada**.
+
+**¿Cumple hoy la `VENTA PARCIAL`?** Mirado en el código y probado con un palet de ejemplo de 108 piezas (móvil v729, oficina v200):
+
+| Condición | Hoy |
+|---|---|
+| Varias ventas parciales en días distintos, cada una con su fecha | Sí |
+| Cada una con su pedido | No: no hay columna para el pedido |
+| Cierre solo al llegar a cero | No: con 40 + 30 + 38 el palet sigue en su cámara; el móvil dice 0 piezas y el plano de ubicaciones de la oficina vuelve a decir 108 |
+| La cuenta aguanta entre un día y otro | No siempre: si después de sacar piezas el palet se cambia de sala, vuelve a salir con 108 en vez de 38 |
+
+**Plan (pendiente del visto bueno)**
+1. **Arreglar la cuenta** en móvil y oficina: lo que queda es siempre lo del tarjetón menos lo que ha salido (ventas parciales y piezas pasadas a cuñas).
+2. **Añadir el pedido**: columna `PEDIDO` en REGISTRO TOTAL y en la lista `COLS` del Apps Script (si no está en `COLS`, no llega a las apps). Se enseña en el historial del palet y en la trazabilidad.
+3. **Cierre automático en el Apps Script**, para que valga igual venga la salida de la báscula o del móvil. Al llegar a cero añade un `MOVIMIENTO` a `9.VENTA` con la fecha de la última salida, sin piezas (para no contarlas dos veces) y marcado como «cierre a cero». Las apps ya entienden ese movimiento y el hueco de la cámara queda libre. Si se borra o corrige una salida, el cierre se deshace.
+4. **Conectar Expediciones**: cada pesada manda su `VENTA PARCIAL` con identificador propio. El Apps Script ya descarta los repetidos por `ID`.
+5. **Probar** con palets y usuario de prueba antes de abrirlo a todos.
+
 
 **Falta por decidir**
-- [ ] ¿Se usa la `VENTA PARCIAL` que ya existe o se crea `SALIDA PARCIAL`? Propuesta: usar la que existe y añadirle el pedido, para no tener dos nombres para lo mismo.
-- [ ] Cómo se apunta el cierre: registro propio o movimiento a Venta; automático al llegar a cero o confirmado por el operario.
-- [ ] Qué hacer si la app dice que quedan piezas y el palet está vacío, o al revés.
+- [ ] Qué hacer si la app dice que quedan piezas y el palet está vacío, o al revés. Propuesta: un botón «cerrar con resto» que pida el motivo; y si salen más piezas de las que quedan, apuntarlo y avisar, sin bloquear.
 - [ ] **(ver código)** Cajas: cuántas piezas lleva cada formato. Los palets de cuñas se cuentan en bandejas, no en piezas.
 - [ ] **(ver código)** Qué datos del pedido se guardan en la salida (número, línea, caja, peso).
 - [ ] Cómo evitar el doble descuento si alguien apunta también la venta a mano en TraceQueso.
@@ -109,7 +129,7 @@ Dice qué app escribe cada dato, cuál lo lee, dónde se guarda y qué falta por
 
 ## Orden propuesto
 
-1. Decidir el nombre de la salida y cómo se cierra un palet (enlace 1).
+1. Visto bueno de Joaquín al plan del enlace 1.
 2. Mirar el código de Expediciones y cerrar lo marcado con **(ver código)** (enlaces 1 y 2).
 3. Hacer el enlace 1 y probarlo con un usuario de pruebas antes de abrirlo a todos.
 
