@@ -102,7 +102,7 @@ Es el formato de hoy. `PEDIDO` se añade con el punto 2 del plan; hasta entonces
 **El QR del tarjetón** ya existe y lleva el código completo del palet en texto, por ejemplo `126175111264*BAJO EN SAL`:
 - Cifras del palet. Algunas llevan un **espacio en la séptima posición**, que hay que conservar.
 - `*` y la variedad. Puede ir vacía.
-- `!` y el lote corto, en los D.O., por ejemplo `326361123108 *!26160`.
+- `!` y el lote corto, en los D.O., por ejemplo `326361123108*!26160`. A veces hay un espacio antes de `!`; es el mismo palet.
 - La primera cifra es el tipo de queso. El lote son las 6 primeras cifras en los D.O. (empiezan por 3 o 4) y las 7 primeras en el resto. En un código sin espacio, la novena cifra es el formato y las tres siguientes, las piezas; con espacio cambia de sitio (función `parsearId` de `index.html`).
 
 
