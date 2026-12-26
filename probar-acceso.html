@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Probar el PIN · TraceQueso</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f6f0e4;color:#3a2a1a;margin:0;padding:24px;}
+main{max-width:380px;margin:0 auto;}
+h1{font-size:1.4rem;color:#6a1010;}
+label{display:block;font-weight:bold;margin:18px 0 6px;}
+input,button{width:100%;box-sizing:border-box;font-size:1.3rem;padding:14px;border-radius:10px;border:1px solid #b9a78c;}
+button{margin-top:22px;background:#6a1010;color:#fff;border:0;font-weight:bold;}
+button:disabled{opacity:.5;}
+#r{margin-top:22px;font-size:1.15rem;line-height:1.45;padding:14px;border-radius:10px;}
+#r:empty{display:none;}
+.ok{background:#dff0df;color:#1e5a22;}
+.mal{background:#fbe3df;color:#8a1c10;}
+</style>
+</head>
+<body>
+<main>
+<h1>Probar el PIN en el servidor</h1>
+<p>Es solo una prueba. No cambia nada en TraceQueso.</p>
+<form id="f">
+<label for="n">Nombre</label>
+<input id="n" autocomplete="off" autocapitalize="characters" required>
+<label for="p">PIN</label>
+<input id="p" type="password" inputmode="numeric" maxlength="4" autocomplete="off" required>
+<button id="b">Probar</button>
+</form>
+<div id="r" role="status"></div>
+</main>
+<script>
+var API_URL='https://script.google.com/macros/s/AKfycbyWzMyyvghmWCBYCgCcmA9q7ftFM1ZJPAbrpyQpyCsrMwvN-57yWKSyOjFUUJAOnZMV/exec';
+var $=function(id){return document.getElementById(id);};
+try{ var s=JSON.parse(localStorage.getItem('tq_sesion')||'null'); if(s&&s.u&&s.u.n) $('n').value=s.u.n; }catch(e){}
+function pedir(o){ o._SHEET='ACCESO'; return fetch(API_URL,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json();}); }
+function decir(t,ok){ $('r').textContent=t; $('r').className=ok?'ok':'mal'; }
+$('f').onsubmit=function(e){
+  e.preventDefault(); $('b').disabled=true; $('r').className=''; $('r').textContent='Comprobando…';
+  pedir({accion:'entrar',nombre:$('n').value,pin:$('p').value,aparato:'PRUEBA'}).then(function(j){
+    if(!j.ok){ decir(j.motivo?j.error:'El servidor no ha contestado bien.',false); return; }
+    // La llave recién dada también tiene que valer.
+    return pedir({accion:'revisar',llave:j.llave}).then(function(k){
+      if(k.ok) decir('Correcto: eres '+k.usuario.n+'. El servidor ha comprobado el PIN.',true);
+      else decir('El PIN vale, pero falla la llave: '+k.error,false);
+    });
+  }).catch(function(){ decir('No hay conexión con el servidor.',false); })
+  .then(function(){ $('p').value=''; $('b').disabled=false; });
+};
+</script>
+</body>
+</html>
