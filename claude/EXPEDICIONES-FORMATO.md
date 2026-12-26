@@ -107,6 +107,7 @@ Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el f
 - «No cuadra»: un pedido terminado cuyos bultos no son los pedidos o, en cualquier momento, una línea con más bultos de los pedidos. Si esa línea tiene cajas de las dos básculas, avisa de que puede estar pesada dos veces.
 - Las líneas con 0 cajas pedidas no dan ese aviso: sus bultos se cuentan aparte, como granel. Una línea con cajas que no está en `lineas` sí lo da.
 - **Pedido a medias que desaparece de gestión** (`preparando` y `en_gestion: false`): sale como «Fuera de gestión», porque no se sabe si se facturó así o se anuló. Se ve en el histórico y no entra en los totales; se avisa de cuántos hay. Un pedido terminado que desaparece de gestión sigue como terminado.
+- **Pesos raros** (v213, pedido por Joaquín, 27/12/2026): cada caja se compara con la caja del medio de su misma línea y sale en rojo si se aparta más de un 8 a un 20 %, según lo que varíen entre sí las demás (con menos de 10 cajas, del 15 en adelante; con menos de 5, no se mira). Si todas las cajas de la línea llevan `piezas`, se compara por pieza. No hay márgenes por referencia: Joaquín solo ha dado, como ejemplo, 0,85 a 1,05 kg por pieza en el mini de aceite. Solo avisa. Los números están en `EX_RARO`.
 - Con `kilos_etiqueta`, el palet y el packing list enseñan los dos pesos.
 - Lo ve cualquiera que entre en la oficina (`exPermitido`, desde la v211). Lo que protege los datos es el permiso de Windows de la carpeta.
 
