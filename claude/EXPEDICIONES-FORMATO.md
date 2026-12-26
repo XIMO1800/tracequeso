@@ -108,11 +108,10 @@ Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el f
 - Las líneas con 0 cajas pedidas no dan ese aviso: sus bultos se cuentan aparte, como granel. Una línea con cajas que no está en `lineas` sí lo da.
 - **Pedido a medias que desaparece de gestión** (`preparando` y `en_gestion: false`): sale como «Fuera de gestión», porque no se sabe si se facturó así o se anuló. Se ve en el histórico y no entra en los totales; se avisa de cuántos hay. Un pedido terminado que desaparece de gestión sigue como terminado.
 - Con `kilos_etiqueta`, el palet y el packing list enseñan los dos pesos.
-- De momento solo lo ve Joaquín (`exPermitido`). Lo que protege los datos es el permiso de Windows de la carpeta.
+- Lo ve cualquiera que entre en la oficina (`exPermitido`, desde la v211). Lo que protege los datos es el permiso de Windows de la carpeta.
 
 ## Pendiente
 
 - [x] Copia instalada en el ordenador de Joaquín (26/12/2026): tarea «Copia de pedidos», cada 5 minutos, con el programa en `C:\CopiaPedidos`. Probada con un pedido inventado, que se vio bien en la oficina. Para quitarla: borrar la tarea y esa carpeta. Solo copia, nunca borra.
 - [ ] Instalar en las básculas la versión de Expediciones que escribe estos ficheros (v174, probada solo en simulación) y comprobar el primer pedido real. Los pedidos empezados antes no salen.
 - [ ] Preguntar a Bernardo si los números de pedido se repiten de un año a otro.
-- [ ] Decidir quién más lo ve, ahora que está en Comercial.

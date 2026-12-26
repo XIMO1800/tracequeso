@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v210';
+var VER = 'v211';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -632,8 +632,18 @@ function ponerAlDia(){
 // ═══════════════════════════════════════════════════════════════════════════
 // MENÚ (4 bloques, decididos el 13/10)
 // ═══════════════════════════════════════════════════════════════════════════
+// (v211) QUIÉN VE QUÉ (Joaquín, 26/12, con tarjeta). Producción, solo él; los partes, Calidad y él; lo de
+// Calidad, Calidad y él; Autoventa, solo Irene y él; lo demás, cualquiera que entre en la oficina.
+// Sin «solo», lo ve cualquiera de la oficina. Ordena el menú; no es lo que protege los datos.
+function esJoaquin(){ return !!CU && PERMITIDOS.indexOf(String(CU.n||'').trim().toUpperCase())>=0; }
+function esIrene(){ return !!CU && /^IRENE\b/.test(String(CU.n||'').trim().toUpperCase()); }
+function esDeCalidad(){ return esJoaquin() || rolTiene(CU&&CU.rol,'CALIDAD') || (rolTiene(CU&&CU.rol,'ADMIN') && !esIrene()); }
+function soloCalidad(){ return esDeCalidad() && !esJoaquin(); }   // a Joaquín ya le salen en Producción
+function veAutoventa(){ return esJoaquin() || esIrene(); }
+function veItem(g, it){ return (!g.solo||g.solo()) && (!it.solo||it.solo()); }
+function veVista(v){ var hay=false, si=false; MENU.forEach(function(g){ g.items.forEach(function(it){ if(it.id===v){ hay=true; if(veItem(g,it)) si=true; } }); }); return si||!hay; }
 var MENU=[
-  {g:'PRODUCCIÓN', items:[
+  {g:'PRODUCCIÓN', solo:esJoaquin, items:[
     // (v115) Orden de Joaquín (28/11). (v116) La pantalla principal va fuera, arriba.
     {id:'papel', t:'Entrada registro'},
     {id:'registros', t:'Registros'},
@@ -645,11 +655,12 @@ var MENU=[
   ]},
   // (v5) Joaquín 30/10: las gráficas del SCADA van con los partes de
   // fabricación, no aquí. Calidad ve los registros y los partes desde Producción.
-  {g:'CALIDAD', items:[
+  {g:'CALIDAD', solo:esDeCalidad, items:[
     {id:'papel', t:'Entrada registro'},
     {id:'registros', t:'Registros'},
     {id:'trazq', t:'Trazabilidad por lote'},
     {id:'trazinv', t:'Trazabilidad inversa'},
+    {id:'partes', t:'Partes de fabricación', solo:soloCalidad},   // (v211)
     {id:'mat', t:'Material auxiliar'},
     {id:'gdes', t:'Gestión de desdoblamientos'},   // (v164) minis, desdoblamientos y cuñas; sustituye a «Tarjetones de cuñas»
     {id:'fallos', t:'Detectar fallos de registros'},
@@ -663,9 +674,9 @@ var MENU=[
     {t:'Albaranes', pronto:1}
   ]},
   {g:'COMERCIAL', items:[
-    {id:'exped', t:'Expediciones', solo:exPermitido},   // (v204) pedidos de las básculas; de momento solo Joaquín. (v208) Joaquín, 26/12: es más comercial que de administración
+    {id:'exped', t:'Expediciones', solo:exPermitido},   // (v204) pedidos de las básculas; (v211) cualquiera de la oficina. (v208) Joaquín, 26/12: es más comercial que de administración
     {t:'Pedidos de tienda', url:'https://ximo1800.github.io/albaran/?desde=oficina'},
-    {t:'Autoventa y cuadre', url:'https://ximo1800.github.io/albaran/?desde=oficina&tab=autoventa'}   // (v121) está dentro de la app de pedidos (bloque Autoventa, solo ADMIN)
+    {t:'Autoventa y cuadre', solo:veAutoventa, url:'https://ximo1800.github.io/albaran/?desde=oficina&tab=autoventa'}   // (v121) está dentro de la app de pedidos (bloque Autoventa, solo ADMIN)
   ]}
 ];
 var VISTA='inicio';
@@ -674,12 +685,13 @@ try{ PLEG=JSON.parse(localStorage.getItem('tqof_pleg')||'{}')||{}; }catch(e){}
 function pintarMenu(){
   var h='<div class="nav nav-ini"><button data-v="inicio" class="'+(VISTA==='inicio'?'on':'')+'">🏠 Pantalla principal</button></div>';
   MENU.forEach(function(g){
+    if(!g.items.some(function(it){ return veItem(g,it); })) return;   // (v211)
     var cerrado=!!PLEG[g.g];
     h+='<div class="navgt" data-g="'+esc(g.g)+'">'+esc(g.g)+'<span class="fl">'+(cerrado?'▸':'▾')+'</span></div>';
     if(cerrado) return;
     h+='<div class="nav">';
     g.items.forEach(function(it){
-      if(it.solo && !it.solo()) return;   // (v204)
+      if(!veItem(g,it)) return;   // (v204)
       if(it.url) h+='<button data-url="'+esc(it.url)+'">'+esc(it.t)+'<span class="ext">abre ↗</span></button>';
       else if(it.pronto) h+='<button class="dis">'+esc(it.t)+'<span class="pr">pronto</span></button>';
       else h+='<button data-v="'+it.id+'" class="'+((VISTA===it.id||(it.id==='herr'&&esHerr(VISTA)))?'on':'')+'">'+esc(it.t)+(it.id==='mat'&&MAT.cargado?(function(){ var n=matArticulos().filter(function(a){ return a.bajo; }).length; return n?'<span class="nb" title="Artículos bajo mínimo">'+n+'</span>':''; })():'')+(it.id==='lil'?(function(){ var n=lilPend().length; return n?'<span class="nb" title="Muestras que mirar">'+n+'</span>':''; })():'')+'</button>';
@@ -703,7 +715,8 @@ document.addEventListener('click', function(e){
 var VOLVER=[];
 function nombreVista(v){ if(v==='inicio') return 'Pantalla principal'; var t=''; MENU.forEach(function(g){ g.items.forEach(function(it){ if(it.id===v && !t) t=it.t; }); }); return t||'la pantalla anterior'; }
 function pintarVolver(){ var b=$('t-volver'); if(!b) return; var u=VOLVER[VOLVER.length-1]; b.hidden=!u; if(u){ b.textContent='← Volver a '+nombreVista(u); b.onclick=function(){ var w=VOLVER.pop(); ir(w,{volviendo:1}); }; } }
-function ir(v, op){ op=op||{}; if(v==='lil'&&$('lil-pop')) lilMarcaVisto();
+function ir(v, op){ op=op||{}; if(!op.desde && !op.volviendo && !veVista(v)) v='inicio';   // (v211) desde un enlace de otra pantalla sí se abre
+  if(v==='lil'&&$('lil-pop')) lilMarcaVisto();
   if(op.desde && VISTA && VISTA!==v) VOLVER.push(VISTA); else if(!op.volviendo) VOLVER=[];
   if(typeof VISTA_PE!=='undefined'){ VISTA_PE=false; PE=null; } VISTA=v; try{ localStorage.setItem('tqof_vista',v); }catch(_){} pintarMenu(); pintarVolver(); refrescar(); window.scrollTo(0,0); }
 function refrescar(){
@@ -752,9 +765,10 @@ function vistaInicio(){
   try{ h=lilAvisoInicio()+h; }catch(e){ console.error('lil', e); }   // (v167)
   h+='<div class="bloques">';
   MENU.forEach(function(g){
+    if(!g.items.some(function(it){ return veItem(g,it); })) return;   // (v211)
     h+='<div class="bloque"><h3>'+esc(g.g)+'</h3><ul>';
     g.items.forEach(function(it){
-      if(it.id==='inicio' || (it.solo && !it.solo())) return;
+      if(it.id==='inicio' || !veItem(g,it)) return;
       if(it.url) h+='<li><a href="'+esc(it.url)+'" target="_blank">'+esc(it.t)+' ↗</a></li>';
       else if(it.pronto) h+='<li>'+esc(it.t)+'<span class="pr">PRONTO</span></li>';
       else h+='<li><button onclick="ir(\''+it.id+'\')">'+esc(it.t)+'</button></li>';
@@ -8142,8 +8156,8 @@ var EX={f:{}, pend:{}, dir:null, permiso:'', listo:false, leyendo:false, err:'',
   tab:'hoy', q:'', est:'', desde:'', hasta:'', sel:'', pal:'', P:[]};
 var EX_EST={pendiente:['Pendiente','var(--muted)'], preparando:['Preparándose','var(--warn)'], terminado:['Terminado','var(--ok)'], anulado:['Anulado','var(--bad)'],
   fuera:['Fuera de gestión','var(--bad)']};   // (v205) a medias y ya no está en gestión: no se sabe si se facturó o se anuló
-// De momento solo Joaquín. Lo que protege los datos es el permiso de Windows de la carpeta, no esto.
-function exPermitido(){ return !!CU && PERMITIDOS.indexOf(String(CU.n||'').toUpperCase())>=0; }
+// (v211) Cualquiera de la oficina (Joaquín, 26/12). Lo que protege los datos es el permiso de Windows de la carpeta, no esto.
+function exPermitido(){ return !!CU && puedeEntrar(); }
 function exKg(n){ var s=(Math.round((+n||0)*1000)/1000).toFixed(3).split('.'); return s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+s[1]; }
 // (v206) Joaquín, 26/12: sin números, porque para él la 1 es la vieja. En los ficheros b1 = nueva y b2 = antigua
 function exBas(b){ b=String(b).replace(/h$/i,''); return b==='1'?'báscula nueva':b==='2'?'báscula antigua':'báscula '+b; }
@@ -8454,7 +8468,7 @@ function exCSV(){
   $('app').hidden=false;
   $('t-who').textContent=nombre;
   $('s-ver').textContent=VER+(puedeGuardar()?' · en pruebas':' · en pruebas · solo mirar');
-  try{ var v=localStorage.getItem('tqof_vista'); if(v==='traz') v='trazq'; if(v==='tarjcu') v='gdes'; if(['registros','mat','traz','trazq','trazinv','pale','revision','ubic','partes','papel','stock','plan','cerrados','cambios','corlote','herr','auditstk','fallos','gdes','lil'].indexOf(v)>=0 || (v==='exped'&&exPermitido())) VISTA=v; }catch(e){}
+  try{ var v=localStorage.getItem('tqof_vista'); if(v==='traz') v='trazq'; if(v==='tarjcu') v='gdes'; if(['registros','mat','traz','trazq','trazinv','pale','revision','ubic','partes','papel','stock','plan','cerrados','cambios','corlote','herr','auditstk','fallos','gdes','lil'].indexOf(v)>=0 || (v==='exped'&&exPermitido())) VISTA=veVista(v)?v:'inicio'; }catch(e){}
   pintarMenu();
   lilArranca();   // (v167)
   exArranca();   // (v204)
