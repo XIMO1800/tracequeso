@@ -142,7 +142,7 @@ Pedido por Joaquín el 25/12/2026. Solo le sale a él en el menú (función `bas
 - **Lee:** la oficina, solo para consultar.
 - **Dónde se guarda:** en una carpeta del Servidor-i7. El ordenador del despacho de Joaquín copia ahí lo que deja cada báscula (decidido por Joaquín, 26/12/2026). No pasa por la nube: lleva nombres de clientes. Las ventas parciales del enlace 1 siguen yendo a la nube.
 - **Formato de los ficheros y lo pendiente:** `claude/EXPEDICIONES-FORMATO.md`.
-- **Pantalla:** oficina v204, Administración → Expediciones. De momento solo la ve Joaquín.
+- **Pantalla:** oficina, Comercial → Expediciones (en Administración hasta la v207). De momento solo la ve Joaquín.
 
 **Lo que ya existe**
 - **Pedidos:** `C:\pedidos\entradapedidos\pedidos_pendientes.csv`, que viene del programa de gestión, con las cajas y piezas de cada línea.
@@ -156,7 +156,7 @@ Pedido por Joaquín el 25/12/2026. Solo le sale a él en el menú (función `bas
 
 **Falta por decidir**
 - [ ] Si hace falta el peso bruto además del neto.
-- [ ] Quién más lo ve en Administración.
+- [ ] Quién más lo ve, ahora que está en Comercial.
 
 ## 3. Servidor local (Servidor-i7), fase 1: copia para leer rápido
 
