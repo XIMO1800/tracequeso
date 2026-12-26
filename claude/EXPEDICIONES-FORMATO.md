@@ -1,6 +1,6 @@
 # Expediciones: ficheros que lee la oficina
 
-Formato 1, 26/12/2026. Aprobado por Joaquín el apartado y el camino; **probado solo con pedidos inventados**. Lo escribe la báscula y lo lee `oficina.html` (v205, funciones `ex…`). Si cambia algo que ya existe, sube `formato` y se avisa antes: la oficina rechaza los formatos que no conoce.
+Formato 1, 26/12/2026. Aprobado por Joaquín el apartado y el camino; **probado solo con pedidos inventados**. Lo escribe la báscula y lo lee `oficina.html` (v206, funciones `ex…`). Si cambia algo que ya existe, sube `formato` y se avisa antes: la oficina rechaza los formatos que no conoce.
 
 Estos ficheros llevan nombres de clientes: **nunca van a este repositorio ni a internet**.
 
@@ -23,7 +23,7 @@ para_oficina\
 ```
 
 - La subcarpeta es el **mes en que se empezó** el pedido (`AAAA-MM` de `inicio`) y ya no cambia, aunque se termine en otro mes.
-- `b1` y `b2` salen de la configuración de cada báscula, no del nombre de Windows.
+- `b1` y `b2` salen de la configuración de cada báscula, no del nombre de Windows. **`b1` es la báscula nueva y `b2`, la antigua.** En pantalla, en el packing list y en la descarga se escribe siempre «Báscula nueva» o «Báscula antigua», sin número (Joaquín, 26/12/2026).
 - Un fichero por pedido y báscula, siempre **entero**: cada cambio reescribe el mismo.
 - Se escribe con otro nombre (por ejemplo, terminado en `.tmp`) y se renombra al final.
 - UTF-8. Los códigos, números de pedido, líneas y lotes van como **texto**, con sus ceros. Los kilos y las cajas, como número. Fechas con hora: `2026-12-26T13:42:00+01:00`. Fechas sin hora: `2026-12-26`.
