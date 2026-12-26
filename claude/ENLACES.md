@@ -1,17 +1,17 @@
 # Mapa de enlaces entre las apps de la fábrica
 
-Primera versión: 25/12/2026. Al día con TraceQueso v734, oficina v203 y API 52.
+Primera versión: 25/12/2026. Al día con TraceQueso v734, oficina v204 y API 52.
 
 Dice qué app escribe cada dato, cuál lo lee, dónde se guarda y qué falta por decidir. Quien toque un enlace lee esto antes de empezar y lo actualiza al terminar.
 
-**Los enlaces 2 y 3 están pensados, no hechos.** Del enlace 1 ya está hecha la parte de TraceQueso (25/12/2026); falta conectar la báscula. Lo que ya existe en el código se indica aparte. El código de Expediciones (`expediciones.py`) no está en GitHub: está en el proyecto Expediciones de Claude y en las básculas (`C:\pedidos`). Lo que se dice aquí de esa app lo ha contestado el proyecto Expediciones el 25/12/2026, mirando trozos del código (v151 a v163), no el fichero completo. Lo marcado con **(sin confirmar)** no lo han podido ver en el código.
+**El enlace 3 está pensado, no hecho. Del 2 está hecha la pantalla de la oficina (26/12/2026); faltan la báscula y la copia.** Del enlace 1 ya está hecha la parte de TraceQueso (25/12/2026); falta conectar la báscula. Lo que ya existe en el código se indica aparte. El código de Expediciones (`expediciones.py`) no está en GitHub: está en el proyecto Expediciones de Claude y en las básculas (`C:\pedidos`). Lo que se dice aquí de esa app lo ha contestado el proyecto Expediciones el 25/12/2026, mirando trozos del código (v151 a v163), no el fichero completo. Lo marcado con **(sin confirmar)** no lo han podido ver en el código.
 
 ## Resumen
 
 | Enlace | Escribe | Lee | Dónde se guarda | Estado |
 |---|---|---|---|---|
 | 1. Salidas de palet | Expediciones (báscula) | TraceQueso móvil y oficina | Hoja REGISTRO TOTAL | TraceQueso listo; falta la báscula |
-| 2. Marcha de los pedidos | Expediciones (báscula) | Oficina | Por decidir | Por hacer |
+| 2. Marcha de los pedidos | Expediciones (báscula) | Oficina | Carpeta del Servidor-i7 | Oficina lista; faltan la báscula y la copia |
 | 3. Copia en la red local | Un programa en el Servidor-i7 | Oficina | Copia en el Servidor-i7; el original sigue en Google | Por hacer |
 
 ## Decidido: por dónde van las pesadas de la báscula (Joaquín, 25/12/2026)
@@ -139,7 +139,9 @@ Pedido por Joaquín el 25/12/2026. Solo le sale a él en el menú (función `bas
 
 - **Escribe:** Expediciones.
 - **Lee:** la oficina, solo para consultar.
-- **Dónde se guarda:** por decidir. Hoy cada báscula lo tiene en su propio disco.
+- **Dónde se guarda:** en una carpeta del Servidor-i7. El ordenador del despacho de Joaquín copia ahí lo que deja cada báscula (decidido por Joaquín, 26/12/2026). No pasa por la nube: lleva nombres de clientes. Las ventas parciales del enlace 1 siguen yendo a la nube.
+- **Formato de los ficheros y lo pendiente:** `claude/EXPEDICIONES-FORMATO.md`.
+- **Pantalla:** oficina v204, Administración → Expediciones. De momento solo la ve Joaquín.
 
 **Lo que ya existe**
 - **Pedidos:** `C:\pedidos\entradapedidos\pedidos_pendientes.csv`, que viene del programa de gestión, con las cajas y piezas de cada línea.
@@ -149,15 +151,11 @@ Pedido por Joaquín el 25/12/2026. Solo le sale a él en el menú (función `bas
 - Al completar un pedido entero sale por la red un fichero `export-*.csv` del día. No sirve para ver cómo va un pedido a medias.
 - El «palet» de Expediciones es el de expedición, no el de curación. Son números distintos.
 - El Apps Script puede mandar un correo cuando se completa un pedido de expediciones (`AVISO_PEDIDO`), con el pedido y el cliente. No guarda nada ni dice cómo va el pedido.
-- La oficina enlaza con Pedidos de tienda y Autoventa, pero no con Expediciones.
+- La oficina tiene desde la v204 la pantalla de Expediciones, que lee la carpeta del servidor. Aún no hay ficheros que leer.
 
 **Falta por decidir**
-- [ ] Dónde se guarda la marcha del pedido. Propuesta: el mismo camino que las pesadas.
-- [ ] Qué se manda. Propuesta de Expediciones: un resumen por pedido y línea con cajas hechas, total y kilos por palet, diciendo qué báscula es, para sumar las dos.
-- [ ] Cada cuánto: con cada palet terminado o cada pocos minutos.
-- [ ] Nombre de cada báscula: en agosto las dos tenían el mismo **(sin confirmar)**. Tienen que ser distintos para no mezclar sus datos.
 - [ ] Si hace falta el peso bruto además del neto.
-- [ ] Quién lo ve en la oficina y en qué bloque va (Comercial o Administración).
+- [ ] Quién más lo ve en Administración.
 
 ## 3. Servidor local (Servidor-i7), fase 1: copia para leer rápido
 
