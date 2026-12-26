@@ -1,13 +1,13 @@
 # Expediciones: ficheros que lee la oficina
 
-Formato 1, 26/12/2026. Aprobado por Joaquín el apartado y el camino; **probado solo con pedidos inventados**. Lo escribe la báscula y lo lee `oficina.html` (v204, funciones `ex…`). Si cambia algo que ya existe, sube `formato` y se avisa antes: la oficina rechaza los formatos que no conoce.
+Formato 1, 26/12/2026. Aprobado por Joaquín el apartado y el camino; **probado solo con pedidos inventados**. Lo escribe la báscula y lo lee `oficina.html` (v205, funciones `ex…`). Si cambia algo que ya existe, sube `formato` y se avisa antes: la oficina rechaza los formatos que no conoce.
 
 Estos ficheros llevan nombres de clientes: **nunca van a este repositorio ni a internet**.
 
 ## Camino
 
-1. Cada báscula escribe en su disco, en una carpeta propia para esto (`para_oficina`).
-2. El ordenador del despacho de Joaquín copia lo nuevo, cada pocos minutos, a una carpeta del Servidor-i7.
+1. Cada báscula escribe en su disco. La antigua deja además copia en la nueva, así que todo queda junto en `para_oficina`, dentro de la carpeta compartida `pedidos` de la báscula nueva.
+2. El ordenador del despacho de Joaquín copia lo nuevo o cambiado, cada pocos minutos, a una carpeta del Servidor-i7. Solo los `.json`, y nunca borra en el servidor lo que falte en la báscula. Esta copia la prepara TraceQueso.
 3. La oficina lee esa carpeta desde Chrome o Edge. Solo lee.
 
 Si en la fábrica se comprueba que las básculas pueden escribir directamente en el servidor, sobra el paso 2 y no cambia nada más.
@@ -27,6 +27,7 @@ para_oficina\
 - Un fichero por pedido y báscula, siempre **entero**: cada cambio reescribe el mismo.
 - Se escribe con otro nombre (por ejemplo, terminado en `.tmp`) y se renombra al final.
 - UTF-8. Los códigos, números de pedido, líneas y lotes van como **texto**, con sus ceros. Los kilos y las cajas, como número. Fechas con hora: `2026-12-26T13:42:00+01:00`. Fechas sin hora: `2026-12-26`.
+- La fecha del fichero es la de cuando se escribió; al copiarlo entre básculas se conserva.
 - No se borran al desaparecer el pedido de gestión: son el histórico.
 
 ## `pedido-<número>-b<báscula>.json`
@@ -37,38 +38,47 @@ para_oficina\
   "pedido": {
     "numero": "90012", "cliente": "00012", "nombre": "Cliente de ejemplo",
     "referencia": "", "observaciones": "",
-    "estado": "preparando", "inicio": "2026-12-26T12:05:00+01:00", "fin": null
+    "estado": "preparando", "en_gestion": true, "inicio": "2026-12-26T12:05:00+01:00", "fin": null
   },
   "lineas": [
     { "linea": "1", "articulo": "0100", "descripcion": "Oveja curado 3 kg", "cajas": 24, "piezas": 48, "terminada": true }
   ],
   "palets": [ { "palet": 1, "cerrado": true, "cierre": "2026-12-26T12:50:00+01:00" } ],
   "cajas": [
-    { "id": "b1-000123", "linea": "1", "palet": 1, "kilos": 6.18, "piezas": null,
+    { "id": "b1-000123", "linea": "1", "palet": 1, "kilos": 6.18, "kilos_etiqueta": null, "piezas": null,
       "lote": "1261751", "lote_agrupado": "", "envasado": "2026-12-26", "consumo": "2027-12-26",
-      "hora": "2026-12-26T12:07:00+01:00", "palet_curacion": "" }
+      "hora": "2026-12-26T12:07:00+01:00", "palets_curacion": [] }
   ]
 }
 ```
 
 | Campo | Regla |
 |---|---|
-| `estado` | `preparando`, `terminado` o `anulado`. `terminado`, solo cuando está el pedido entero, contando las dos básculas |
-| `lineas` | **Todas** las del pedido en gestión, con las cajas pedidas en total, aunque esa báscula no haya pesado ninguna |
+| `inicio` | Hora de la primera caja, guardada una sola vez. Un pedido sin ninguna hora no se manda |
+| `estado` | `preparando` o `terminado`. `terminado`, solo cuando están todas las líneas, contando las dos básculas. Si una báscula se entera tarde, reescribe su fichero al enterarse. La oficina entiende también `anulado`, pero hoy la báscula no lo puede saber |
+| `fin` | Cuándo se terminó. Vuelve a `null` si se reabre |
+| `en_gestion` | Opcional. `false` cuando el pedido ya no está en los pendientes de gestión; entonces se reescribe el fichero. No ponerlo a `false` si la lectura de gestión sale vacía o cortada |
+| `lineas` | **Todas** las del pedido en gestión, con las cajas pedidas en total, aunque esa báscula no haya pesado ninguna. Las de granel que gestión manda con 0 cajas van con 0 |
 | `linea` | La línea de gestión, no un número de orden |
 | `cajas` | Solo las pesadas en esa báscula. Una caja borrada desaparece de la lista |
-| `id` de caja | No cambia ni se repite nunca |
+| `palet` | Número único dentro del pedido en esa báscula, no uno por línea |
+| `cerrado` | El último palet, si no se cierra a mano, se da por cerrado al terminar el **pedido**. No al terminar la línea si el mismo palet puede llevar varias líneas |
+| `cierre` | Opcional |
+| `id` de caja | No cambia ni se repite nunca. Corregir el lote lo conserva; volver a pesar crea otro |
 | `piezas` de caja | `null` si no se saben de verdad. No poner un cálculo |
-| `kilos` | Peso neto |
-| `palet_curacion` | Texto completo del QR del tarjetón, si se ha leído. La oficina todavía no lo usa |
+| `kilos` | Peso real neto, siempre |
+| `kilos_etiqueta` | Opcional. El peso fijo impreso en la caja, en los clientes de peso fijo. Si no, `null` |
+| `hora` | Cuándo se pesó. `null` si no se sabe: cuenta en el pedido, pero no en lo pesado hoy |
+| `envasado` | El día en que se pesó la caja. Puede no coincidir con el fichero de gestión, que lleva el día en que se terminó el pedido |
+| `palets_curacion` | Opcional. Lista de `{ "codigo": texto completo del QR, "piezas": n }`; una caja puede llevar piezas de dos palets. La oficina todavía no lo usa |
 
 **Obligatorios** (sin ellos la oficina no lee el fichero): `formato`, `bascula`, `pedido.numero`, `pedido.inicio`, `lineas` y `cajas`.
 
-**Cuándo escribir:** al cerrar un palet, al terminar una línea, al terminar, corregir o anular el pedido y, si hay cambios, cada cinco minutos.
+**Cuándo escribir:** al cerrar un palet, al terminar una línea, al terminar, corregir o anular el pedido y, si hay cambios, como mucho cada cinco minutos. Se empieza con los pedidos iniciados después de instalarlo.
 
 ## `pendientes-b<báscula>.json`
 
-Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el fichero de gestión. La oficina usa el que se haya escrito más tarde y no repite los que ya se han empezado.
+Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el fichero de gestión, y no se escribe si esa lectura sale vacía o cortada. La oficina usa el que se haya escrito más tarde y no repite los que ya se han empezado.
 
 ```json
 { "formato": 1, "bascula": 1, "escrito": "2026-12-26T13:42:00+01:00",
@@ -82,7 +92,10 @@ Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el f
 - Si los dos ficheros dicen estados distintos, vale el escrito más tarde.
 - El mismo número más de 60 días después se toma como otro pedido.
 - Un fichero cortado o mal formado se avisa en pantalla y se queda lo anterior.
-- Un pedido terminado cuyos bultos no son los pedidos sale como «no cuadra».
+- «No cuadra»: un pedido terminado cuyos bultos no son los pedidos o, en cualquier momento, una línea con más bultos de los pedidos. Si esa línea tiene cajas de las dos básculas, avisa de que puede estar pesada dos veces.
+- Las líneas con 0 cajas pedidas no dan ese aviso: sus bultos se cuentan aparte, como granel. Una línea con cajas que no está en `lineas` sí lo da.
+- **Pedido a medias que desaparece de gestión** (`preparando` y `en_gestion: false`): sale como «Fuera de gestión», porque no se sabe si se facturó así o se anuló. Se ve en el histórico y no entra en los totales; se avisa de cuántos hay. Un pedido terminado que desaparece de gestión sigue como terminado.
+- Con `kilos_etiqueta`, el palet y el packing list enseñan los dos pesos.
 - De momento solo lo ve Joaquín (`exPermitido`). Lo que protege los datos es el permiso de Windows de la carpeta.
 
 ## Pendiente
