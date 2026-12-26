@@ -107,7 +107,12 @@ Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el f
 - «No cuadra»: un pedido terminado cuyos bultos no son los pedidos o, en cualquier momento, una línea con más bultos de los pedidos. Si esa línea tiene cajas de las dos básculas, avisa de que puede estar pesada dos veces.
 - Las líneas con 0 cajas pedidas no dan ese aviso: sus bultos se cuentan aparte, como granel. Una línea con cajas que no está en `lineas` sí lo da.
 - **Pedido a medias que desaparece de gestión** (`preparando` y `en_gestion: false`): sale como «Fuera de gestión», porque no se sabe si se facturó así o se anuló. Se ve en el histórico y no entra en los totales; se avisa de cuántos hay. Un pedido terminado que desaparece de gestión sigue como terminado.
-- **Pesos raros** (v213, pedido por Joaquín, 27/12/2026): cada caja se compara con la caja del medio de su misma línea y sale en rojo si se aparta más de un 8 a un 20 %, según lo que varíen entre sí las demás (con menos de 10 cajas, del 15 en adelante; con menos de 5, no se mira). Si todas las cajas de la línea llevan `piezas`, se compara por pieza. No hay márgenes por referencia: Joaquín solo ha dado, como ejemplo, 0,85 a 1,05 kg por pieza en el mini de aceite. Solo avisa. Los números están en `EX_RARO`.
+- **Pesos raros** (v214, pedido por Joaquín, 27/12/2026). Solo avisa. Los números están en `EX_RARO`:
+  - Lo normal es la caja del medio (mediana). Se permite 6 veces la desviación robusta (1,4826 × la mediana de las distancias a la mediana), nunca menos del 8 % ni más del 20 %. Una caja mal pesada no mueve ninguna de las dos.
+  - Línea de 10 cajas o más: cada caja, contra las de su línea. De 5 a 9 cajas, igual, pero con un mínimo del 15 %.
+  - Histórico: misma referencia y mismas piezas por caja (`piezas`/`cajas` de la línea), con 30 cajas o más de 3 pedidos distintos entre los leídos (los tres últimos meses, o más si se pide otro periodo). Se usa en las líneas de menos de 10 cajas y para avisar si toda una línea se aparta. Sin histórico, con menos de 5 cajas no se mira.
+  - Si todas las cajas de la línea llevan `piezas`, se compara por pieza. Si no se saben, se compara la caja entera. Sin las piezas por caja de la línea no se usa el histórico.
+  - No hay márgenes fijos: tienen que salir de Joaquín. Solo ha dado, como ejemplo, 0,85 a 1,05 kg por pieza en el mini de aceite.
 - Con `kilos_etiqueta`, el palet y el packing list enseñan los dos pesos.
 - Lo ve cualquiera que entre en la oficina (`exPermitido`, desde la v211). Lo que protege los datos es el permiso de Windows de la carpeta.
 

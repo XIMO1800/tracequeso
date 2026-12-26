@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v213';
+var VER = 'v214';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8201,27 +8201,46 @@ function exSinRepetir(T){
     return !T.some(function(o,j){ if(j===i || o.b!==t.b || o.n!==t.n || Math.abs(o.ini-t.ini)>60*864e5) return false;
       return !o.h || o.esc>t.esc || (+o.esc===+t.esc && j<i); }); });
 }
-// (v213) CAJAS CON UN PESO QUE CANTA (Joaquín, 27/12): en la media no se nota, en el peso de la caja sí.
+// (v214) CAJAS CON UN PESO QUE CANTA (Joaquín, 27/12): en la media no se nota, en el peso de la caja sí.
 // Cada caja se compara con las demás de SU línea; no hay márgenes por artículo (no los ha dado). Lo normal es
-// la caja del medio, y se permite más cuanto más varíen entre sí: del 8 al 20 % (con menos de 10 cajas, del 15). Con menos de 5 cajas no se mira.
+// la caja del medio, y se permite más cuanto más varíen entre sí: del 8 al 20 % (con menos de 10 cajas, del 15). Las líneas de menos
+// de 10 cajas se comparan con el histórico de la referencia, si hay 30 cajas de otros 3 pedidos; sin él, con menos de 5 no se mira.
 // Si todas llevan apuntadas las piezas se compara por pieza, y así una caja con menos piezas no salta.
-var EX_RARO={min:5, veces:6, de:0.08, pocas:0.15, a:0.20};
+var EX_RARO={min:5, veces:6, de:0.08, pocas:0.15, a:0.20, hCajas:30, hPed:3};
 function exMedio(v){ v=v.slice().sort(function(a,b){ return a-b; }); var m=v.length>>1; return v.length%2?v[m]:(v[m-1]+v[m])/2; }
-function exPesosRaros(p){
+// Lo normal y lo que se permite, en tanto por uno. Con la caja del medio, y no con la media, una mal pesada no lo mueve
+function exNormal(v, minimo){
+  var m=exMedio(v); if(!(m>0)) return null;
+  return {m:m, t:Math.min(EX_RARO.a,Math.max(minimo,exMedio(v.map(function(x){ return Math.abs(x-m); }))/m*1.4826*EX_RARO.veces))};
+}
+// Histórico: la misma referencia con las mismas piezas por caja en los demás pedidos leídos (kilos por pieza).
+// Sin saber las piezas por caja no se usa, porque una referencia puede ir en cajas distintas.
+function exPiezasCaja(l){ var n=l.ped?l.pzs/l.ped:0; return n>=1&&n%1===0?n:0; }
+function exHistorico(P){
+  var H={}; P.forEach(function(p){ if(p.est==='anulado') return; var li={}; p.lin.forEach(function(l){ var n=exPiezasCaja(l); if(l.art&&n) li[l.id]=[l.art+'|'+n,n]; });
+    p.caj.forEach(function(c){ var x=li[c.l]; if(!x||!(c.kg>0)) return; (H[x[0]]||(H[x[0]]=[])).push([p,c.kg/(c.pz>0?c.pz:x[1])]); }); });
+  return H;
+}
+function exPesosRaros(p, H){
   var por={}; p.raros=[]; p.caj.forEach(function(c){ (por[c.l]||(por[c.l]=[])).push(c); });
   p.lin.forEach(function(l){
-    var C=por[l.id]||[], cp=C.length&&C.every(function(c){ return c.pz>0; }), val=function(c){ return cp?c.kg/c.pz:c.kg; };
-    if(C.length<EX_RARO.min){ C.forEach(function(c){ if(c.kg<=0){ c.raro={n:0}; p.raros.push(c); } }); return; }
-    var m=exMedio(C.map(val)); if(!(m>0)) return;
-    var d=exMedio(C.map(function(c){ return Math.abs(val(c)-m); }))/m*1.4826*EX_RARO.veces, tope=Math.min(EX_RARO.a,Math.max(C.length<10?EX_RARO.pocas:EX_RARO.de,d));
-    var pc=l.ped?Math.round(l.pzs/l.ped):0;
-    C.forEach(function(c){ var x=val(c); if(Math.abs(x-m)/m<=tope) return;
+    l.rara=null; var C=por[l.id]||[]; if(!C.length) return;
+    var cp=C.every(function(c){ return c.pz>0; }), pc=exPiezasCaja(l), val=function(c){ return cp?c.kg/c.pz:c.kg; }, h=null, N=null;
+    if(pc&&H){ var o={}, no=0, v=(H[l.art+'|'+pc]||[]).filter(function(x){ if(x[0]===p) return false; if(!o[x[0].k]){ o[x[0].k]=1; no++; } return true; }).map(function(x){ return x[1]; });
+      if(v.length>=EX_RARO.hCajas&&no>=EX_RARO.hPed){ h=exNormal(v,EX_RARO.de); if(h&&!cp) h.m*=pc; } }
+    if(C.length>=EX_RARO.min) N=exNormal(C.map(val),C.length<10?EX_RARO.pocas:EX_RARO.de);
+    // Toda la línea distinta de otros pedidos: comparando solo entre ellas no se vería
+    if(N&&h&&Math.abs(N.m-h.m)/h.m>h.t) l.rara={m:N.m,h:h.m,cp:cp};
+    if(C.length<10&&h) N=h;
+    C.forEach(function(c){
+      if(c.kg<=0){ c.raro={n:0}; p.raros.push(c); return; }
+      if(!N||Math.abs(val(c)-N.m)/N.m<=N.t) return;
       // ¿Cuadra con otro número de piezas? Solo es una pista: el aviso sale igual
-      var u=!cp&&pc>1&&pc<=12?c.kg/(m/pc):0, k=Math.round(u);
-      c.raro={n:cp?m*c.pz:m, pz:k>0&&k!==pc&&Math.abs(u-k)<=0.25?k:0, de:pc}; p.raros.push(c); });
+      var u=!cp&&pc>1&&pc<=12?c.kg/(N.m/pc):0, k=Math.round(u);
+      c.raro={n:cp?N.m*c.pz:N.m, h:N===h, pz:k>0&&k!==pc&&Math.abs(u-k)<=0.25?k:0, de:pc}; p.raros.push(c); });
   });
 }
-function exRaroTx(c){ var r=c.raro; return exKg(c.kg)+' kg'+(r.n?', y lo normal en su línea es '+exKg(r.n):'')+(r.pz?'. Pesa como '+r.pz+' pieza'+(r.pz===1?'':'s')+' en vez de '+r.de:''); }
+function exRaroTx(c){ var r=c.raro; return exKg(c.kg)+' kg'+(r.n?', y lo normal '+(r.h?'en otros pedidos':'en su línea')+' es '+exKg(r.n):'')+(r.pz?'. Pesa como '+r.pz+' pieza'+(r.pz===1?'':'s')+' en vez de '+r.de:''); }
 // Un pedido puede repartirse entre las dos básculas: cada una lleva su fichero y aquí se suman.
 // Los palets se numeran en cada báscula, así que el 1 de la primera y el 1 de la segunda son distintos.
 function exMonta(){
@@ -8256,8 +8275,8 @@ function exMonta(){
       l.mas=!l.gr&&l.n>l.ped; l.mal=l.mas||(p.est==='terminado'&&!l.gr&&l.n!==l.ped); });
     // No cuadra: terminado con otros bultos o, en cualquier momento, con más de los pedidos. Se avisa, no se corrige
     p.des=p.est!=='anulado' && p.lin.some(function(l){ return l.mal; });
-    exPesosRaros(p);
   });
+  var H=exHistorico(P); P.forEach(function(p){ exPesosRaros(p,H); });
   // Pendientes: vale la lista de la báscula que la haya escrito más tarde
   var u=null; Object.keys(EX.pend).forEach(function(k){ var d=EX.pend[k].d; if(d&&(!u||exFec(d.escrito)>exFec(u.escrito))) u=d; });
   if(u){ var uf=exFec(u.escrito);
@@ -8340,8 +8359,9 @@ function exBul(n, ped, g, sd){
   return o.join(' ')||'0';
 }
 function exSale(p){ return p.est==='terminado'||p.est==='anulado'||p.est==='fuera'; }
+function exAvisoPeso(p){ return !!(p.raros&&p.raros.length) || p.lin.some(function(l){ return l.rara; }); }
 function exCuadra(p){
-  if(EX.est==='raro'){ if(!p.raros||!p.raros.length) return false; } else if(EX.est && p.est!==EX.est) return false;
+  if(EX.est==='raro'){ if(!exAvisoPeso(p)) return false; } else if(EX.est && p.est!==EX.est) return false;
   var q=nrm(EX.q); if(!q) return true;
   return nrm([p.num,p.cod,p.nom,p.ref].concat(p.lin.map(function(l){ return l.art+' '+l.des; }),p.caj.map(function(c){ return c.lo+' '+c.la; })).join(' ')).indexOf(q)>=0;
 }
@@ -8355,7 +8375,7 @@ function exLis(){
 // (v209) Joaquín, 26/12: con la agencia esperando, lo que importa es cuántas cajas faltan. Lo que sobra en una línea no tapa lo que falta en otra
 function exFaltan(p){ return p.est!=='preparando'?0:p.lin.reduce(function(t,l){ return t+Math.max(0,l.ped-l.n); },0); }
 function exFaltaTx(n){ return n===1?'falta 1':'faltan '+fmtN(n); }
-function exEst(p){ var e=EX_EST[p.est], fa=exFaltan(p); return '<b style="color:'+e[1]+'">'+e[0]+'</b>'+(fa?' <small style="white-space:nowrap">'+exFaltaTx(fa)+'</small>':'')+(p.des?' <b style="color:var(--bad)" title="En alguna línea los bultos no son los del pedido">no cuadra</b>':'')+(p.raros&&p.raros.length?' <b style="color:var(--bad);white-space:nowrap" title="Cajas que pesan muy distinto de las demás de su línea">'+p.raros.length+' peso'+(p.raros.length>1?'s':'')+' raro'+(p.raros.length>1?'s':'')+'</b>':''); }
+function exEst(p){ var e=EX_EST[p.est], fa=exFaltan(p); return '<b style="color:'+e[1]+'">'+e[0]+'</b>'+(fa?' <small style="white-space:nowrap">'+exFaltaTx(fa)+'</small>':'')+(p.des?' <b style="color:var(--bad)" title="En alguna línea los bultos no son los del pedido">no cuadra</b>':'')+(p.raros&&p.raros.length?' <b style="color:var(--bad);white-space:nowrap" title="Cajas que pesan muy distinto de lo normal">'+p.raros.length+' peso'+(p.raros.length>1?'s':'')+' raro'+(p.raros.length>1?'s':'')+'</b>':'')+(p.lin.some(function(l){ return l.rara; })?' <b style="color:var(--bad)" title="Una línea entera pesa distinto que en otros pedidos">línea rara</b>':''); }
 function exPintaEst(){ var e=$('ex-est'); if(!e) return;
   e.innerHTML=EX.leyendo?'Leyendo…':(EX.ult?'Último dato de las básculas: <b>'+fDia(EX.ult).slice(0,5)+' '+fHora(EX.ult)+'</b>':'')+(EX.leido?' · carpeta leída '+fDia(new Date(EX.leido)).slice(0,5)+' '+fHora(new Date(EX.leido)):''); }
 
@@ -8426,8 +8446,9 @@ function exDetalle(p){
     +(p.ant?'<div style="color:var(--muted);margin-top:6px">Pedido anterior a la conexión de las básculas: las fechas pueden ser aproximadas.</div>':'')
     +(p.est==='fuera'?'<div class="aviso" style="margin:8px 0 0">Estaba a medias y ya no está en gestión. Aquí no se sabe si se facturó así o se anuló.</div>':'')
     +p.lin.filter(function(l){ return l.mas; }).map(function(l){ return '<div class="aviso" style="margin:8px 0 0"><b>Línea '+esc(l.id)+': '+l.n+' bulto'+(l.n===1?'':'s')+(exSinPedir(l)?' y no está en el pedido':' y se pidieron '+l.ped)+'.</b>'+(Object.keys(l.bas).length>1?' Hay cajas de las dos básculas: puede estar pesada dos veces.':'')+'</div>'; }).join('');
+  h+=p.lin.filter(function(l){ return l.rara; }).map(function(l){ var u=l.rara.cp?' por pieza':' por caja'; return '<div class="aviso" style="margin:8px 0 0"><b>Toda la línea '+esc(l.id)+' pesa distinto que en otros pedidos:</b> '+exKg(l.rara.m)+' kg'+u+', y lo normal es '+exKg(l.rara.h)+'. <small>'+esc(l.des||l.art)+'</small></div>'; }).join('');
   if(p.raros&&p.raros.length){ var li={}; p.lin.forEach(function(l){ li[l.id]=l; });
-    h+='<div class="aviso" style="margin:8px 0 0"><b>'+(p.raros.length>1?'Mira estas '+p.raros.length+' cajas: pesan':'Mira esta caja: pesa')+' muy distinto de las demás de su línea.</b>'
+    h+='<div class="aviso" style="margin:8px 0 0"><b>'+(p.raros.length>1?'Mira estas '+p.raros.length+' cajas: pesan':'Mira esta caja: pesa')+' muy distinto de lo normal.</b>'
       +p.raros.slice(0,8).map(function(c){ var z=p.pal.filter(function(x){ return x.caj.indexOf(c)>=0; })[0], l=li[c.l]||{};
         return '<div style="cursor:pointer;margin-top:4px" data-pal="'+esc(z.k)+'"><u>Palet '+exNomPal(p,z)+', caja '+(z.caj.indexOf(c)+1)+'</u>: '+exRaroTx(c)+'. <small>'+esc(l.des||l.art||'')+'</small></div>'; }).join('')
       +(p.raros.length>8?'<div style="margin-top:4px">Y '+(p.raros.length-8)+' más, en rojo dentro de cada palet.</div>':'')+'</div>'; }
