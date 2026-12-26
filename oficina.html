@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v208';
+var VER = 'v209';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8309,7 +8309,10 @@ function exLis(){
   var o={terminado:0,anulado:0,fuera:0,preparando:1,pendiente:2};
   return l.sort(function(a,b){ return EX.tab==='hoy'?(o[a.est]-o[b.est]||exNat(a.num,b.num)):ordN(+exDia(a),+exDia(b)); });
 }
-function exEst(p){ var e=EX_EST[p.est]; return '<b style="color:'+e[1]+'">'+e[0]+'</b>'+(p.des?' <b style="color:var(--bad)" title="En alguna línea los bultos no son los del pedido">no cuadra</b>':''); }
+// (v209) Joaquín, 26/12: con la agencia esperando, lo que importa es cuántas cajas faltan. Lo que sobra en una línea no tapa lo que falta en otra
+function exFaltan(p){ return p.est!=='preparando'?0:p.lin.reduce(function(t,l){ return t+Math.max(0,l.ped-l.n); },0); }
+function exFaltaTx(n){ return n===1?'falta 1':'faltan '+fmtN(n); }
+function exEst(p){ var e=EX_EST[p.est], fa=exFaltan(p); return '<b style="color:'+e[1]+'">'+e[0]+'</b>'+(fa?' <small style="white-space:nowrap">'+exFaltaTx(fa)+'</small>':'')+(p.des?' <b style="color:var(--bad)" title="En alguna línea los bultos no son los del pedido">no cuadra</b>':''); }
 function exPintaEst(){ var e=$('ex-est'); if(!e) return;
   e.innerHTML=EX.leyendo?'Leyendo…':(EX.ult?'Último dato de las básculas: <b>'+fDia(EX.ult).slice(0,5)+' '+fHora(EX.ult)+'</b>':'')+(EX.leido?' · carpeta leída '+fDia(new Date(EX.leido)).slice(0,5)+' '+fHora(new Date(EX.leido)):''); }
 
@@ -8374,6 +8377,7 @@ function exSinPedir(l){ return !l.ped; }
 function exDetalle(p){
   var bs=Object.keys(p.bas).sort(exNat), h='<div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start"><div><h2>Pedido '+esc(p.num)+'</h2><div>'+esc(p.nom)+(p.cod?' <span style="color:var(--muted)">('+esc(p.cod)+')</span>':'')+'</div><div>'+exEst(p)
     +(bs.length?' en la '+esc(bs.map(exBas).join(' y la ')):'')+(p.fin?' · '+fDia(p.fin)+' '+fHora(p.fin):'')+'</div></div>'+(p.caj.length?'<button class="btn pri noprint" style="white-space:nowrap" data-pk="'+esc(p.k)+'">Imprimir packing list</button>':'')+'</div>'
+    +(exFaltan(p)?'<div style="margin-top:8px;font-size:22px;font-family:var(--display);font-weight:700;color:var(--warn)">'+exMay(exFaltaTx(exFaltan(p)))+' de '+fmtN(p.ped)+' bultos</div>':'')
     +(p.ref?'<div style="margin-top:6px">Su referencia: <b>'+esc(p.ref)+'</b></div>':'')+(p.obs?'<div class="aviso" style="margin:8px 0 0;white-space:pre-wrap">'+esc(p.obs)+'</div>':'')
     +(p.ant?'<div style="color:var(--muted);margin-top:6px">Pedido anterior a la conexión de las básculas: las fechas pueden ser aproximadas.</div>':'')
     +(p.est==='fuera'?'<div class="aviso" style="margin:8px 0 0">Estaba a medias y ya no está en gestión. Aquí no se sabe si se facturó así o se anuló.</div>':'')
