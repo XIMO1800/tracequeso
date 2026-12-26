@@ -39,14 +39,16 @@ const CACHE = 'tracequeso-app';   // FIJO. No poner la versión aquí nunca más
 //
 // Así que: index nuevo → subir TAMBIÉN este archivo con la versión cambiada.
 // ═══════════════════════════════════════════════════════════════════════════
-const VERSION = 'v738';
+const VERSION = 'v739';
 const ASSETS = ['/tracequeso/', '/tracequeso/index.html'];
 
 // INSTALACIÓN: cachear archivos esenciales
 self.addEventListener('install', function(e) {
   e.waitUntil(
     caches.open(CACHE).then(function(cache) {
-      return cache.addAll(ASSETS).catch(function(){});
+      // (v739) 'reload': sin esto el navegador podía dar su propia copia de hasta 10 minutos
+      // antes, y se guardaba otra vez la versión vieja como si fuera la nueva.
+      return cache.addAll(ASSETS.map(function(u){ return new Request(u, {cache: 'reload'}); })).catch(function(){});
     })
     // (v347) YA NO SE LLAMA A skipWaiting() AQUÍ.
     //
@@ -191,13 +193,13 @@ self.addEventListener('activate', function(e) {
 // ─────────────────────────────────────────────────────────────────────────
 
 // fetch con límite de tiempo: si tarda más de la cuenta, se da por perdido.
-function fetchConLimite(request, ms) {
+function fetchConLimite(request, ms, opciones) {
   return new Promise(function(resolve, reject) {
     var listo = false;
     var t = setTimeout(function() {
       if (!listo) { listo = true; reject(new Error('timeout')); }
     }, ms);
-    fetch(request).then(function(resp) {
+    fetch(request, opciones).then(function(resp) {
       if (listo) return;
       listo = true; clearTimeout(t); resolve(resp);
     }).catch(function(err) {
@@ -220,7 +222,7 @@ self.addEventListener('fetch', function(e) {
     e.respondWith(
       caches.match(e.request).then(function(cacheado) {
         // Comprobar si hay versión nueva POR DETRÁS. Nadie espera a esto.
-        var actualizar = fetchConLimite(e.request, 8000).then(function(resp) {
+        var actualizar = fetchConLimite(e.request.url, 8000, {cache: 'no-cache'}).then(function(resp) {
           // Solo se guarda si la respuesta es BUENA. Un error de GitHub o una
           // respuesta a medias no deben machacar la copia que ya funciona.
           if (resp && resp.ok && resp.status === 200) {
