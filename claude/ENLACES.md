@@ -4,14 +4,14 @@ Primera versión: 25/12/2026. Al día con TraceQueso v737, oficina v206 y API 52
 
 Dice qué app escribe cada dato, cuál lo lee, dónde se guarda y qué falta por decidir. Quien toque un enlace lee esto antes de empezar y lo actualiza al terminar.
 
-**El enlace 3 está pensado, no hecho. Del 2 está hecha la pantalla de la oficina (26/12/2026); faltan la báscula y la copia.** Del enlace 1 ya está hecha la parte de TraceQueso (25/12/2026); falta conectar la báscula. Lo que ya existe en el código se indica aparte. El código de Expediciones (`expediciones.py`) no está en GitHub: está en el proyecto Expediciones de Claude y en las básculas (`C:\pedidos`). Lo que se dice aquí de esa app lo ha contestado el proyecto Expediciones el 25/12/2026, mirando trozos del código (v151 a v163), no el fichero completo. Lo marcado con **(sin confirmar)** no lo han podido ver en el código.
+**El enlace 3 está pensado, no hecho. Del 2 están hechas la pantalla de la oficina y la copia al servidor (26/12/2026); falta la báscula.** Del enlace 1 ya está hecha la parte de TraceQueso (25/12/2026); falta conectar la báscula. Lo que ya existe en el código se indica aparte. El código de Expediciones (`expediciones.py`) no está en GitHub: está en el proyecto Expediciones de Claude y en las básculas (`C:\pedidos`). Lo que se dice aquí de esa app lo ha contestado el proyecto Expediciones el 25/12/2026, mirando trozos del código (v151 a v163), no el fichero completo. Lo marcado con **(sin confirmar)** no lo han podido ver en el código.
 
 ## Resumen
 
 | Enlace | Escribe | Lee | Dónde se guarda | Estado |
 |---|---|---|---|---|
 | 1. Salidas de palet | Expediciones (báscula) | TraceQueso móvil y oficina | Hoja REGISTRO TOTAL | TraceQueso listo; falta la báscula |
-| 2. Marcha de los pedidos | Expediciones (báscula) | Oficina | Carpeta del Servidor-i7 | Oficina lista; faltan la báscula y la copia |
+| 2. Marcha de los pedidos | Expediciones (báscula) | Oficina | Carpeta del Servidor-i7 | Oficina y copia listas; falta instalar la v174 en las básculas |
 | 3. Copia en la red local | Un programa en el Servidor-i7 | Oficina | Copia en el Servidor-i7; el original sigue en Google | Por hacer |
 
 ## Decidido: por dónde van las pesadas de la báscula (Joaquín, 25/12/2026)
@@ -152,7 +152,7 @@ Pedido por Joaquín el 25/12/2026. Solo le sale a él en el menú (función `bas
 - Al completar un pedido entero sale por la red un fichero `export-*.csv` del día. No sirve para ver cómo va un pedido a medias.
 - El «palet» de Expediciones es el de expedición, no el de curación. Son números distintos.
 - El Apps Script puede mandar un correo cuando se completa un pedido de expediciones (`AVISO_PEDIDO`), con el pedido y el cliente. No guarda nada ni dice cómo va el pedido.
-- La oficina tiene desde la v204 la pantalla de Expediciones, que lee la carpeta del servidor. Aún no hay ficheros que leer.
+- La oficina tiene desde la v204 la pantalla de Expediciones, que lee la carpeta del servidor. La copia al servidor funciona desde el 26/12/2026; aún no hay pedidos reales que leer.
 
 **Falta por decidir**
 - [ ] Si hace falta el peso bruto además del neto.
