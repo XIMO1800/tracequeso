@@ -558,6 +558,9 @@ function prep(rows){
   return rows;
 }
 function guardarCopia(){
+  // (v213) Se llama tras cualquier cambio en los registros: lo ya calculado por palet se rehace. Antes solo se
+  // rehacía si cambiaba el NÚMERO de registros, y al corregir las piezas de una salida se veía la cifra vieja.
+  UBE.n=-1; _fPorPale.n=-1; _PLD.k=null;
   var limpio=ROWS.map(function(r){ var o={}; for(var k in r){ if(k.indexOf('__')!==0) o[k]=r[k]; } return o; });
   return idbEscribir({base:empaquetar(limpio), meta:META}).catch(function(){});
 }
