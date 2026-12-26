@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v211';
+var VER = 'v212';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -3307,7 +3307,11 @@ function ppSecDef(){ return PP_SECS.filter(function(x){ return x.id===PP.sec; })
 function ppEsCalidad(){ var n=CU?String(CU.n||'').toUpperCase():''; return n==='JOAQUIN' || rolTiene(CU&&CU.rol,'CALIDAD') || rolTiene(CU&&CU.rol,'ADMIN'); }
 function ppCargarOps(){
   if(PP.ops || PP._cargandoOps) return; PP._cargandoOps=true;
-  fetchJSON(API_URL+'?tipo=operarios&t='+Date.now()).then(function(j){
+  // (v212) Con el acceso nuevo de TraceQueso, los nombres se piden con la llave de quien ha entrado (sin PIN).
+  var f=null; try{ f=JSON.parse(localStorage.getItem('tq_acc')||sessionStorage.getItem('tq_acc')||'{}')[String(CU&&CU.n||'').trim().toUpperCase()]; }catch(e){}
+  var deSiempre=function(){ return fetchJSON(API_URL+'?tipo=operarios&t='+Date.now()); };
+  (f&&f.llave ? fetch(API_URL,{method:'POST',body:JSON.stringify({_SHEET:'ACCESO',accion:'equipo',llave:f.llave})}).then(function(r){ return r.json(); })
+    .then(function(j){ return j&&j.ok ? j : deSiempre(); }) : deSiempre()).then(function(j){
     var l=(j&&(j.data||j.operarios))||[]; PP.ops=l.filter(function(o){ return o && o.n; });
   }).catch(function(e){ PP.opsErr=e.message||String(e); PP.ops=null; })
   .then(function(){ PP._cargandoOps=false; if(VISTA==='papel') vistaPapel(); });

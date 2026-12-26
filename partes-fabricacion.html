@@ -1081,7 +1081,7 @@ input[type="email"] {
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0">
     <div style="background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:20px;font-size:0.7rem;font-weight:700;white-space:nowrap" id="hdr-fecha">—</div>
-    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.547</div>
+    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.548</div>
   </div>
 </div>
 <div class="nav-tabs">
@@ -1718,9 +1718,43 @@ var ROL_ACTUAL = ''; // rol del usuario que entró desde TraceQueso (CALIDAD/ADM
 // Carga el listado real de operarios desde Google (hoja LISTADO OPERARIOS),
 // con su rol, para poblar los desplegables de firma. Así, si cambian los
 // operarios en la hoja, los desplegables se actualizan solos sin tocar el código.
+// (v2.6.548) ACCESO NUEVO: si quien ha entrado tiene llave de este aparato (la da el
+// servidor al comprobar su PIN en TraceQueso, ver index.html v738), los nombres y el
+// candado se piden con ella y aquí ya no llega ningún PIN. Sin llave, como siempre.
+function _accFichas(){ try{ return JSON.parse(localStorage.getItem('tq_acc')||sessionStorage.getItem('tq_acc')||'null')||{}; }catch(e){ return {}; } }
+function _accLlave(){ var f=_accFichas()[String(_usuarioLogin().n||'').trim().toUpperCase()]; return (f&&f.llave)||''; }
+function _accPedir(o){
+  if(navigator.onLine===false) return Promise.reject(new Error('sin red'));
+  o._SHEET='ACCESO'; o.llave=_accLlave();
+  return Promise.race([ fetch(API_URL,{method:'POST',body:JSON.stringify(o)}).then(function(r){ return r.json(); }),
+                        new Promise(function(_,no){ setTimeout(function(){ no(new Error('tarda')); }, 10000); }) ]);
+}
+// Sin red: ¿de quién es este PIN, entre los que han entrado en este aparato?
+function _accDeQuien(pin){
+  var F=_accFichas(), e=new TextEncoder();
+  return Promise.all(Object.keys(F).map(function(k){ var f=F[k]; if(!f.h) return null;
+    return crypto.subtle.importKey('raw',e.encode(pin),'PBKDF2',false,['deriveBits'])
+      .then(function(q){ return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(f.sal),iterations:150000},q,256); })
+      .then(function(b){ return Array.prototype.map.call(new Uint8Array(b),function(x){ return ('0'+x.toString(16)).slice(-2); }).join('')===f.h ? {n:f.u.n, rol:f.u.rol||''} : null; });
+  })).then(function(l){ return l.filter(Boolean)[0]||null; });
+}
+function _accCandado(pin, parte){
+  pin=String(pin||'').trim();
+  if(!pin) return Promise.resolve({ok:false, motivo:'Introduce el PIN'});
+  return _accPedir({accion:'candado',pin:pin}).then(function(j){
+    if(j.ok) return _candadoPermite(j.usuario, parte);
+    if(j.motivo==='pin') return {ok:false, motivo:'PIN no reconocido'};
+    if(j.motivo==='espera') return {ok:false, motivo:j.error};
+    throw new Error(j.motivo);
+  }).catch(function(){
+    return _accDeQuien(pin).then(function(u){ return u ? _candadoPermite(u, parte)
+      : {ok:false, motivo:'PIN no reconocido. Sin cobertura solo vale el de quien ya ha entrado en este aparato.'}; });
+  });
+}
 function cargarOperariosRemotos(){
   try{
-    fetch(API_URL+'?tipo=operarios').then(function(r){return r.json();}).then(function(d){
+    var deSiempre=function(){ return fetch(API_URL+'?tipo=operarios').then(function(r){return r.json();}); };
+    (_accLlave() ? _accPedir({accion:'equipo'}).then(function(d){ return d&&d.ok ? d : deSiempre(); }) : deSiempre()).then(function(d){
       if(d && d.ok && d.data && d.data.length){
         OPERARIOS_DET = d.data.map(function(o){ return {n:String(o.n||'').trim(), rol:String(o.rol||'').toUpperCase().trim(), pin:String(o.pin||'').trim()}; })
                               .filter(function(o){ return o.n; });
@@ -5030,6 +5064,9 @@ function pinAutorizaDesbloqueo(pin, parte){
     if(OPERARIOS_DET[i].pin && String(OPERARIOS_DET[i].pin).trim() === p){ persona = OPERARIOS_DET[i]; break; }
   }
   if(!persona) return {ok:false, motivo:'PIN no reconocido'};
+  return _candadoPermite(persona, parte);
+}
+function _candadoPermite(persona, parte){
   var rol = persona.rol || '';
   // Calidad o Admin: siempre pueden
   if(_rolContiene(rol,'CALIDAD') || _rolContiene(rol,'ADMIN')) return {ok:true, quien:persona.n};
@@ -5243,8 +5280,17 @@ function confirmarCandadoPin(parteId){
   var p = PARTES.find(function(x){return x.id===parteId;});
   if(!p){ cerrarCandadoPin(); return; }
   var pin = (document.getElementById('candado-pin')||{}).value || '';
-  var res = pinAutorizaDesbloqueo(pin, p);
   var msg = document.getElementById('candado-msg');
+  if(_accLlave()){   // (v2.6.548)
+    if(msg) msg.textContent = 'Comprobando…';
+    _accCandado(pin, p).catch(function(){ return {ok:false, motivo:'No se ha podido comprobar'}; }).then(function(res){
+      if(document.getElementById('candado-msg')===msg) _candadoResultado(res, p, msg);   // si no lo ha cancelado
+    });
+    return;
+  }
+  _candadoResultado(pinAutorizaDesbloqueo(pin, p), p, msg);
+}
+function _candadoResultado(res, p, msg){
   if(!res.ok){ if(msg) msg.textContent = res.motivo || 'PIN incorrecto'; return; }
   // Desbloqueo concedido: activar candado temporal para esta cuba
   _candadoCubaId = p.id;
