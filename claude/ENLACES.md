@@ -1,6 +1,6 @@
 # Mapa de enlaces entre las apps de la fábrica
 
-Primera versión: 25/12/2026. Al día con TraceQueso v736, oficina v206 y API 52.
+Primera versión: 25/12/2026. Al día con TraceQueso v737, oficina v206 y API 52.
 
 Dice qué app escribe cada dato, cuál lo lee, dónde se guarda y qué falta por decidir. Quien toque un enlace lee esto antes de empezar y lo actualiza al terminar.
 
