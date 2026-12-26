@@ -1,6 +1,6 @@
 # Mapa de enlaces entre las apps de la fábrica
 
-Primera versión: 25/12/2026. Al día con TraceQueso v735, oficina v205 y API 52.
+Primera versión: 25/12/2026. Al día con TraceQueso v736, oficina v205 y API 52.
 
 Dice qué app escribe cada dato, cuál lo lee, dónde se guarda y qué falta por decidir. Quien toque un enlace lee esto antes de empezar y lo actualiza al terminar.
 
@@ -125,7 +125,7 @@ Pedido por Joaquín el 25/12/2026. Solo le sale a él en el menú (función `bas
 
 - **Envío:** POST con el JSON como texto: `{"accion":"qr","clave","mesa","codigo","id"}`. Al volver a enviar se repite el `id`.
 - **Respuesta:** `{"ok":true,"estado":"recibido"}` o `{"ok":false,"estado":"no_espera" | "clave" | "error","mensaje"}`. «Recibido» quiere decir que está en el buzón y que la báscula esperaba, no que ya lo haya recogido.
-- **Mesa:** "1" es la báscula más nueva y "2" la antigua; las mismas que `b1` y `b2` en los ficheros de pedidos. Desde la v735 el móvil tiene un botón por báscula y se elige en cada palet; la mesa del enlace no se usa. Es obligatoria, igual que el `id`.
+- **Mesa:** "1" es la báscula más nueva y "2" la antigua; las mismas que `b1` y `b2` en los ficheros de pedidos. **En pantalla no se enseña el número**: se llaman NUEVA y ANTIGUA, porque para Joaquín la 1 es la antigua (26/12/2026). Desde la v735 el móvil tiene un botón por báscula y se elige en cada palet; la mesa del enlace no se usa. Es obligatoria, igual que el `id`.
 - **La espera va separada por mesa** (dicho por Expediciones, 26/12/2026): si la mesa elegida no espera, contesta `no_espera` y la otra no recoge nada. Si esperan las dos y se pulsa el botón equivocado, entra en la otra. Para mandar el mismo palet a la otra báscula hace falta un `id` nuevo (se escanea otra vez).
 - **La dirección y la clave no van en este repositorio, que es público.** Joaquín pega el enlace de conexión (`…/exec?clave=…&mesa=…`) una vez y se queda en su móvil (`tq_bascula`).
 - **Sin red no se guarda para después:** un código que llegase tarde podría entrar en otro palet.
