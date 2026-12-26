@@ -76,6 +76,18 @@ para_oficina\
 
 **Cuándo escribir:** al cerrar un palet, al terminar una línea, al terminar, corregir o anular el pedido y, si hay cambios, como mucho cada cinco minutos. Se empieza con los pedidos iniciados después de instalarlo.
 
+## Pedidos anteriores: `pedido-<número>-b<báscula>h.json`
+
+Mismo formato 1 y misma carpeta de mes (`AAAA-MM` de `inicio`), con una `h` detrás de la báscula. Son pedidos hechos antes de que la báscula escribiera para la oficina, pasados después con un programa aparte. La oficina los lee desde la v207:
+
+- `bascula` puede ser `1` o `1h`; en pantalla sale «Báscula nueva» o «Báscula antigua» igual.
+- De la misma báscula nunca se suma un fichero `h` con otro del mismo pedido: vale el normal y, si los dos son `h`, el escrito más tarde. Los de básculas distintas sí se suman.
+- El estado, el cliente y las observaciones los pone el normal, aunque el `h` se haya escrito después.
+- `cajas` a 0 significa «no se sabe lo pedido»: sale solo lo hecho, sin «granel» ni «no cuadra». Si otro fichero del pedido lo sabe, vale ese.
+- Sin `hora`, `envasado` o `consumo` (`null`) no pasa nada. No cuentan en lo pesado hoy.
+- La fecha que se ve es `fin` y, si falta, `inicio`; nunca `escrito`. Se avisa de que pueden ser aproximadas.
+- Todos los `h` deben llevar `inicio`, aunque sea aproximado: sin él no se leen. Las líneas pesadas tienen que estar en `lineas`.
+
 ## `pendientes-b<báscula>.json`
 
 Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el fichero de gestión, y no se escribe si esa lectura sale vacía o cortada. La oficina usa el que se haya escrito más tarde y no repite los que ya se han empezado.
