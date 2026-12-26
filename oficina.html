@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v214';
+var VER = 'v215';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8201,17 +8201,25 @@ function exSinRepetir(T){
     return !T.some(function(o,j){ if(j===i || o.b!==t.b || o.n!==t.n || Math.abs(o.ini-t.ini)>60*864e5) return false;
       return !o.h || o.esc>t.esc || (+o.esc===+t.esc && j<i); }); });
 }
-// (v214) CAJAS CON UN PESO QUE CANTA (Joaquín, 27/12): en la media no se nota, en el peso de la caja sí.
+// (v215) CAJAS CON UN PESO QUE CANTA (Joaquín, 27/12): en la media no se nota, en el peso de la caja sí.
 // Cada caja se compara con las demás de SU línea; no hay márgenes por artículo (no los ha dado). Lo normal es
-// la caja del medio, y se permite más cuanto más varíen entre sí: del 8 al 20 % (con menos de 10 cajas, del 15). Las líneas de menos
+// la caja del medio. Sabiendo las piezas de la caja se permite un 4 % + 10 % / raíz de las piezas (14 % con 1, 11 % con 2, 8 % con 6),
+// la misma cuenta que la báscula; con 20 cajas o más, si ese queso varía mucho, algo más (tope 20 %), para no llenar de avisos.
+// Sin saberlas, del 8 al 20 % según lo que varíen entre sí (con menos de 10 cajas, del 15). Las líneas de menos
 // de 10 cajas se comparan con el histórico de la referencia, si hay 30 cajas de otros 3 pedidos; sin él, con menos de 5 no se mira.
 // Si todas llevan apuntadas las piezas se compara por pieza, y así una caja con menos piezas no salta.
-var EX_RARO={min:5, veces:6, de:0.08, pocas:0.15, a:0.20, hCajas:30, hPed:3};
+var EX_RARO={min:5, veces:6, de:0.08, pocas:0.15, a:0.20, hCajas:30, hPed:3, fijo:0.04, pieza:0.10, muchas:20, vecesPz:3.5};
 function exMedio(v){ v=v.slice().sort(function(a,b){ return a-b; }); var m=v.length>>1; return v.length%2?v[m]:(v[m-1]+v[m])/2; }
 // Lo normal y lo que se permite, en tanto por uno. Con la caja del medio, y no con la media, una mal pesada no lo mueve
 function exNormal(v, minimo){
   var m=exMedio(v); if(!(m>0)) return null;
-  return {m:m, t:Math.min(EX_RARO.a,Math.max(minimo,exMedio(v.map(function(x){ return Math.abs(x-m); }))/m*1.4826*EX_RARO.veces))};
+  var s=exMedio(v.map(function(x){ return Math.abs(x-m); }))/m*1.4826;
+  return {m:m, s:s, n:v.length, t:Math.min(EX_RARO.a,Math.max(minimo,s*EX_RARO.veces))};
+}
+function exMargen(N, pz){
+  if(!(pz>0)) return N.t;
+  var f=EX_RARO.fijo+EX_RARO.pieza/Math.sqrt(pz);
+  return N.n>=EX_RARO.muchas?Math.min(EX_RARO.a,Math.max(f,N.s*EX_RARO.vecesPz)):f;
 }
 // Histórico: la misma referencia con las mismas piezas por caja en los demás pedidos leídos (kilos por pieza).
 // Sin saber las piezas por caja no se usa, porque una referencia puede ir en cajas distintas.
@@ -8234,7 +8242,7 @@ function exPesosRaros(p, H){
     if(C.length<10&&h) N=h;
     C.forEach(function(c){
       if(c.kg<=0){ c.raro={n:0}; p.raros.push(c); return; }
-      if(!N||Math.abs(val(c)-N.m)/N.m<=N.t) return;
+      if(!N||Math.abs(val(c)-N.m)/N.m<=exMargen(N,cp?c.pz:pc)) return;
       // ¿Cuadra con otro número de piezas? Solo es una pista: el aviso sale igual
       var u=!cp&&pc>1&&pc<=12?c.kg/(N.m/pc):0, k=Math.round(u);
       c.raro={n:cp?N.m*c.pz:N.m, h:N===h, pz:k>0&&k!==pc&&Math.abs(u-k)<=0.25?k:0, de:pc}; p.raros.push(c); });
