@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v236';
+var VER = 'v237';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4616,6 +4616,8 @@ function lilAnaliza(){
   var D={}; L.dep.forEach(function(r){ var k=r[0]+'|'+r[3]; (D[k]||(D[k]=[])).push(r); }); LIL.dep=[];
   var ag={}, rs={}, mr={}; (L.mirilla||[]).forEach(function(q){ mr[q[0]+'|'+q[1]]=q[2]; }); L.agua.forEach(function(r){ var k=r[0]+'|'+r[1]; ag[k]=(ag[k]||0)+r[2]; }); (L.restos||[]).forEach(function(r){ var k=r[0]+'|'+r[1]; rs[k]=(rs[k]||0)+r[2]; });
   var depX={}; Object.keys(X).forEach(function(k){ var m=k.match(/^KD(\d)(.)\|(\d+)$/); if(m) (depX[m[3]+'|'+m[1]]||(depX[m[3]+'|'+m[1]]=[])).push(X[k]); });
+  // (v237) Joaquín, 27/12: un domingo o festivo sin recogida también se coge muestra del depósito. Es la misma leche del día anterior (el resto), así que se comparan.
+  Object.keys(rs).forEach(function(k){ if(rs[k]>0&&!D[k]) D[k]=[]; });
   var ult={}, ulo={}; Object.keys(D).sort().forEach(function(k){ var fr=k.split('|')[0], dp=k.split('|')[1]; if(fr<ini) return;
     var f=fr; if(!depX[f+'|'+dp]&&dia[fr]) f=dia[fr]; var x=depX[f+'|'+dp]||null, por={}, l=0;
     D[k].forEach(function(r){ var c=por[r[1]]||(por[r[1]]={d:r[1],l:0,arr:0}); c.l+=r[4]; l+=r[4]; });
@@ -4623,10 +4625,10 @@ function lilAnaliza(){
       if(!c.y&&o&&o.eg!=null){ c.y={g:o.eg,p:o.ep,cr:o.ec}; c.de='g'; } return c; }).sort(function(a,b){ return b.l-a.l; });
     var w=ag[k]||0, rt=rs[k]||0, s=w,g=0,p=0,c=0,ok=0, ra=rt?ult[dp]:null; cs.forEach(function(z){ if(!z.y) return; ok+=z.l; s+=z.l; g+=z.l*z.y.g; p+=z.l*z.y.p; c+=z.l*z.y.cr; }); if(rt&&ra){ s+=rt; g+=rt*ra.g; p+=rt*ra.p; c+=rt*ra.cr; }
     var o={k:k,f:f,fr:fr,dep:dp,l:l,agua:w,resto:rt,ra:ra,rd:ra?ulo[dp]:null,cs:cs,tot:l+w+rt,mir:mr[k]||null,ok:ok>=l*.95&&(!rt||!!ra),n:x?x[0].n:'Depósito '+dp,x:null,dif:null}; LIL.dep.push(o);
-    if(ok&&o.ok){ o.e=g/s; o.ep=p/s; o.ec=c/s; o.s=s; }
-    if(x){ var ms=[]; x.forEach(function(z){ ms=ms.concat(z.todas||[z]); }); o.nm=ms.length; o.gs=ms.map(function(z){ return z.g; }); if(o.e!=null) ms.sort(function(a,b){ return Math.abs(a.g-o.e)-Math.abs(b.g-o.e); }); o.x=ms[0]; ult[dp]=o.x; ulo[dp]=o; if(o.e!=null){ o.dif=o.x.g-o.e; o.g=o.x.g; } } else { delete ult[dp]; delete ulo[dp]; } });
+    if((ok||!cs.length)&&o.ok){ o.e=g/s; o.ep=p/s; o.ec=c/s; o.s=s; }
+    if(x){ var ms=[]; x.forEach(function(z){ ms=ms.concat(z.todas||[z]); }); o.nm=ms.length; o.gs=ms.map(function(z){ return z.g; }); if(o.e!=null) ms.sort(function(a,b){ return Math.abs(a.g-o.e)-Math.abs(b.g-o.e); }); o.x=ms[0]; ult[dp]=o.x; ulo[dp]=o; if(o.e!=null){ o.dif=o.x.g-o.e; o.g=o.x.g; } lilDosDias(o); if(o.mx){ ult[dp]=o.ra; ulo[dp]=o.rd; } } else if(cs.length){ delete ult[dp]; delete ulo[dp]; } });
   // ¿Quién tiene razón, los ganaderos o la muestra de recepción? Lo dice el depósito: se rehace la cuenta con lo que daban los ganaderos
-  var juez={}; LIL.dep.forEach(function(o){ if(o.dif==null) return; o.cs.forEach(function(z){ var q=z.o; if(!q||z.de||q.dif==null||Math.abs(q.dif)<.25) return; var alt=o.e+(q.eg-q.x.g)*z.l/o.s, a=Math.abs(o.x.g-alt), b=Math.abs(o.dif), ef=Math.abs(alt-o.e); if(ef<.1) return;
+  var juez={}; LIL.dep.forEach(function(o){ if(o.dif==null||o.mx) return; o.cs.forEach(function(z){ var q=z.o; if(!q||z.de||q.dif==null||Math.abs(q.dif)<.25) return; var alt=o.e+(q.eg-q.x.g)*z.l/o.s, a=Math.abs(o.x.g-alt), b=Math.abs(o.dif), ef=Math.abs(alt-o.e); if(ef<.1) return;
       var r=(a<=.17&&b-a>=.07)?'gan':((b<=.17&&a-b>=.07)?'rec':''); if(!r||(juez[q.k]&&juez[q.k].ef>ef)) return; juez[q.k]={r:r,ef:ef,dep:o.dep,m:o.x.g,con:o.e,sin:alt,o:o}; }); });
   av.forEach(function(a){ var q=a.cis&&C[a.cis], j=q&&juez[q.k]; if(!j||!/^[CG]\|/.test(a.id)||a.cam) return; var esC=a.id.charAt(0)==='C';
     if(!esC&&!/ganadero/i.test(a.mala)) return;
@@ -4634,7 +4636,8 @@ function lilAnaliza(){
     a.dtx='El depósito '+j.dep+' dio '+lil2(j.m)+'. Con la muestra de recepción salía '+lil2(j.con)+'; con lo que daban los ganaderos, '+lil2(j.sin)+'. '+(j.r==='gan'?'Los ganaderos están bien y la mala es la de recepción.':'La de recepción está bien.'); if(j.r==='gan') j.o.exp=q.d; });
   LIL.dep.forEach(function(o){ if(!o.mir) return; var d=Math.round(o.mir-o.tot), n=Math.abs(d); if(n<150) return;   // (v175) mirilla: 100 normal, 150 sospechoso, 200 mirarlo
     av.push({id:'M|'+o.k,f:o.f,t:'Litros',quien:'Depósito '+o.dep,que:(d>0?'Sobran ':'Faltan ')+fmtN(n)+' l en el depósito',mala:'Repasar los arrastres en Contadores',niv:n>=200?2:1,dep:o.k}); });
-  LIL.dep.forEach(function(o){ if(o.dif==null||Math.abs(o.dif)<.3||o.exp) return; av.push({id:'D|'+o.k,f:o.f,t:'Depósito',quien:'Depósito '+o.dep,que:'No cuadra: '+(o.dif>0?'+':'−')+lil2(Math.abs(o.dif)),sal:o.x.g,nor:o.e,mala:'Mirar cisterna o depósito',niv:Math.abs(o.dif)>=.4?2:1,dep:o.k}); });
+  LIL.dep.forEach(function(o){ if(o.dif==null||Math.abs(o.dif)<.3||o.exp) return; if(!o.cs.length&&o.rd&&o.rd.mx&&Math.abs(o.rd.dif)>=.3) return;   // ya avisa el día de la muestra mala
+    av.push({id:'D|'+o.k,f:o.f,t:'Depósito',quien:'Depósito '+o.dep,que:'No cuadra: '+(o.dif>0?'+':'−')+lil2(Math.abs(o.dif)),sal:o.x.g,nor:o.e,mala:o.mx?'La muestra del depósito':o.conf?'Las cisternas: el depósito se repitió y dio igual':o.cs.length?'Mirar cisterna o depósito':'Una de las dos muestras del depósito',niv:Math.abs(o.dif)>=.4?2:1,dep:o.k}); });
   // Dos códigos con la misma muestra: un solo aviso con los dos nombres
   var vis={}, fin=[]; av.forEach(function(a){ if(a.x){ var q=a.t+'|'+a.f+'|'+a.x.g+'|'+a.x.p+'|'+a.x.cr+'|'+a.x.cel; if(vis[q]){ vis[q].quien+=' / '+a.quien; vis[q].niv=Math.max(vis[q].niv,a.niv); return; } vis[q]=a; } fin.push(a); });
   fin.sort(function(a,b){ return a.f<b.f?1:a.f>b.f?-1:(b.niv-a.niv)||(a.quien<b.quien?-1:1); });
@@ -4923,7 +4926,7 @@ function lilEspera(o,su){ var h=su&&Object.keys(su).length, c=h?lilSuCalc(o,su):
   var d=((LIL.K||{})['K:'+o.d]||[]).filter(function(z){ return z.f===o.f; })[0]; return d&&d.mg!=null?{g:d.mg,p:null,hab:1}:null; }
 // (v193) Orden de Joaquín: primero la misma ruta (5D con 5O), luego las demás de ese día y al final las del día de recepción anterior y el
 // siguiente (los botes se juntan en la nevera, sobre todo con domingo o festivo por medio). Entre días se pide que encaje mejor.
-function lilVecinos(fr){ var D=LIL.diasC||(LIL.diasC=lilDias().slice().sort()), i=D.indexOf(fr), r=[]; [D[i-1],D[i+1]].forEach(function(f){ if(i>=0&&f&&Math.abs(lilNDia(f)-lilNDia(fr))<=5) r.push(f); }); return r; }
+function lilVecinos(fr){ var D=LIL.diasC||(LIL.diasC=lilDias().filter(function(f){ return Object.keys(LIL.C).some(function(k){ return LIL.C[k].fr===f; }); }).sort()), i=D.indexOf(fr), r=[]; [D[i-1],D[i+1]].forEach(function(f){ if(i>=0&&f&&Math.abs(lilNDia(f)-lilNDia(fr))<=5) r.push(f); }); return r; }
 function lilEtiq(o,con,todas){
   if(!o.x) return []; var A=lilEspera(o,con?lilSu(o):null), l=[], ve=lilVecinos(o.fr); if(!A) return l; var a0=o.x.g-A.g; if(Math.abs(a0)<=.2) return l;
   Object.keys(LIL.C).forEach(function(k){ var b=LIL.C[k], hoy=b.fr===o.fr||b.f===o.f; if(b===o||!b.x||(!hoy&&ve.indexOf(b.fr)<0)||(b.x.g===o.x.g&&b.x.p===o.x.p)) return; var B=lilEspera(b,con?lilSu(b):null); if(!B) return;
@@ -4965,6 +4968,7 @@ function lilJuicio(o){
     if(fal.length||nue.length) t.push((fal.length?'Ese día no venía '+esc(fal.slice(0,3).join(', '))+(fal.length>3?' y '+(fal.length-3)+' más':'')+'.'+(nue.length?' ':''):'')+(nue.length?'Venía de más '+esc(nue.slice(0,3).join(', '))+(nue.length>3?' y '+(nue.length-3)+' más':'')+'.':'')); else t.push('Venían los ganaderos de siempre.'); }
   // depósito: la cuenta con la muestra de recepción y con lo de los ganaderos
   if(o.x&&o.eg!=null&&d.mal) (LIL.dep||[]).forEach(function(q){ if(q.dif==null) return; q.cs.forEach(function(z){ if(z.o!==o||z.de) return;
+    if(q.mx){ t.push('Fue al depósito '+esc(q.dep)+', pero esa muestra del depósito parece mal cogida: no sirve para saber quién falla.'); return; }
     // (v193) si lo real no cuadra con lo que suma (p. ej. un resto sin poner), ese depósito no sirve para juzgar
     if(q.mir&&Math.abs(q.mir-q.tot)>=300){ t.push('Fue al depósito '+esc(q.dep)+', pero sus litros no cuadran ('+(q.mir>q.tot?'sobran ':'faltan ')+fmtN(Math.round(Math.abs(q.mir-q.tot)))+' l): mira en Contadores si hubo resto.'); return; }
     if(q.rd&&q.resto/q.s>=.15&&q.rd.dif!=null) t.push('Llevaba un resto del '+lilF(q.rd.fr).slice(0,5)+' ('+Math.round(q.resto/q.s*100)+' %) con '+lil2(q.ra.g)+', la muestra de aquel depósito, '+(Math.abs(q.rd.dif)>.2?'que <b>no cuadraba</b> con sus cisternas ('+P(q.rd.dif)+'): cuidado con este dato.':'que cuadraba con sus cisternas ('+P(q.rd.dif)+').'));
@@ -5043,7 +5047,7 @@ function lilTabDepH(o,de){
       +(on?'<td class="num"><s>'+lil2(y.g)+'</s> '+az(lil2(q.eg))+'</td><td class="num">'+bt+'</td><td class="num">'+az(lil2(q.ep))+'</td><td class="num">'+az('−0,'+Math.round(q.ec))+'</td>'
       :y?'<td class="num"><b'+(q&&q.dif!=null&&Math.abs(q.dif)>.2?' class="ro"':'')+'>'+lil2(y.g)+'</b></td><td class="num">'+bt+'</td><td class="num">'+lil2(y.p)+'</td><td class="num">−0,'+Math.round(y.cr)+'</td>':'<td colspan="4">'+(o.fr>LIL.ult?'Aún sin llegar':'Sin analítica')+'</td>')+'</tr>'; }).join('')
     +(o.resto?(o.rd?filaR():fila('Resto del día anterior',o.resto,o.ra)):'')+(o.agua?fila('Agua de arrastre',o.agua):'')
-    +lilPie(hay?'Total cisternas (con ganaderos)':'Total cisternas',tot,lilDepCalc(o,sd),'Depósito',o.mir,o.x,150,1)+'</tbody></table>'+(o.nm>1?'<p style="margin:-6px 0 12px">Hay '+o.nm+' muestras del depósito ('+o.gs.map(lil2).join(' · ')+'): se usa la que más se acerca.</p>':'');
+    +lilPie(!o.cs.length?'Total resto':hay?'Total cisternas (con ganaderos)':'Total cisternas',tot,lilDepCalc(o,sd),'Depósito',o.mir,o.x,150,1)+'</tbody></table>'+(o.nm>1?'<p style="margin:-6px 0 12px">Hay '+o.nm+' muestras del depósito ('+o.gs.map(lil2).join(' · ')+'): se usa la que más se acerca.</p>':'')+(o.dos?'<p style="margin:0 0 12px">'+o.dos+'</p>':'');
   var zz=de?o.cs.filter(function(z){ return z.o===de; })[0]:null;
   if(zz&&lilDepSi(o,zz)&&o.x&&de.dif!=null&&Math.abs(de.dif)>.2){ var un={}; un[de.k]=1; var f2=function(t,v){ var d=o.x.g-v; return '<tr class="nolink"><td>'+t+'</td><td class="num">'+lil2(v)+'</td><td class="num">'+lil2(o.x.g)+'</td><td class="num"><b class="'+(Math.abs(d)>.2?'ro':'')+'">'+(Math.abs(d)<.005?'':d<0?'−':'+')+lil2(Math.abs(d))+'</b></td></tr>'; };
     h+='<table class="sut"><thead><tr><th>Cisterna '+esc(de.d)+' con la muestra de</th>'+R('Saldría')+R('Depósito')+R('Diferencia')+'</tr></thead><tbody>'+f2('Recepción · '+lil2(zz.y.g),o.e)+f2('Ganaderos · '+lil2(de.eg),lilDepCalc(o,un).g)+'</tbody></table>'; }
@@ -5082,6 +5086,20 @@ function lilIzq(L){
 }
 function lilMira(L){ if(!L) return; var v=(L._v||[])[0]||''; [].forEach.call(L.children[1]?L.children[1].querySelectorAll('tr[data-lk],tr[data-rt]'):[],function(t){ var k=t.hasAttribute('data-lk')?'c:'+t.getAttribute('data-lk'):'d:'+t.getAttribute('data-rt'); t.classList.toggle('mira',k===v); var f=t.querySelector('.fl'); if(f) f.textContent=k===v?'◂':'▸'; }); }
 document.addEventListener('click',function(e){ var t=e.target.closest&&e.target.closest('[data-lat]'); if(!t) return; var L=t.closest('.lcd'); if(!L) return; L._v=(L._v||[]).slice(0,-1); lilIzq(L); });
+// La misma leche con dos muestras: la del día de la recogida y la del día siguiente sin recogida. Con lo que daban las cisternas se sabe cuál está mal.
+// o.mx: su muestra parece mal cogida · o.conf: se repitió y salió igual · o.dos: lo que se cuenta en la ficha de los dos días
+function lilDosDias(o){
+  var a=o.rd; if(o.cs.length||!a||!o.x||!a.x) return; var d=function(q){ return lilDiaTx(q.fr).split(' ')[0].toLowerCase()+' '+lilF(q.fr).slice(0,5); }, x=o.x.g, y=a.x.g, e=a.cs.length?a.e:null, ig=Math.abs(x-y)<=.2, t='El '+d(a)+' el depósito dio <b>'+lil2(y)+'</b> y el '+d(o)+', con la misma leche, <b>'+lil2(x)+'</b>. ', f='';
+  if(e!=null) t+='Las cisternas daban <b>'+lil2(e)+'</b>. ';
+  if(e==null) f=ig?'Las dos muestras coinciden.':'No coinciden: una de las dos está mal cogida.';
+  else { var mx=Math.abs(x-e)<=.2, my=Math.abs(y-e)<=.2;
+    if(ig&&mx&&my) f='Todo cuadra.';
+    else if(ig&&!my){ a.conf=1; f='Las dos muestras del depósito coinciden: el depósito está bien y lo que falla son las muestras de las cisternas.'; }
+    else if(!ig&&mx&&!my){ a.mx=1; f='La muestra del depósito del '+d(a)+' parece mal cogida: la del '+d(o)+' cuadra con las cisternas.'; }
+    else if(!ig&&my&&!mx){ o.mx=1; f='La muestra del '+d(o)+' parece mal cogida: la del '+d(a)+' ya cuadraba con las cisternas.'; }
+    else f=ig?'Las dos muestras del depósito coinciden.':'No está claro cuál de las dos muestras del depósito es la mala.'; }
+  o.dos=t+'<b>'+f+'</b>'; if(a.cs.length) a.dos=o.dos;
+}
 function lilDepDe(o){ return (LIL.dep||[]).filter(function(q){ return q.cs.some(function(z){ return z.o===o; }); }).map(function(q){ return lilTabDep(q,o); }).join(''); }
 document.addEventListener('click',function(e){
   var t=e.target.closest&&e.target.closest('[data-sd]'); if(!t) return; var w=t.closest('.ltd'), dk=w&&w.getAttribute('data-dk'), o=dk&&LIL.dep.filter(function(q){ return q.k===dk; })[0]; if(!o) return;
@@ -5105,8 +5123,9 @@ function lilVDia(){
   if(!Object.keys(LIL.ab).length){ if(dp[0]) LIL.ab['D'+dp[0].k]=1; else if(cs[0]) LIL.ab['C'+cs[0].k]=1; }
   var th='<th style="text-align:right">', h='<div class="filt" style="align-items:center"><button class="btn" id="ld-a"'+(ant?'':' disabled')+'>◀</button><input type="date" id="ld-f" value="'+f.slice(0,4)+'-'+f.slice(4,6)+'-'+f.slice(6)+'"><button class="btn" id="ld-s"'+(sig?'':' disabled')+'>▶</button><b style="font-size:19px;color:var(--brand);margin-left:8px">'+S+' '+lilF(f)+'</b></div>';
   if(i<0) h+='<div class="vacio">Ese día no hay recogida.</div>';
+  if(dp.length&&!cs.length) h+='<p style="margin:0 0 6px">Ese día no hubo recogida: se compara el resto con la muestra del depósito.</p>';
   if(dp.length) h+='<h3 class="lh">Depósitos</h3><table>'+lilCab2(['','Depósito','Cisternas'],['Contador','Depósito'],['Contador','Depósito'],1)+'<tbody>'
-    +dp.map(function(o){ var ab=LIL.ab['D'+o.k]; return '<tr class="ln'+(ab?' sel':'')+'" data-lb="D'+esc(o.k)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td><b>'+esc(o.dep)+'</b>'+(o.x?' · '+esc(o.n.replace(/^DEPOSITO \d\s*/i,'').toLowerCase()):'')+'</td><td style="white-space:normal;max-width:130px;font-size:13px">'+esc(o.cs.map(function(z){ return z.d; }).join(' · '))+'</td>'+lilSeis(o.tot,o.mir,150,o.e,o.x?o.x.g:null,o.dif)+'<td>'+lilEst(o.dif,o.mir&&Math.abs(o.mir-o.tot)>=150?o.mir-o.tot:null,!!o.x,f)+'</td></tr>'
+    +dp.map(function(o){ var ab=LIL.ab['D'+o.k]; return '<tr class="ln'+(ab?' sel':'')+'" data-lb="D'+esc(o.k)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td><b>'+esc(o.dep)+'</b>'+(o.x?' · '+esc(o.n.replace(/^DEPOSITO \d\s*/i,'').toLowerCase()):'')+'</td><td style="white-space:normal;max-width:130px;font-size:13px">'+(o.cs.length?esc(o.cs.map(function(z){ return z.d; }).join(' · ')):'Resto'+(o.rd?' del '+lilF(o.rd.fr).slice(0,5):''))+'</td>'+lilSeis(o.tot,o.mir,150,o.e,o.x?o.x.g:null,o.dif)+'<td>'+lilEst(o.dif,o.mir&&Math.abs(o.mir-o.tot)>=150?o.mir-o.tot:null,!!o.x,f)+'</td></tr>'
       +(ab?'<tr class="det"><td colspan="10">'+lilSolo(o)+'</td></tr>':''); }).join('')+'</tbody></table>';
   if(cs.length) h+='<h3 class="lh">Cisternas</h3><table>'+lilCab2(['','Cisterna','Fue a'],['Recogida','Contador'],['Recogida','Recepción'],1)+'<tbody>'
     +cs.map(function(o){ var ab=LIL.ab['C'+o.k], a=dp.map(function(z){ var y=z.cs.filter(function(w){ return w.d===o.d; })[0]; return y?z.dep:''; }).filter(Boolean).join(' · '); return '<tr class="ln'+(ab?' sel':'')+'" data-lb="C'+esc(o.k)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td><b>'+esc(o.d)+'</b></td><td>'+(o.fuera?'Camión '+esc(o.fuera):esc(a||'—'))+'</td>'+lilSeis(o.ap,o.con,100,o.eg,o.x?o.x.g:null,o.dif)+'<td>'+(o.fuera?'':lilEst(o.dif,o.con==null?null:o.con-o.l,!!o.x,f))+'</td></tr>'
