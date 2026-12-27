@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v219';
+var VER = 'v220';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8465,14 +8465,16 @@ function vistaExped(){
       ?'Pulsa el botón y elige la carpeta de <b>Expediciones</b> del servidor. Si el navegador pregunta, di que sí. Los datos no salen a internet.</p><p><button class="btn pri" onclick="exCarpeta()">Elegir la carpeta</button></p>'
       :'Este navegador no deja leer la carpeta. Ábrelo con <b>Chrome</b> o <b>Edge</b>.</p>')+'</div>'; return; }
   var T=[['hoy','Pedidos de hoy'],['his','Histórico'],['art','Por artículo'],['cli','Por cliente']];
-  $('cont').innerHTML='<style>#ex-dos{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}#ex-izq{flex:1 1 560px;min-width:0}#ex-der{flex:1 1 440px;min-width:0;background:#fff;border:1px solid var(--line);padding:14px 16px}#ex-der h3{margin:14px 0 6px;font-family:var(--display);font-size:19px}#ex-der h2{margin:0;font-family:var(--display);font-size:24px}#ex-c tfoot td{padding:7px 8px;font-weight:700;background:var(--surface2)}#ex-c .fijo tr:hover td{background:transparent}#ex-c .fijo tr{cursor:default}#ex-c td.w{white-space:normal}#ex-c .tbl-wrap{max-height:none;overflow:auto}#ex-c thead th{cursor:default;position:static}</style>'
+  $('cont').innerHTML='<style>#ex-dos{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}#ex-izq{flex:1 1 560px;min-width:0}#ex-der{flex:1 1 440px;min-width:0;background:#fff;border:1px solid var(--line);padding:14px 16px}#ex-der h3{margin:14px 0 6px;font-family:var(--display);font-size:19px}#ex-der h2{margin:0;font-family:var(--display);font-size:24px}#ex-c tfoot td{padding:7px 8px;font-weight:700;background:var(--surface2)}#ex-c .fijo tr:hover td{background:transparent}#ex-c .fijo tr{cursor:default}#ex-c td.w{white-space:normal}#ex-c .tbl-wrap{max-height:none;overflow:auto}#ex-c thead th{cursor:default;position:static}#ex-c .ex-sub{font-weight:400;font-size:14px}.ex-papel{display:none}@media print{.ex-papel{display:block}}'
+    +'#ex-caj{position:fixed;top:78px;bottom:12px;z-index:8;background:#fff;border:1.5px solid var(--brand);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden}#ex-caj[hidden]{display:none}#ex-caj .ca{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;padding:10px 14px;border-bottom:1px solid var(--line)}#ex-caj h2{margin:0;font-family:var(--display);font-size:22px}#ex-caj .cu{flex:1;min-height:0;overflow:auto;outline:none}#ex-caj .tbl-wrap{max-height:none;overflow:visible;border:0;border-radius:0}#ex-caj thead th{cursor:default}#ex-caj tbody tr{cursor:default}</style>'
     +'<div class="noprint" style="display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><span id="ex-est" style="color:var(--muted)"></span><span style="flex:1"></span><button class="btn" onclick="exActualizar(true)">Actualizar</button><button class="btn" onclick="exCSV()">Descargar Excel</button><button class="btn" onclick="exCarpeta()">Cambiar la carpeta</button></div>'
     +'<div id="ex-av"></div><div id="ex-k"></div>'
     +'<div class="tabs">'+T.map(function(t){ return '<button data-ex="'+t[0]+'" class="'+(EX.tab===t[0]?'on':'')+'">'+t[1]+'</button>'; }).join('')+'</div>'
     +'<div class="filt">'+(EX.tab==='hoy'?'':'<label>Desde<input type="date" id="ex-d" value="'+esc(EX.desde)+'"></label><label>Hasta<input type="date" id="ex-h" value="'+esc(EX.hasta)+'"></label>')
     +'<label>Buscar<input type="search" id="ex-q" placeholder="Pedido, cliente, artículo o lote" value="'+esc(EX.q)+'"></label>'
     +(EX.tab==='hoy'||EX.tab==='his'?'<label>Estado<select id="ex-e"><option value="">Todos</option>'+(EX.tab==='hoy'?['pendiente','preparando','terminado','fuera','anulado']:['terminado','fuera','anulado']).map(function(e){ return '<option value="'+e+'"'+(EX.est===e?' selected':'')+'>'+EX_EST[e][0]+'</option>'; }).join('')+'<option value="raro"'+(EX.est==='raro'?' selected':'')+'>Con pesos raros</option><option value="rev"'+(EX.est==='rev'?' selected':'')+'>Por revisar</option></select></label><button class="btn" id="ex-r" style="align-self:flex-end"></button>':'')
-    +'</div><div id="ex-c"></div>';
+    +'</div><div id="ex-c"></div><div id="ex-caj" class="noprint" hidden></div>';
+  $('ex-caj').onclick=function(e){ if(e.target.closest('[data-cierra]')){ EX.pal=''; exPinta(); } };
   document.querySelectorAll('#cont [data-ex]').forEach(function(b){ b.onclick=function(){ EX.tab=b.getAttribute('data-ex'); EX.est=''; EX.sel=''; EX.pal='';
     if(EX.tab!=='hoy' && !EX.desde){ var h=new Date(); EX.desde=isoDia(new Date(h.getFullYear(),h.getMonth(),1)); EX.hasta=isoDia(h); }
     vistaExped(); if(EX.tab!=='hoy') exActualizar(false); }; });
@@ -8485,7 +8487,7 @@ function vistaExped(){
     if(t.hasAttribute('data-norev')) return void exRevisado(t.getAttribute('data-norev'),true);
     if(t.hasAttribute('data-pk')) exPacking(t.getAttribute('data-pk'));
     else if(t.hasAttribute('data-exp')){ EX.sel=t.getAttribute('data-exp'); EX.pal=''; EX.revErr=''; exPinta(); }
-    else { var k=t.getAttribute('data-pal'); EX.pal=EX.pal===k&&t.tagName==='TR'?'':k; exPinta(); } };
+    else { var k=t.getAttribute('data-pal'), nc=t.getAttribute('data-caj'); EX.pal=EX.pal===k&&t.tagName==='TR'?'':k; EX.caja=nc; exPinta(); } };
   exPinta();
 }
 function exPinta(){
@@ -8500,6 +8502,7 @@ function exPinta(){
   // Se repinta cada minuto: no quitar el cursor a quien escribe la nota
   var a=document.activeElement, no=a&&a.id==='ex-nota'?[a.getAttribute('data-n'),a.selectionStart,a.selectionEnd]:null;
   if(EX.tab==='art'||EX.tab==='cli') exPintaSuma(); else exPintaPedidos();
+  if(!$('ex-der')) exPintaCajas(null);
   if(no&&$('ex-nota')&&$('ex-nota').getAttribute('data-n')===no[0]){ $('ex-nota').focus({preventScroll:true}); $('ex-nota').setSelectionRange(no[1],no[2]); }
 }
 function exTabla(cab, filas, pie, fijo){   // cab: [título, ancho %, 'r' si va a la derecha]
@@ -8516,7 +8519,7 @@ function exPintaPedidos(){
   if(!p) p=l.filter(function(x){ return x.est==='preparando'; })[0]||l[0];
   var F=l.map(function(x){ if(suma(x)){ t[0]+=x.nb; t[4]+=x.ng; t[5]+=x.ns; t[1]+=x.ped; t[2]+=x.pal.length; t[3]+=x.kg; }
     return exFila(C,['<b>'+esc(x.num)+'</b>'].concat(his?[fDia(exDia(x))]:[],[esc(x.nom||x.cod),exBul(x.nb,x.ped,x.ng,x.ns),x.pal.length||'',x.caj.length?exKg(x.kg):'',exEst(x)]),' data-exp="'+esc(x.k)+'"'+(x===p?' class="sel"':'')); });
-  $('ex-c').innerHTML='<div id="ex-dos"><div id="ex-izq">'+exTabla(C,F,['Total'].concat(his?['']:[],[l.length+' pedido'+(l.length>1?'s':'')+(l.every(suma)?'':' (sin sumar los anulados ni los que salieron de gestión)'),exBul(t[0],t[1],t[4],t[5]),t[2],exKg(t[3]),'']))+'</div><div id="ex-der">'+exDetalle(p)+'</div></div>';
+  $('ex-c').innerHTML='<div id="ex-dos"><div id="ex-izq">'+exTabla(C,F,['Total'].concat(his?['']:[],[l.length+' pedido'+(l.length>1?'s':'')+(l.every(suma)?'':' (sin sumar los anulados ni los que salieron de gestión)'),exBul(t[0],t[1],t[4],t[5]),t[2],exKg(t[3]),'']))+'</div><div id="ex-der">'+exDetalle(p)+'</div></div>'; exPintaCajas(p);
 }
 function exNomPal(p,z){ return esc(z.n)+(p.dos?' <small>('+esc(exBas(z.b))+')</small>':''); }
 function exSinPedir(l){ return !l.ped; }
@@ -8524,7 +8527,7 @@ function exSinPedir(l){ return !l.ped; }
 function exItem(p,i){
   var x=i.x, c=i.t==='r'?x:x.c, z=c&&p.pal.filter(function(q){ return q.caj.indexOf(c)>=0; })[0], l, h;
   if(i.t==='l') return '<div style="margin-top:4px">'+exKg(x.rara.m)+' kg'+(x.rara.cp?' por pieza':' por caja')+', y lo normal es '+exKg(x.rara.h)+'. <small>'+esc(x.des||x.art)+'</small></div>';
-  h='<div style="margin-top:4px'+(z?';cursor:pointer" data-pal="'+esc(z.k):'')+'">'+(i.t==='a'&&x.h?fDia(x.h).slice(0,5)+' '+fHora(x.h)+' · ':'')+(z?'<u>Palet '+exNomPal(p,z)+', caja '+(z.caj.indexOf(c)+1)+'</u>: ':x.l?'Línea '+esc(x.l)+': ':'');
+  h='<div style="margin-top:4px'+(z?';cursor:pointer" data-caj="'+z.caj.indexOf(c)+'" data-pal="'+esc(z.k):'')+'">'+(i.t==='a'&&x.h?fDia(x.h).slice(0,5)+' '+fHora(x.h)+' · ':'')+(z?'<u>Palet '+exNomPal(p,z)+', caja '+(z.caj.indexOf(c)+1)+'</u>: ':x.l?'Línea '+esc(x.l)+': ':'');
   if(i.t==='a') return h+esc(x.tx)+' <small>'+esc([x.lo?'lote '+x.lo:'',x.q,x.op?'siguió '+x.op:'',p.dos?exBas(x.b):''].filter(Boolean).join(' · '))+'</small></div>';
   l=p.lin.filter(function(q){ return q.id===x.l; })[0]||{};
   return h+exRaroTx(x)+'. <small>'+esc([l.des||l.art,x.op?'la pesó '+x.op:''].filter(Boolean).join(' · '))+'</small></div>';
@@ -8532,7 +8535,7 @@ function exItem(p,i){
 function exItems(p, I){
   var A='<div class="aviso" style="margin:8px 0 0"><b>', de=function(t){ return I.filter(function(i){ return i.t===t; }); }, R=de('r'), O=de('a').sort(function(a,b){ return (a.x.h||0)-(b.x.h||0); }), pon=function(i){ return exItem(p,i); };
   return de('l').map(function(i){ return A+'Toda la línea '+esc(i.x.id)+' pesa distinto que en otros pedidos:</b>'+pon(i)+'</div>'; }).join('')
-    +(R.length?A+(R.length>1?'Mira estas '+R.length+' cajas':'Mira esta caja')+': el peso o las piezas no son los normales.</b>'+R.slice(0,8).map(pon).join('')+(R.length>8?'<div style="margin-top:4px">Y '+(R.length-8)+' más, en rojo dentro de cada palet.</div>':'')+'</div>':'')
+    +(R.length?A+(R.length>1?'Mira estas '+R.length+' cajas':'Mira esta caja')+': el peso o las piezas no son los normales.</b>'+R.slice(0,8).map(pon).join('')+(R.length>8?'<div style="margin-top:4px">Y '+(R.length-8)+' más, en rojo entre las cajas de cada palet.</div>':'')+'</div>':'')
     +(O.length?A+'El operario vio '+(O.length>1?'estos '+O.length+' avisos':'este aviso')+' en la báscula y siguió adelante:</b>'+O.map(pon).join('')+'</div>':'');
 }
 // (v218) Quién preparó el pedido, sacado de sus cajas. Es orientativo: en la báscula se elige el nombre sin clave.
@@ -8558,11 +8561,13 @@ function exAvisos(p){
     +(no.length?g+'Avisos que el operario se saltó'+(p.dos?' en la '+esc(no.map(exBas).join(' y la ')):'')+': no se sabe, la báscula no los apuntaba.</div>':'');
 }
 // Cuántos bultos y kilos hay de cada lote. En un palet solo sale si hay más de uno
+// (v220) Siempre las dos columnas y en este orden: agrupado (el de la etiqueta) y real. Sin agrupar, el de la etiqueta es el real
+function exLoteTx(la, lo){ return [la||lo?esc(la||lo):'<b style="color:var(--bad)">Sin lote</b>', !lo?'<b style="color:var(--bad)">Sin lote</b>':la&&la!==lo?'<b style="color:var(--warn)">'+esc(lo)+'</b>':esc(lo)]; }
 function exLotes(C, tit, siempre){
   var o={}, l=[]; C.forEach(function(c){ var k=c.lo+'|'+c.la, x=o[k]; if(!x){ x=o[k]={lo:c.lo,la:c.la,n:0,kg:0}; l.push(x); } x.n++; x.kg+=c.kg; });
   if(!l.length||(l.length<2&&!siempre)) return '';
-  var ag=l.some(function(x){ return x.la; }), T=[[ag?'Lote real':'Lote',30]].concat(ag?[['Agrupado',26]]:[],[['Bultos',18,'r'],['Kilos',24,'r']]);
-  return (tit?'<h3>'+tit+'</h3>':'')+'<div style="margin-bottom:8px">'+exTabla(T,l.sort(function(a,b){ return exNat(a.lo,b.lo); }).map(function(x){ return exFila(T,[x.lo?'<b>'+esc(x.lo)+'</b>':'<b style="color:var(--bad)">Sin lote</b>'].concat(ag?[esc(x.la)]:[],[fmtN(x.n),exKg(x.kg)])); }),null,1)+'</div>';
+  var T=[['Lote agrupado',28],['Lote real',26],['Bultos',20,'r'],['Kilos',26,'r']];
+  return (tit?'<h3>'+tit+'</h3>':'')+'<div style="margin-bottom:8px">'+exTabla(T,l.sort(function(a,b){ return exNat(a.la||a.lo,b.la||b.lo)||exNat(a.lo,b.lo); }).map(function(x){ return exFila(T,exLoteTx(x.la,x.lo).concat([fmtN(x.n),exKg(x.kg)])); }),null,1)+'</div>';
 }
 function exDetalle(p){
   var bs=Object.keys(p.bas).sort(exNat), h='<div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start"><div><h2>Pedido '+esc(p.num)+'</h2><div>'+esc(p.nom)+(p.cod?' <span style="color:var(--muted)">('+esc(p.cod)+')</span>':'')+'</div><div>'+exEst(p)
@@ -8579,34 +8584,53 @@ function exDetalle(p){
   var L=[['Línea',11],['Artículo',37],['Bultos',18,'r'],['Kilos',18,'r'],['Media caja',16,'r']], bul=function(x){ return (x.mal?'<b style="color:var(--bad)">':'')+(x.sd?exBul(0,0,0,x.n):x.gr?exBul(0,0,x.n):exBul(x.n,x.ped)||'')+(x.mal?'</b>':''); };
   h+='<h3>Líneas del pedido</h3>'+exTabla(L,p.lin.map(function(x){ return exFila(L,['<b>'+esc(x.id)+'</b>',esc(x.des||x.art)+(x.des&&x.art?' <small style="color:var(--muted)">'+esc(x.art)+'</small>':''),bul(x),x.n?exKg(x.kg):'',x.n?exKg(x.kg/x.n):'']); }),['Total','',exBul(p.nb,p.ped,p.ng,p.ns),p.caj.length?exKg(p.kg):'',''],1);
   if(!p.pal.length) return h;
-  var tod=EX.pal==='*', ab=p.pal.some(function(x){ return tod||x.k===EX.pal; });
-  h+='<div class="noprint" style="margin-top:8px"><button class="btn" data-pal="'+(tod?'':'*')+'">'+(tod?'Cerrar las cajas':'Ver las cajas de todos los palets')+'</button>'+(ab?'':' <span style="color:var(--muted)">o pincha un palet para ver las suyas.</span>')+'</div>';
+  var V=p.pal.filter(function(x){ return EX.pal==='*'||x.k===EX.pal; });
+  h+='<div class="noprint" style="margin-top:8px"><button class="btn" data-pal="*">Ver las cajas de todos los palets</button> <span style="color:var(--muted)">o pincha un palet para ver las suyas.</span></div>';
   // AQUÍ, en cada línea, irá el botón de su foto, cuando Expediciones las mande (claude/EXPEDICIONES-FORMATO.md, «fotos de la preparación»)
   h+=p.lin.filter(function(l){ return l.n; }).map(function(l){
     var Z=p.pal.map(function(z){ return {z:z, C:z.caj.filter(function(c){ return c.l===l.id; })}; }).filter(function(x){ return x.C.length; });
     return '<h3>Pesadas de la línea '+esc(l.id)+(p.lin.length>1?' <small style="font-weight:400">'+esc(l.des||l.art)+'</small>':'')+'</h3>'+exPalets(p,Z)
-      +(Z.length>1?exLotes(Z.reduce(function(a,x){ return a.concat(x.C); },[]),'Lotes de la línea '+esc(l.id)):'')
-      +Z.filter(function(x){ return tod||x.z.k===EX.pal; }).map(function(x){ return exCajas(p,x.z,x.C); }).join(''); }).join('');
+      +(Z.length>1?exLotes(Z.reduce(function(a,x){ return a.concat(x.C); },[]),'Lotes de la línea '+esc(l.id)):''); }).join('');
   if(p.lin.filter(function(l){ return l.n; }).length>1) h+='<h3>Palets completos y su peso</h3>'+exPalets(p,p.pal.map(function(z){ return {z:z, C:z.caj}; }));
+  if(V.length) h+='<div class="ex-papel"><h3>'+(EX.pal==='*'?'Todas las cajas':'Cajas del palet '+exNomPal(p,V[0]))+'</h3>'+exCajas(p,V)+'</div>';   // solo al imprimir: en pantalla van en la ventana
   return h+(p.et?'<div style="color:var(--muted);margin-top:4px">«Kilos» es lo pesado. «Etiqueta» es el peso fijo que lleva impreso la caja.</div>':'');
 }
-// Lotes de unas cajas. Con agrupado se ven los dos: el que lleva la etiqueta y los reales. El packing list solo lleva el agrupado
-function exLoteCel(C){
-  var g={}, o=[]; C.forEach(function(c){ var k=c.la||c.lo, x=g[k]; if(!x){ x=g[k]={t:k,ag:false,r:{},l:[]}; o.push(x); } if(c.la) x.ag=true; var y=x.r[c.lo]; if(!y){ y=x.r[c.lo]={lo:c.lo,n:0}; x.l.push(y); } y.n++; });
-  return o.map(function(x){ var n=x.l.reduce(function(t,y){ return t+y.n; },0), dos=x.ag&&(x.l.length>1||x.l[0].lo!==x.t), cj=function(n){ return fmtN(n)+' caja'+(n===1?'':'s'); };
-    return '<div>'+(x.t?esc(x.t):'<b style="color:var(--bad)">Sin lote</b>')+(dos?' <small>agrupado</small>':o.length>1?' <small>'+cj(n)+'</small>':'')
-      +(dos?x.l.map(function(y){ return '<div style="white-space:nowrap"><small style="color:'+(y.lo===x.t?'var(--muted)':'var(--warn)')+'">'+(y.lo?'real '+esc(y.lo):'sin lote real')+': '+cj(y.n)+'</small></div>'; }).join(''):'')+'</div>'; }).join('');
-}
+// Un palet con más de un lote: su fila con el total y debajo una por lote, con sus bultos y kilos. El packing list solo lleva el agrupado
 function exPalets(p, Z){   // Z: [{z: palet, C: las cajas que se cuentan}]
-  var C=[['Palet',p.et?18:20],['Bultos',12,'r'],['Lotes',p.et?24:32],['Kilos',p.et?16:19,'r']].concat(p.et?[['Etiqueta',15,'r']]:[],[['Estado',15]]), n=0, kg=0, ke=0;
-  var F=Z.map(function(x){ var z=x.z, k=0, e=0; x.C.forEach(function(c){ k+=c.kg; e+=c.ke; }); n+=x.C.length; kg+=k; ke+=e;
-    return exFila(C,['<b>'+esc(z.n)+'</b>'+(p.dos?' <small>'+esc(exMay(exBas(z.b)))+'</small>':''),fmtN(x.C.length),exLoteCel(x.C),exKg(k)].concat(p.et?[exKg(e)]:[],[z.cer?'Cerrado':'Abierto']),' data-pal="'+esc(z.k)+'"'+(EX.pal===z.k?' class="sel"':'')); });
-  return exTabla(C,F,['Total',fmtN(n),'',exKg(kg)].concat(p.et?[exKg(ke)]:[],['']));
+  var C=[['Palet',13],['Bultos',11,'r'],['Lote agrupado',19],['Lote real',17],['Kilos',15,'r']].concat(p.et?[['Etiqueta',13,'r']]:[],[['Estado',14]]), n=0, kg=0, ke=0, F=[];
+  Z.forEach(function(x){ var z=x.z, k=0, e=0, g={}, l=[], at=' data-pal="'+esc(z.k)+'"'+(EX.pal===z.k?' class="sel"':'');
+    x.C.forEach(function(c){ k+=c.kg; e+=c.ke; var q=c.la+'|'+c.lo, y=g[q]; if(!y) l.push(y=g[q]={la:c.la,lo:c.lo,n:0,kg:0,ke:0}); y.n++; y.kg+=c.kg; y.ke+=c.ke; }); n+=x.C.length; kg+=k; ke+=e;
+    l.sort(function(a,b){ return b.n-a.n; });
+    F.push(exFila(C,['<b>'+esc(z.n)+'</b>'+(p.dos?' <small>'+esc(exMay(exBas(z.b)))+'</small>':''),fmtN(x.C.length)].concat(l.length>1?['',l.length+' lotes']:exLoteTx(l[0].la,l[0].lo),[exKg(k)],p.et?[exKg(e)]:[],[z.cer?'Cerrado':'Abierto']),at));
+    if(l.length>1) l.forEach(function(y){ F.push(exFila(C,['','<span class="ex-sub">'+fmtN(y.n)+'</span>'].concat(exLoteTx(y.la,y.lo),['<span class="ex-sub">'+exKg(y.kg)+'</span>'],p.et?['<span class="ex-sub">'+exKg(y.ke)+'</span>']:[],['']),at)); }); });
+  return exTabla(C,F,['Total',fmtN(n),'','',exKg(kg)].concat(p.et?[exKg(ke)]:[],['']));
 }
-function exCajas(p, z, C){
-  var ag=C.some(function(c){ return c.la; }), pz=C.some(function(c){ return c.pz>0; }), qu=C.some(function(c){ return nrm(c.op||'')!==nrm(C[0].op||''); }), B=[['Caja',12,'r']].concat(pz?[['Piezas',13,'r']]:[],[['Kilos',18,'r'],[ag?'Lote real':'Lote',21]],ag?[['Agrupado',20]]:[],[['Consumo',20]]);
-  return '<h3>Cajas del palet '+exNomPal(p,z)+(p.lin.length>1?', línea '+esc(C[0].l):'')+'</h3>'+exTabla(B,C.map(function(c){ return exFila(B,[z.caj.indexOf(c)+1].concat(pz?[c.pz>0?(c.raro&&c.raro.ap?'<b style="color:var(--bad)">'+fmtN(c.pz)+'</b>':fmtN(c.pz)):'']:[],[c.raro?'<b style="color:var(--bad)" title="'+esc(exRaroTx(c))+'">⚠ '+exKg(c.kg)+'</b>':exKg(c.kg),(ag&&c.la&&c.lo!==c.la?'<b style="color:var(--warn)">'+esc(c.lo||'—')+'</b>':esc(c.lo))+(qu&&c.op?'<br><small style="color:var(--muted)">'+esc(c.op)+'</small>':'')],ag?[esc(c.la)]:[],[esc(dmy(c.con))])); }),null,1);
+// Las cajas de un palet (o de todos) en una sola tabla
+function exCajas(p, V){
+  var X=[]; V.forEach(function(z){ z.caj.forEach(function(c,i){ X.push([z,c,i]); }); });
+  var hay=function(f){ return X.some(function(x){ return f(x[1]); }); }, pz=hay(function(c){ return c.pz>0; }), op=hay(function(c){ return c.op; }), va=V.length>1, li=p.lin.length>1;
+  var B=[].concat(va?[['Palet',9]]:[],li?[['Línea',8,'r']]:[],[['Caja',8,'r']],pz?[['Piezas',9,'r']]:[],[['Kilos',13,'r'],['Lote agrupado',17],['Lote real',15],['Consumo',15]],op?[['Operario',15]]:[]);
+  return exTabla(B,X.map(function(x){ var c=x[1]; return exFila(B,[].concat(va?[exNomPal(p,x[0])]:[],li?[esc(c.l)]:[],[x[2]+1],pz?[c.pz>0?(c.raro&&c.raro.ap?'<b style="color:var(--bad)">'+fmtN(c.pz)+'</b>':fmtN(c.pz)):'']:[],
+    [c.raro?'<b style="color:var(--bad)" title="'+esc(exRaroTx(c))+'">⚠ '+exKg(c.kg)+'</b>':exKg(c.kg)],exLoteTx(c.la,c.lo),[esc(dmy(c.con))],op?[esc(c.op||'')]:[]),va?'':' data-n="'+x[2]+'"'); }),null,1);
 }
+// (v220) Joaquín, 27/12: con 80 o 100 cajas la ficha se hacía larguísima y se perdía la cabecera. Se abren en una ventana encima
+// de la lista, con su propio desplazamiento, y la ficha sigue a la derecha para pinchar otro palet
+function exPintaCajas(p){
+  var w=$('ex-caj'); if(!w) return;
+  var V=p?p.pal.filter(function(x){ return EX.pal==='*'||x.k===EX.pal; }):[];
+  if(!V.length){ w.hidden=true; w.innerHTML=''; w.removeAttribute('data-k'); return; }
+  var k=p.k+'#'+EX.pal, cu=w.querySelector('.cu'), y=cu&&w.getAttribute('data-k')===k?cu.scrollTop:0, n=0, kg=0; V.forEach(function(z){ n+=z.caj.length; kg+=z.kg; });
+  w.innerHTML='<div class="ca"><div><h2>'+(EX.pal==='*'?'Todas las cajas':'Cajas del palet '+exNomPal(p,V[0]))+'</h2>Pedido '+esc(p.num)+' · <b>'+fmtN(n)+' bultos</b> · <b>'+exKg(kg)+' kg</b></div><button class="btn pri" data-cierra="1">Cerrar</button></div><div class="cu" tabindex="0">'+exCajas(p,V)+'</div>';
+  w.hidden=false; w.setAttribute('data-k',k); exPonCajas(); cu=w.querySelector('.cu'); cu.scrollTop=y;
+  if(EX.caja!=null){ var t=cu.querySelector('tr[data-n="'+EX.caja+'"]'); EX.caja=null; if(t){ t.className='sel'; cu.scrollTop+=t.getBoundingClientRect().top-cu.getBoundingClientRect().top-cu.clientHeight/2; } }
+}
+function exPonCajas(){
+  var w=$('ex-caj'), a=$('ex-izq'), b=$('ex-der'); if(!w||w.hidden||!a||!b) return;
+  var r=a.getBoundingClientRect(), al=b.getBoundingClientRect().left>=r.right-2, m=$('main')?$('main').getBoundingClientRect().left:0;
+  w.style.left=(al?r.left:m+12)+'px'; w.style.width=(al?r.width:window.innerWidth-m-36)+'px';
+}
+window.addEventListener('resize',function(){ exPonCajas(); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&VISTA==='exped'&&EX.pal){ EX.pal=''; exPinta(); } });
 // Por artículo y por cliente: lo pesado en los pedidos terminados entre esas fechas (los anulados no cuentan)
 function exSuma(){
   var cli=EX.tab==='cli', o={};
