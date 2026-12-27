@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v233';
+var VER = 'v234';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -4793,18 +4793,27 @@ function lilLado1(){
   var y=g.getBoundingClientRect().top; if(y<76) de.style.marginTop=Math.round(76-y)+'px';
 }
 function lilMeses(){ return Object.keys(LIL.per).sort().reverse(); }
+// (v234) Joaquín, 27/12: si en una cisterna hay varias muestras malas, en «Que mirar» salen todas y seguidas mientras quede alguna por revisar,
+// aunque las otras ya estén revisadas o sean leves (19/12, 3D: los dos tanques de Camacho). Las que se añaden no cuentan en el número.
+function lilJuntas(l){
+  var fin=[], ya={}, mete=function(a){ if(!ya[a.id]){ ya[a.id]=1; fin.push(a); } }, en={}; l.forEach(function(a){ en[a.id]=1; });
+  l.forEach(function(a){ if(ya[a.id]) return; mete(a); var o=/^(Grasa|Agua|Cisterna)$/.test(a.t)&&LIL.C[a.cis]; if(!o) return;
+    var m=LIL.av.filter(function(b){ return b!==a&&b.f===a.f&&/^G\|/.test(b.id)&&o.g.some(function(z){ return z.x&&z.x===b.x; }); });
+    m.filter(function(b){ return en[b.id]; }).forEach(mete); m.filter(function(b){ return !en[b.id]; }).forEach(mete); });
+  return {l:fin, en:en};
+}
 function lilVAvisos(){
   var N=['','enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'], ini=lilSum(LIL.ult,-15);
   var base=LIL.av.filter(function(a){ return LIL.mes?a.f.slice(0,6)===LIL.mes:a.f>=ini; });
   var gr={pend:base.filter(function(a){ return a.niv===2&&!LIL.rev[a.id]; }), leve:base.filter(function(a){ return a.niv===1&&!LIL.rev[a.id]; }), rev:base.filter(function(a){ return LIL.rev[a.id]; })};
-  var K=[['pend','Que mirar'],['leve','Leves'],['rev','Revisados']], l=gr[LIL.ver]||gr.pend;
+  var K=[['pend','Que mirar'],['leve','Leves'],['rev','Revisados']], l=gr[LIL.ver]||gr.pend, ju=l===gr.pend?lilJuntas(l):null; if(ju) l=ju.l;
   var h='<div style="display:flex;gap:14px;align-items:stretch"><div class="kpis mini pl-ks" style="flex:1">'+K.map(function(k){ return '<div class="kpi'+(LIL.ver===k[0]?' on':'')+'" data-lv="'+k[0]+'"><span>'+k[1]+'</span><b>'+gr[k[0]].length+'</b></div>'; }).join('')+'</div>'
     +'<div class="filt" style="padding:5px 10px"><label>Días<select id="lil-mes"><option value="">Últimos 15 días</option>'+lilMeses().map(function(m){ return '<option value="'+m+'"'+(LIL.mes===m?' selected':'')+'>'+N[+m.slice(4)]+' '+m.slice(0,4)+'</option>'; }).join('')+'</select></label></div></div>';
   if(!l.length) h+='<div class="vacio">'+(LIL.ver==='pend'?'✔ Todo bien: no hay nada que mirar.':'No hay nada aquí.')+'</div>';
   else { var ud=''; h+='<table><thead><tr><th></th><th>Quién</th><th>Qué pasa</th><th style="text-align:right">Grasa</th><th style="text-align:right">Esperada</th></tr></thead><tbody>';
     l.forEach(function(a){ if(a.f!==ud){ ud=a.f; h+='<tr class="dia"><td colspan="5">'+['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][new Date(+a.f.slice(0,4),+a.f.slice(4,6)-1,+a.f.slice(6)).getDay()]+' '+lilF(a.f)+' <button class="btn" data-ldd="'+a.f+'" style="padding:2px 9px;font-size:12.5px;margin-left:10px">Ver el día</button></td></tr>'; }
       var ab=!!LIL.ab[a.id], rv=LIL.rev[a.id];
-      h+='<tr class="ln'+(ab?' sel':'')+'" data-la="'+esc(a.id)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td>'+esc(a.quien)+(a.esp?' · '+LIL_NE[a.esp]:'')+'</td><td class="qp">'+esc(a.que)+'<small>'+esc(rv?('✔ '+rv.res):(/^(La|Las|Algún) /.test(a.mala)&&!/también/.test(a.mala)?'Mala: '+a.mala.charAt(0).toLowerCase()+a.mala.slice(1):a.mala))+'</small></td><td class="num">'+(a.sal==null?'':'<b class="ro">'+lil2(a.sal)+'</b>')+'</td><td class="num">'+(a.nor==null?'':lil2(a.nor))+'</td></tr>';
+      h+='<tr class="ln'+(ab?' sel':'')+'" data-la="'+esc(a.id)+'"><td class="fl">'+(ab?'▾':'▸')+'</td><td>'+esc(a.quien)+(a.esp?' · '+LIL_NE[a.esp]:'')+'</td><td class="qp">'+esc(a.que)+'<small>'+(ju&&!ju.en[a.id]?'<b>Misma cisterna'+(rv?', ya revisada':', leve')+'</b> · ':'')+esc(rv?('✔ '+rv.res):(/^(La|Las|Algún) /.test(a.mala)&&!/también/.test(a.mala)?'Mala: '+a.mala.charAt(0).toLowerCase()+a.mala.slice(1):a.mala))+'</small></td><td class="num">'+(a.sal==null?'':'<b class="ro">'+lil2(a.sal)+'</b>')+'</td><td class="num">'+(a.nor==null?'':lil2(a.nor))+'</td></tr>';
       if(ab) h+='<tr class="det"><td colspan="5">'+lilDet(a)+'</td></tr>'; });
     h+='</tbody></table>'; }
   $('lil-c').innerHTML=h;
