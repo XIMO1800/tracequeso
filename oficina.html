@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v227';
+var VER = 'v228';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8581,8 +8581,8 @@ function exLotes(p, C){
   l.sort(function(a,b){ return exNat(a.la||a.lo,b.la||b.lo)||exNat(a.lo,b.lo); });
   return '<div class="exF">'+exTabla(T,l.map(function(x){ return exFila(T,['','<b>'+fmtN(x.n)+'</b>'].concat(exLoteTx(x.la,x.lo),['<b>'+exKg(x.kg)+'</b>'],p.et?[exKg(x.ke)]:[],[''])); }),['Total',fmtN(n),'','',exKg(kg)].concat(p.et?[exKg(ke)]:[],['']),1)+'</div>';
 }
-// (v227) Joaquín, 27/12: el código del artículo, lo primero y entre paréntesis: hay artículos distintos con casi el mismo nombre
-function exArt(l){ return (l.art?'<b style="white-space:nowrap">('+esc(l.art)+')</b> ':'')+esc(l.des||''); }
+// (v227) Joaquín, 27/12: el código del artículo, delante y entre paréntesis, pero en gris y pequeño: lo importante es el nombre
+function exArt(l){ return (l.art?'<small style="color:var(--muted);white-space:nowrap">('+esc(l.art)+')</small> ':'')+esc(l.des||''); }
 function exDetalle(p){
   var bs=Object.keys(p.bas).sort(exNat), h='<div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start"><div><h2>Pedido '+esc(p.num)+'</h2><div>'+esc(p.nom)+(p.cod?' <span style="color:var(--muted)">('+esc(p.cod)+')</span>':'')+'</div><div>'+exEst(p)
     +(bs.length?' en la '+esc(bs.map(exBas).join(' y la ')):'')+(p.fin?' · '+fDia(p.fin)+' '+fHora(p.fin):'')+'</div></div>'+'<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'
