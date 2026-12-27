@@ -72,6 +72,17 @@ para_oficina\
 | `envasado` | El día en que se pesó la caja. Puede no coincidir con el fichero de gestión, que lleva el día en que se terminó el pedido |
 | `palets_curacion` | Opcional. Lista de `{ "codigo": texto completo del QR, "piezas": n }`; una caja puede llevar piezas de dos palets. La oficina todavía no lo usa |
 
+**`avisos`** (propuesto por Expediciones el 27/12/2026; opcional, en la raíz, junto a `cajas`; la oficina lo lee desde la v216, probado solo con datos inventados): los avisos que el operario vio y con los que siguió adelante.
+
+```json
+"avisos": [ { "hora": "2026-12-28T09:14:05+01:00", "linea": "1", "caja_id": "b1-000123", "tipo": "peso", "como": "pesado",
+  "lote": "1261751", "texto": "PESO: 3,100 kg, lo normal es de 5,518 a 6,882", "palet_curacion": "" } ]
+```
+
+- `tipo`: `queso`, `formato`, `curacion`, `variedad` o `peso`. `como`: `qr`, `tecleado` o `pesado`.
+- `caja_id`: el `id` de la caja en los avisos de peso; `null` en los de lote o palet. Si esa caja ya no está en `cajas`, la oficina no enseña el aviso.
+- Lista vacía: no siguió adelante con ninguno. Sin el campo: no se sabe, y así se dice en la ficha.
+
 **Obligatorios** (sin ellos la oficina no lee el fichero): `formato`, `bascula`, `pedido.numero`, `pedido.inicio`, `lineas` y `cajas`.
 
 **Cuándo escribir:** al cerrar un palet, al terminar una línea, al terminar, corregir o anular el pedido y, si hay cambios, como mucho cada cinco minutos. Se empieza con los pedidos iniciados después de instalarlo.
@@ -107,13 +118,15 @@ Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el f
 - «No cuadra»: un pedido terminado cuyos bultos no son los pedidos o, en cualquier momento, una línea con más bultos de los pedidos. Si esa línea tiene cajas de las dos básculas, avisa de que puede estar pesada dos veces.
 - Las líneas con 0 cajas pedidas no dan ese aviso: sus bultos se cuentan aparte, como granel. Una línea con cajas que no está en `lineas` sí lo da.
 - **Pedido a medias que desaparece de gestión** (`preparando` y `en_gestion: false`): sale como «Fuera de gestión», porque no se sabe si se facturó así o se anuló. Se ve en el histórico y no entra en los totales; se avisa de cuántos hay. Un pedido terminado que desaparece de gestión sigue como terminado.
-- **Pesos raros** (v215, pedido por Joaquín, 27/12/2026). Solo avisa. Los números están en `EX_RARO`:
+- **Pesos raros** (v216, pedido por Joaquín, 27/12/2026). Solo avisa. Los números están en `EX_RARO`:
   - Lo normal es la caja del medio (mediana) de la línea, desde 5 cajas. Una caja mal pesada no la mueve.
   - Si se saben las piezas de la caja, se permite 4 % + 10 % / raíz de las piezas (14 % con 1, 11 % con 2, 8 % con 6), la misma cuenta que propone Expediciones para la báscula. Con 20 cajas o más, si 3,5 veces la desviación robusta (1,4826 × la mediana de las distancias a la mediana) es mayor, se usa esa, hasta el 20 %.
   - Si no se saben: 6 veces la desviación robusta, nunca menos del 8 % (15 % con menos de 10 cajas) ni más del 20 %.
   - Histórico: misma referencia y mismas piezas por caja (`piezas`/`cajas` de la línea), con 30 cajas o más de 3 pedidos distintos entre los leídos (los tres últimos meses, o más si se pide otro periodo). Se usa en las líneas de menos de 10 cajas y para avisar si toda una línea se aparta. Sin histórico, con menos de 5 cajas no se mira.
   - Si todas las cajas de la línea llevan `piezas`, se compara por pieza. Si no se saben, se compara la caja entera. Sin las piezas por caja de la línea no se usa el histórico.
+  - Caja con otras piezas que las demás (3,100 kg con 1 queso entre cajas de 2; ejemplo de Joaquín, 27/12/2026): sale siempre, aunque el peso por pieza sea normal. No sale si el pedido lo explica, como 47 quesos en 24 cajas de 2.
   - No hay márgenes fijos: tienen que salir de Joaquín. Solo ha dado, como ejemplo, 0,85 a 1,05 kg por pieza en el mini de aceite.
+- Ficha del pedido: todas las cajas, palet a palet o de una vez, y los bultos y kilos de cada lote (en un palet, si lleva más de uno). Las piezas salen si alguna caja las trae.
 - Con `kilos_etiqueta`, el palet y el packing list enseñan los dos pesos.
 - Lo ve cualquiera que entre en la oficina (`exPermitido`, desde la v211). Lo que protege los datos es el permiso de Windows de la carpeta.
 
@@ -122,3 +135,5 @@ Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el f
 - [x] Copia instalada en el ordenador de Joaquín (26/12/2026): tarea «Copia de pedidos», cada minuto (al principio, cada 5), con el programa en `C:\CopiaPedidos`. Probada con un pedido inventado, que se vio bien en la oficina. Para quitarla: borrar la tarea y esa carpeta. Solo copia, nunca borra.
 - [ ] Instalar en las básculas la versión de Expediciones que escribe estos ficheros (v174, probada solo en simulación) y comprobar el primer pedido real. Los pedidos empezados antes no salen.
 - [ ] Preguntar a Bernardo si los números de pedido se repiten de un año a otro.
+- [ ] Avisos: que la báscula escriba `avisos` y verlos con un pedido real. Joaquín no ha confirmado marcar esos pedidos «Por revisar» en la lista; no está hecho.
+- [ ] Fotos de cómo se preparó el pedido (las quiere Joaquín, 27/12/2026): sin formato todavía. Su sitio en la ficha es debajo de la tabla de palets, en `exDetalle`.
