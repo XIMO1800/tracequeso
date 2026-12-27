@@ -81,7 +81,16 @@ para_oficina\
 
 - `tipo`: `queso`, `formato`, `curacion`, `variedad` o `peso`. `como`: `qr`, `tecleado` o `pesado`.
 - `caja_id`: el `id` de la caja en los avisos de peso; `null` en los de lote o palet. Si esa caja ya no está en `cajas`, la oficina no enseña el aviso.
+- `operario`: opcional, quien pulsó seguir (ver abajo).
+- La `hora`, la `linea`, el `caja_id`, el `tipo` y el `texto` de un aviso ya escrito no deben cambiar al reescribir el fichero: la oficina lo tomaría por uno nuevo y volvería a pedir la revisión. Añadir o cambiar `operario`, `lote` o `como` no afecta.
 - Lista vacía: no siguió adelante con ninguno. Sin el campo: no se sabe, y así se dice en la ficha.
+
+**`operario`** (propuesto por Expediciones el 27/12/2026; opcional, texto; la oficina lo lee desde la v218, probado solo con nombres inventados): en cada caja, quien estaba puesto al pesarla; en cada aviso, quien siguió adelante, que puede ser otro.
+
+- Vacío: no se eligió nombre. Sin el campo: versión anterior de la báscula.
+- El pedido no lleva un nombre único. La ficha lo saca de las cajas: «Preparado por: NOMBRE 1, 120 cajas; NOMBRE 2, 30 cajas».
+- Se elige sin clave: es orientativo. Escribir a cada persona siempre igual, para que no salga dos veces (las mayúsculas no importan; las tildes, sí).
+- No sale en el packing list. **Los nombres reales no van a este repositorio.**
 
 **Obligatorios** (sin ellos la oficina no lee el fichero): `formato`, `bascula`, `pedido.numero`, `pedido.inicio`, `lineas` y `cajas`.
 
