@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v225';
+var VER = 'v226';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8647,7 +8647,8 @@ function exPintaCajas(p){
 }
 // (v222) Joaquín, 27/12: como en analíticas, el pedido a pantalla completa, y ahí las cajas a la derecha
 function exMaxi(k){
-  EX.max=!EX.max; EX.sel=k; var p=EX.P.filter(function(x){ return x.k===k; })[0], c=p?p.lin.filter(function(l){ return l.n; }):[];
+  EX.max=!EX.max; EX.sel=k; if(!EX.max) EX.pal='';   // (v226) al volver a la lista se cierran las cajas
+  var p=EX.P.filter(function(x){ return x.k===k; })[0], c=p?p.lin.filter(function(l){ return l.n; }):[];
   if(EX.max&&!EX.lin&&c.length===1) EX.lin=k+'#'+c[0].id;   // con una sola línea no hay nada que elegir
   exPinta();
 }
