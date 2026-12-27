@@ -137,7 +137,9 @@ Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el f
   - No hay márgenes fijos: tienen que salir de Joaquín. Solo ha dado, como ejemplo, 0,85 a 1,05 kg por pieza en el mini de aceite.
 - **Por revisar** (v217, aprobado por Joaquín, 27/12/2026): se marca el pedido con avisos que el operario se saltó, pesos raros o una línea entera rara. REVISADO guarda quién, cuándo, una nota si se quiere y qué avisos miró; si llega otro nuevo, vuelve a «Por revisar». Se puede quitar la revisión. Los pedidos `h` y los anulados no se marcan. El botón «Por revisar» de la pestaña de hoy saca también los de otros días (entre los meses leídos).
   - Se guarda en `EXPEDICIONES\revisados\revisado-<número>.json`, `{formato, pedido, revisiones:[{u, t, v:[…], nota}]}`, sin datos del cliente. Es lo único que la oficina escribe en esa carpeta. Hace falta permiso de Windows para escribir y decir «Editar archivos» en el navegador; quien solo puede leer ve las marcas, pero no puede revisar.
-- Ficha del pedido: todas las cajas, palet a palet o de una vez, y los bultos y kilos de cada lote (en un palet, si lleva más de uno). Las piezas salen si alguna caja las trae.
+- Ficha del pedido (v219, pedido por Joaquín, 27/12/2026): primero las líneas del pedido y debajo, línea a línea, sus palets, lotes y cajas; con varias líneas, al final los palets completos. Con `lote_agrupado` se ven los dos, el agrupado y los reales con sus cajas. El packing list solo lleva el agrupado.
+- Una caja con 0 kilos sale siempre como peso raro (pasó en un pedido real de diciembre y no se vio a tiempo).
+- En la ficha, las piezas salen si alguna caja las trae.
 - Con `kilos_etiqueta`, el palet y el packing list enseñan los dos pesos.
 - Lo ve cualquiera que entre en la oficina (`exPermitido`, desde la v211). Lo que protege los datos es el permiso de Windows de la carpeta.
 
@@ -188,7 +190,8 @@ Contado por Joaquín el 27/12/2026. Hoy administración tiene en Excel, para los
 
 Contado por Expediciones el 27/12/2026; Joaquín no lo tiene cerrado. En la ficha, arriba lo pedido y debajo los palets. Con ella, las fotos del queso con su etiqueta (lote y consumo) y de la caja de la primera pesada, en lugar de la bolsita de etiquetas en papel. Primero comprueba la báscula y después la oficina.
 
-- **Orden de la ficha:** cambio pequeño y no se pierde nada: «Líneas del pedido» pasa encima de «Palets y su peso». Los avisos y REVISADO se quedan arriba. Las fotos irían entre las líneas y los palets.
+- **Orden de la ficha:** hecho en la v219. Cada línea llevaría un botón que abre su foto.
+- **Qué quiere Joaquín (dicho por él, 27/12/2026):** quitar el papel. Hoy se guarda por referencia una funda que va a la oficina y se adjunta al albarán, con: la etiqueta comercial con lote y consumo; la primera y la última contraetiqueta, si es manchego; el nutricional, pegado detrás, si lleva; el peso total; y el número de cajas, de quesos y de palets. Con la foto se comprueba que la etiqueta del queso coincide con la de la caja, primero en la báscula y otra vez en la oficina. Tiene que quedar guardada, con el resultado de la comprobación, por si después aparece un fallo.
 - **Fotos, propuesta:** del móvil a la báscula por la red de la fábrica. La báscula enseña un QR; el móvil abre una página suya, hace la foto y se queda ya unida a ese pedido, línea y caja. No sale a internet.
   - TraceQueso no puede mandarla directamente: se abre por `https` y el navegador, por norma, no le deja hablar con un equipo `http` de la red. Por eso la página la da la báscula. Hacer la foto con el selector de archivos no necesita `https`.
   - Hace falta que el móvil esté en el wifi de la fábrica en ese sitio y abrir un puerto en el cortafuegos de la báscula. Si no llega, que se pueda repetir y que nunca pare el pesaje.
@@ -196,9 +199,3 @@ Contado por Expediciones el 27/12/2026; Joaquín no lo tiene cerrado. En la fich
 - **Dónde se guardan:** `AAAA-MM\fotos\` dentro de `para_oficina`, y de ahí al servidor. La copia de cada minuto solo lleva `.json`: habría que añadir `.jpg`, reducidas antes (unos 300 KB). En el fichero, lista opcional `fotos` con `archivo`, `tipo` (`queso` o `caja`), `linea`, `caja_id`, `hora` y `operario`.
 - **Comprobar:** el código de barras es mejor leerlo con la pistola que en la foto. Leer lote y consumo de una foto está sin probar; al principio, la oficina la enseña al lado de lo esperado para que lo mire una persona.
 - **Para la foto, según Expediciones:** de momento una, la de la primera caja junto a su queso, más el resultado de la comprobación. El formato se cierra cuando Joaquín apruebe hacerlo.
-
-## Idea sin construir: lote real distinto del agrupado
-
-Propuesto por Expediciones el 27/12/2026. Hoy, si una caja lleva `lote_agrupado`, la tabla «Palets y su peso» y el packing list enseñan solo ese. El lote real se ve al abrir el palet (desglose por lote y en cada caja, v216), en la descarga y al buscar por él.
-
-Propuesta: en la tabla de palets, debajo del agrupado y en pequeño, «6 cajas son del lote real 00000», solo cuando no coinciden. El packing list no cambia: es lo que ve el cliente y debe llevar el mismo lote que la etiqueta.

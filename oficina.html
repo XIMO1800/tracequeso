@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v218';
+var VER = 'v219';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8258,7 +8258,7 @@ function exPesosRaros(p, H){
       c.raro={n:cp?N.m*c.pz:N.m, h:N===h, pz:k>0&&k!==pc&&Math.abs(u-k)<=0.25?k:0, de:pc}; p.raros.push(c); });
   });
 }
-function exRaroTx(c){ var r=c.raro; return exKg(c.kg)+' kg'+(r.n?', y lo normal '+(r.h?'en otros pedidos':'en su línea')+' es '+exKg(r.n):'')+(r.pz?'. Pesa como '+r.pz+' pieza'+(r.pz===1?'':'s')+' en vez de '+r.de:'')+(r.ap?'. Lleva apuntada'+(r.ap===1?'':'s')+' '+r.ap+' pieza'+(r.ap===1?'':'s')+' y lo normal '+(r.de===1?'es 1':'son '+r.de):''); }
+function exRaroTx(c){ var r=c.raro; if(!(c.kg>0)) return exKg(c.kg)+' kg. Se apuntó sin peso: a los kilos del pedido les falta esta caja'; return exKg(c.kg)+' kg'+(r.n?', y lo normal '+(r.h?'en otros pedidos':'en su línea')+' es '+exKg(r.n):'')+(r.pz?'. Pesa como '+r.pz+' pieza'+(r.pz===1?'':'s')+' en vez de '+r.de:'')+(r.ap?'. Lleva apuntada'+(r.ap===1?'':'s')+' '+r.ap+' pieza'+(r.ap===1?'':'s')+' y lo normal '+(r.de===1?'es 1':'son '+r.de):''); }
 // Un pedido puede repartirse entre las dos básculas: cada una lleva su fichero y aquí se suman.
 // Los palets se numeran en cada báscula, así que el 1 de la primera y el 1 de la segunda son distintos.
 function exMonta(){
@@ -8561,7 +8561,7 @@ function exAvisos(p){
 function exLotes(C, tit, siempre){
   var o={}, l=[]; C.forEach(function(c){ var k=c.lo+'|'+c.la, x=o[k]; if(!x){ x=o[k]={lo:c.lo,la:c.la,n:0,kg:0}; l.push(x); } x.n++; x.kg+=c.kg; });
   if(!l.length||(l.length<2&&!siempre)) return '';
-  var ag=l.some(function(x){ return x.la; }), T=[['Lote',30]].concat(ag?[['Agrupado',26]]:[],[['Bultos',18,'r'],['Kilos',24,'r']]);
+  var ag=l.some(function(x){ return x.la; }), T=[[ag?'Lote real':'Lote',30]].concat(ag?[['Agrupado',26]]:[],[['Bultos',18,'r'],['Kilos',24,'r']]);
   return (tit?'<h3>'+tit+'</h3>':'')+'<div style="margin-bottom:8px">'+exTabla(T,l.sort(function(a,b){ return exNat(a.lo,b.lo); }).map(function(x){ return exFila(T,[x.lo?'<b>'+esc(x.lo)+'</b>':'<b style="color:var(--bad)">Sin lote</b>'].concat(ag?[esc(x.la)]:[],[fmtN(x.n),exKg(x.kg)])); }),null,1)+'</div>';
 }
 function exDetalle(p){
@@ -8575,18 +8575,37 @@ function exDetalle(p){
     +(p.est==='fuera'?'<div class="aviso" style="margin:8px 0 0">Estaba a medias y ya no está en gestión. Aquí no se sabe si se facturó así o se anuló.</div>':'')
     +p.lin.filter(function(l){ return l.mas; }).map(function(l){ return '<div class="aviso" style="margin:8px 0 0"><b>Línea '+esc(l.id)+': '+l.n+' bulto'+(l.n===1?'':'s')+(exSinPedir(l)?' y no está en el pedido':' y se pidieron '+l.ped)+'.</b>'+(Object.keys(l.bas).length>1?' Hay cajas de las dos básculas: puede estar pesada dos veces.':'')+'</div>'; }).join('');
   h+=exAvisos(p);
-  if(p.pal.length){
-    var C=[['Palet',p.et?20:26],['Bultos',12,'r'],['Lotes',p.et?20:26],['Kilos',p.et?16:19,'r']].concat(p.et?[['Etiqueta',16,'r']]:[],[['Estado',17]]);
-    h+='<h3>Palets y su peso</h3>'+exTabla(C,p.pal.map(function(z){ return exFila(C,['<b>'+esc(z.n)+'</b>'+(p.dos?' <small>'+esc(exMay(exBas(z.b)))+'</small>':''),z.caj.length,esc(z.lot.join(', ')),exKg(z.kg)].concat(p.et?[exKg(z.ke)]:[],[z.cer?'Cerrado':'Abierto']),' data-pal="'+esc(z.k)+'"'+(EX.pal===z.k?' class="sel"':'')); }),['Total',p.caj.length,'',exKg(p.kg)].concat(p.et?[exKg(p.ke)]:[],['']))+(p.et?'<div style="color:var(--muted);margin-top:4px">«Kilos» es lo pesado. «Etiqueta» es el peso fijo que lleva impreso la caja.</div>':'');
-    var tod=EX.pal==='*', V=p.pal.filter(function(x){ return tod||x.k===EX.pal; });
-    h+='<div class="noprint" style="margin-top:8px"><button class="btn" data-pal="'+(tod?'':'*')+'">'+(tod?'Cerrar las cajas':'Ver las cajas de todos los palets')+'</button>'+(V.length?'':' <span style="color:var(--muted)">o pincha un palet para ver las suyas.</span>')+'</div>';
-    // AQUÍ irán las fotos del pedido, cuando Expediciones las mande (claude/EXPEDICIONES-FORMATO.md, Pendiente)
-    if(tod&&p.pal.length>1) h+=exLotes(p.caj,'Lotes del pedido',1);
-    h+=V.map(function(z){ var ag=z.caj.some(function(c){ return c.la; }), pz=z.caj.some(function(c){ return c.pz>0; }), qu=z.caj.some(function(c){ return nrm(c.op||'')!==nrm(z.caj[0].op||''); }), B=[['Caja',11,'r'],['Línea',12,'r']].concat(pz?[['Piezas',13,'r']]:[],[['Kilos',17,'r'],['Lote',20]],ag?[['Agrupado',20]]:[],[['Consumo',20]]);
-      return '<h3>Cajas del palet '+exNomPal(p,z)+'</h3>'+exLotes(z.caj,'')+exTabla(B,z.caj.map(function(c,i){ return exFila(B,[i+1,esc(c.l)].concat(pz?[c.pz>0?(c.raro&&c.raro.ap?'<b style="color:var(--bad)">'+fmtN(c.pz)+'</b>':fmtN(c.pz)):'']:[],[c.raro?'<b style="color:var(--bad)" title="'+esc(exRaroTx(c))+'">⚠ '+exKg(c.kg)+'</b>':exKg(c.kg),esc(c.lo)+(qu&&c.op?'<br><small style="color:var(--muted)">'+esc(c.op)+'</small>':'')],ag?[esc(c.la)]:[],[esc(dmy(c.con))])); }),null,1); }).join('');
-  }
-  var L=[['Línea',11],['Artículo',37],['Bultos',18,'r'],['Kilos',18,'r'],['Media caja',16,'r']];
-  return h+'<h3>Líneas del pedido</h3>'+exTabla(L,p.lin.map(function(x){ var mal=x.mal; return exFila(L,['<b>'+esc(x.id)+'</b>',esc(x.des||x.art)+(x.des&&x.art?' <small style="color:var(--muted)">'+esc(x.art)+'</small>':''),(mal?'<b style="color:var(--bad)">':'')+(x.sd?exBul(0,0,0,x.n):x.gr?exBul(0,0,x.n):exBul(x.n,x.ped)||'')+(mal?'</b>':''),x.n?exKg(x.kg):'',x.n?exKg(x.kg/x.n):'']); }),['Total','',exBul(p.nb,p.ped,p.ng,p.ns),p.caj.length?exKg(p.kg):'',''],1);
+  // (v219) Joaquín, 27/12: primero lo pedido y luego sus pesadas; con dos líneas, cada una con las suyas
+  var L=[['Línea',11],['Artículo',37],['Bultos',18,'r'],['Kilos',18,'r'],['Media caja',16,'r']], bul=function(x){ return (x.mal?'<b style="color:var(--bad)">':'')+(x.sd?exBul(0,0,0,x.n):x.gr?exBul(0,0,x.n):exBul(x.n,x.ped)||'')+(x.mal?'</b>':''); };
+  h+='<h3>Líneas del pedido</h3>'+exTabla(L,p.lin.map(function(x){ return exFila(L,['<b>'+esc(x.id)+'</b>',esc(x.des||x.art)+(x.des&&x.art?' <small style="color:var(--muted)">'+esc(x.art)+'</small>':''),bul(x),x.n?exKg(x.kg):'',x.n?exKg(x.kg/x.n):'']); }),['Total','',exBul(p.nb,p.ped,p.ng,p.ns),p.caj.length?exKg(p.kg):'',''],1);
+  if(!p.pal.length) return h;
+  var tod=EX.pal==='*', ab=p.pal.some(function(x){ return tod||x.k===EX.pal; });
+  h+='<div class="noprint" style="margin-top:8px"><button class="btn" data-pal="'+(tod?'':'*')+'">'+(tod?'Cerrar las cajas':'Ver las cajas de todos los palets')+'</button>'+(ab?'':' <span style="color:var(--muted)">o pincha un palet para ver las suyas.</span>')+'</div>';
+  // AQUÍ, en cada línea, irá el botón de su foto, cuando Expediciones las mande (claude/EXPEDICIONES-FORMATO.md, «fotos de la preparación»)
+  h+=p.lin.filter(function(l){ return l.n; }).map(function(l){
+    var Z=p.pal.map(function(z){ return {z:z, C:z.caj.filter(function(c){ return c.l===l.id; })}; }).filter(function(x){ return x.C.length; });
+    return '<h3>Pesadas de la línea '+esc(l.id)+(p.lin.length>1?' <small style="font-weight:400">'+esc(l.des||l.art)+'</small>':'')+'</h3>'+exPalets(p,Z)
+      +(Z.length>1?exLotes(Z.reduce(function(a,x){ return a.concat(x.C); },[]),'Lotes de la línea '+esc(l.id)):'')
+      +Z.filter(function(x){ return tod||x.z.k===EX.pal; }).map(function(x){ return exCajas(p,x.z,x.C); }).join(''); }).join('');
+  if(p.lin.filter(function(l){ return l.n; }).length>1) h+='<h3>Palets completos y su peso</h3>'+exPalets(p,p.pal.map(function(z){ return {z:z, C:z.caj}; }));
+  return h+(p.et?'<div style="color:var(--muted);margin-top:4px">«Kilos» es lo pesado. «Etiqueta» es el peso fijo que lleva impreso la caja.</div>':'');
+}
+// Lotes de unas cajas. Con agrupado se ven los dos: el que lleva la etiqueta y los reales. El packing list solo lleva el agrupado
+function exLoteCel(C){
+  var g={}, o=[]; C.forEach(function(c){ var k=c.la||c.lo, x=g[k]; if(!x){ x=g[k]={t:k,ag:false,r:{},l:[]}; o.push(x); } if(c.la) x.ag=true; var y=x.r[c.lo]; if(!y){ y=x.r[c.lo]={lo:c.lo,n:0}; x.l.push(y); } y.n++; });
+  return o.map(function(x){ var n=x.l.reduce(function(t,y){ return t+y.n; },0), dos=x.ag&&(x.l.length>1||x.l[0].lo!==x.t), cj=function(n){ return fmtN(n)+' caja'+(n===1?'':'s'); };
+    return '<div>'+(x.t?esc(x.t):'<b style="color:var(--bad)">Sin lote</b>')+(dos?' <small>agrupado</small>':o.length>1?' <small>'+cj(n)+'</small>':'')
+      +(dos?x.l.map(function(y){ return '<div style="white-space:nowrap"><small style="color:'+(y.lo===x.t?'var(--muted)':'var(--warn)')+'">'+(y.lo?'real '+esc(y.lo):'sin lote real')+': '+cj(y.n)+'</small></div>'; }).join(''):'')+'</div>'; }).join('');
+}
+function exPalets(p, Z){   // Z: [{z: palet, C: las cajas que se cuentan}]
+  var C=[['Palet',p.et?18:20],['Bultos',12,'r'],['Lotes',p.et?24:32],['Kilos',p.et?16:19,'r']].concat(p.et?[['Etiqueta',15,'r']]:[],[['Estado',15]]), n=0, kg=0, ke=0;
+  var F=Z.map(function(x){ var z=x.z, k=0, e=0; x.C.forEach(function(c){ k+=c.kg; e+=c.ke; }); n+=x.C.length; kg+=k; ke+=e;
+    return exFila(C,['<b>'+esc(z.n)+'</b>'+(p.dos?' <small>'+esc(exMay(exBas(z.b)))+'</small>':''),fmtN(x.C.length),exLoteCel(x.C),exKg(k)].concat(p.et?[exKg(e)]:[],[z.cer?'Cerrado':'Abierto']),' data-pal="'+esc(z.k)+'"'+(EX.pal===z.k?' class="sel"':'')); });
+  return exTabla(C,F,['Total',fmtN(n),'',exKg(kg)].concat(p.et?[exKg(ke)]:[],['']));
+}
+function exCajas(p, z, C){
+  var ag=C.some(function(c){ return c.la; }), pz=C.some(function(c){ return c.pz>0; }), qu=C.some(function(c){ return nrm(c.op||'')!==nrm(C[0].op||''); }), B=[['Caja',12,'r']].concat(pz?[['Piezas',13,'r']]:[],[['Kilos',18,'r'],[ag?'Lote real':'Lote',21]],ag?[['Agrupado',20]]:[],[['Consumo',20]]);
+  return '<h3>Cajas del palet '+exNomPal(p,z)+(p.lin.length>1?', línea '+esc(C[0].l):'')+'</h3>'+exTabla(B,C.map(function(c){ return exFila(B,[z.caj.indexOf(c)+1].concat(pz?[c.pz>0?(c.raro&&c.raro.ap?'<b style="color:var(--bad)">'+fmtN(c.pz)+'</b>':fmtN(c.pz)):'']:[],[c.raro?'<b style="color:var(--bad)" title="'+esc(exRaroTx(c))+'">⚠ '+exKg(c.kg)+'</b>':exKg(c.kg),(ag&&c.la&&c.lo!==c.la?'<b style="color:var(--warn)">'+esc(c.lo||'—')+'</b>':esc(c.lo))+(qu&&c.op?'<br><small style="color:var(--muted)">'+esc(c.op)+'</small>':'')],ag?[esc(c.la)]:[],[esc(dmy(c.con))])); }),null,1);
 }
 // Por artículo y por cliente: lo pesado en los pedidos terminados entre esas fechas (los anulados no cuentan)
 function exSuma(){
