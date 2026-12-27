@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v231';
+var VER = 'v232';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8571,8 +8571,8 @@ function exAvisos(p){
     +(no.length?g+'Avisos que el operario se saltó'+(p.dos?' en la '+esc(no.map(exBas).join(' y la ')):'')+': no se sabe, la báscula no los apuntaba.</div>':'');
 }
 // (v220) Siempre las dos columnas y en este orden: agrupado (el de la etiqueta) y real. Sin agrupar, el de la etiqueta es el real
-// (v231) Joaquín, 27/12: el color distingue la columna, no si coinciden: todo el agrupado en azul y todo el real en marrón
-function exLoteTx(la, lo){ var no='<b style="color:var(--bad)">Sin lote</b>'; return [la||lo?'<b style="color:#1d4f86">'+esc(la||lo)+'</b>':no, lo?'<span style="color:var(--warn);font-weight:600">'+esc(lo)+'</span>':no]; }
+// (v231) Joaquín, 27/12: el color distingue la columna, no si coinciden: todo el agrupado en granate y todo el real en tostado (v232: colores de la casa)
+function exLoteTx(la, lo){ var no='<b style="background:var(--bad);color:#fff;border-radius:5px;padding:1px 8px;white-space:nowrap">Sin lote</b>'; return [la||lo?'<b style="color:var(--brand)">'+esc(la||lo)+'</b>':no, lo?'<span style="color:var(--warn);font-weight:600">'+esc(lo)+'</span>':no]; }
 // (v229) Joaquín, 27/12: en «Lotes» se busca el lote, así que va primero (agrupado, de qué reales sale, y sus bultos y kilos); en «Pesadas» se busca el palet
 // Cuántos bultos y kilos hay de cada lote
 function exLotes(p, C){
