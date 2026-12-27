@@ -192,6 +192,7 @@ Contado por Expediciones el 27/12/2026; Joaquín no lo tiene cerrado. En la fich
 
 - **Orden de la ficha:** hecho en la v219. Cada línea llevaría un botón que abre su foto.
 - **Qué quiere Joaquín (dicho por él, 27/12/2026):** quitar el papel. Hoy se guarda por referencia una funda que va a la oficina y se adjunta al albarán, con: la etiqueta comercial con lote y consumo; la primera y la última contraetiqueta, si es manchego; el nutricional, pegado detrás, si lleva; el peso total; y el número de cajas, de quesos y de palets. Con la foto se comprueba que la etiqueta del queso coincide con la de la caja, primero en la báscula y otra vez en la oficina. Tiene que quedar guardada, con el resultado de la comprobación, por si después aparece un fallo.
+- **Cambio posterior (27/12/2026, según Expediciones):** Joaquín acepta que las fotos salgan a internet; las quiere guardadas con el pedido y a tamaño completo. Vale el apartado siguiente; lo que sigue aquí queda como alternativa sin internet.
 - **Fotos, propuesta:** del móvil a la báscula por la red de la fábrica. La báscula enseña un QR; el móvil abre una página suya, hace la foto y se queda ya unida a ese pedido, línea y caja. No sale a internet.
   - TraceQueso no puede mandarla directamente: se abre por `https` y el navegador, por norma, no le deja hablar con un equipo `http` de la red. Por eso la página la da la báscula. Hacer la foto con el selector de archivos no necesita `https`.
   - Hace falta que el móvil esté en el wifi de la fábrica en ese sitio y abrir un puerto en el cortafuegos de la báscula. Si no llega, que se pueda repetir y que nunca pare el pesaje.
@@ -199,3 +200,22 @@ Contado por Expediciones el 27/12/2026; Joaquín no lo tiene cerrado. En la fich
 - **Dónde se guardan:** `AAAA-MM\fotos\` dentro de `para_oficina`, y de ahí al servidor. La copia de cada minuto solo lleva `.json`: habría que añadir `.jpg`, reducidas antes (unos 300 KB). En el fichero, lista opcional `fotos` con `archivo`, `tipo` (`queso` o `caja`), `linea`, `caja_id`, `hora` y `operario`.
 - **Comprobar:** el código de barras es mejor leerlo con la pistola que en la foto. Leer lote y consumo de una foto está sin probar; al principio, la oficina la enseña al lado de lo esperado para que lo mire una persona.
 - **Para la foto, según Expediciones:** de momento una, la de la primera caja junto a su queso, más el resultado de la comprobación. El formato se cierra cuando Joaquín apruebe hacerlo.
+
+## Idea sin construir: dónde se guardan las fotos
+
+Propuesta del 27/12/2026, sin aprobar. Lista de fotos por línea, a tamaño completo.
+
+1. **Entrada:** el móvil las manda a un buzón privado de Google con clave, con cola si falla la red. Nunca a la API de TraceQueso.
+2. **Sitio definitivo:** el Servidor-i7, en `EXPEDICIONES\AAAA-MM\fotos\`, el mismo mes que el fichero del pedido. Nombre: `pedido-<número>-l<línea>-<fecha y hora>-<id>.jpg`, y al lado un `.json` igual con tipo de foto, operario y resultado de la comprobación. Google es solo de paso.
+3. **Quién la baja:** el ordenador del despacho de Joaquín, siempre encendido, con una tarea como la de los pedidos. Baja con otro nombre, comprueba el tamaño y la huella, y renombra. Si está apagado, la foto espera en Google. Por comprobar: que Windows 7 se conecte bien a Google desde un programa nuevo.
+4. **Borrado en Google:** a los 30 días de estar comprobada en el servidor, y nunca antes de una copia de seguridad.
+5. **En la oficina:** un botón por línea. La foto se lee del disco solo al pulsar, así que la lista no se hace más lenta. Para un pedido de hace meses se pone «Desde» en Histórico, como hoy; convendría además buscar por número en todos los meses, sin tener que saber la fecha.
+6. **Sitio en disco (supuestos, 250 días al año):**
+
+| | Pedidos al día × líneas × fotos | MB por foto | Al año |
+|---|---|---|---|
+| Bajo | 5 × 2 × 1,3 | 3 | 10 GB |
+| Medio | 15 × 3 × 1,5 | 4 | 68 GB |
+| Alto | 30 × 4 × 2 | 5 | 300 GB |
+
+Si se guardan hasta un año después del consumo preferente, hay que contar unos dos años o más, según el queso: de 20 a 600 GB. El espacio libre del servidor no consta. Tampoco si la copia de seguridad que ya se hace de SERVIDORW10 aguanta ese tamaño, ni cada cuánto se hace.
