@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v226';
+var VER = 'v227';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8536,11 +8536,11 @@ function exSinPedir(l){ return !l.ped; }
 // Una línea por aviso: caja rara, línea entera rara o aviso que el operario se saltó. Con palet, al pincharla se abre
 function exItem(p,i){
   var x=i.x, c=i.t==='r'?x:x.c, z=c&&p.pal.filter(function(q){ return q.caj.indexOf(c)>=0; })[0], l, h;
-  if(i.t==='l') return '<div style="margin-top:4px">'+exKg(x.rara.m)+' kg'+(x.rara.cp?' por pieza':' por caja')+', y lo normal es '+exKg(x.rara.h)+'. <small>'+esc(x.des||x.art)+'</small></div>';
+  if(i.t==='l') return '<div style="margin-top:4px">'+exKg(x.rara.m)+' kg'+(x.rara.cp?' por pieza':' por caja')+', y lo normal es '+exKg(x.rara.h)+'. <small>'+exArt(x)+'</small></div>';
   h='<div style="margin-top:4px'+(z?';cursor:pointer" data-caj="'+z.caj.indexOf(c)+'" data-abre="'+esc(p.k+'#'+c.l)+'" data-pal="'+esc(z.k):'')+'">'+(i.t==='a'&&x.h?fDia(x.h).slice(0,5)+' '+fHora(x.h)+' · ':'')+(z?'<u>Palet '+exNomPal(p,z)+', caja '+(z.caj.indexOf(c)+1)+'</u>: ':x.l?'Línea '+esc(x.l)+': ':'');
   if(i.t==='a') return h+esc(x.tx)+' <small>'+esc([x.lo?'lote '+x.lo:'',x.q,x.op?'siguió '+x.op:'',p.dos?exBas(x.b):''].filter(Boolean).join(' · '))+'</small></div>';
   l=p.lin.filter(function(q){ return q.id===x.l; })[0]||{};
-  return h+exRaroTx(x)+'. <small>'+esc([l.des||l.art,x.op?'la pesó '+x.op:''].filter(Boolean).join(' · '))+'</small></div>';
+  return h+exRaroTx(x)+'. <small>'+exArt(l)+(x.op?' · '+esc('la pesó '+x.op):'')+'</small></div>';
 }
 function exItems(p, I){
   var A='<div class="aviso" style="margin:8px 0 0"><b>', de=function(t){ return I.filter(function(i){ return i.t===t; }); }, R=de('r'), O=de('a').sort(function(a,b){ return (a.x.h||0)-(b.x.h||0); }), pon=function(i){ return exItem(p,i); };
@@ -8581,6 +8581,8 @@ function exLotes(p, C){
   l.sort(function(a,b){ return exNat(a.la||a.lo,b.la||b.lo)||exNat(a.lo,b.lo); });
   return '<div class="exF">'+exTabla(T,l.map(function(x){ return exFila(T,['','<b>'+fmtN(x.n)+'</b>'].concat(exLoteTx(x.la,x.lo),['<b>'+exKg(x.kg)+'</b>'],p.et?[exKg(x.ke)]:[],[''])); }),['Total',fmtN(n),'','',exKg(kg)].concat(p.et?[exKg(ke)]:[],['']),1)+'</div>';
 }
+// (v227) Joaquín, 27/12: el código del artículo, lo primero y entre paréntesis: hay artículos distintos con casi el mismo nombre
+function exArt(l){ return (l.art?'<b style="white-space:nowrap">('+esc(l.art)+')</b> ':'')+esc(l.des||''); }
 function exDetalle(p){
   var bs=Object.keys(p.bas).sort(exNat), h='<div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start"><div><h2>Pedido '+esc(p.num)+'</h2><div>'+esc(p.nom)+(p.cod?' <span style="color:var(--muted)">('+esc(p.cod)+')</span>':'')+'</div><div>'+exEst(p)
     +(bs.length?' en la '+esc(bs.map(exBas).join(' y la ')):'')+(p.fin?' · '+fDia(p.fin)+' '+fHora(p.fin):'')+'</div></div>'+'<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'
@@ -8598,7 +8600,7 @@ function exDetalle(p){
   h+=exAvisos(p);
   // (v219) Joaquín, 27/12: primero lo pedido y luego sus pesadas; con dos líneas, cada una con las suyas
   var L=[['Línea',11],['Artículo',37],['Bultos',18,'r'],['Kilos',18,'r'],['Media caja',16,'r']], bul=function(x){ return (x.mal?'<b style="color:var(--bad)">':'')+(x.sd?exBul(0,0,0,x.n):x.gr?exBul(0,0,x.n):exBul(x.n,x.ped)||'')+(x.mal?'</b>':''); };
-  h+='</div><div class="exL"><h3>Líneas del pedido</h3>'+exTabla(L,p.lin.map(function(x){ var on=EX.lin===p.k+'#'+x.id; return exFila(L,['<b>'+(x.n?(on?'▾ ':'▸ '):'')+esc(x.id)+'</b>',esc(x.des||x.art)+(x.des&&x.art?' <small style="color:var(--muted)">'+esc(x.art)+'</small>':''),bul(x),x.n?exKg(x.kg):'',x.n?exKg(x.kg/x.n):''],x.n?' data-lin="'+esc(p.k+'#'+x.id)+'"'+(on?' class="sel"':''):' style="cursor:default"'); }),['Total','',exBul(p.nb,p.ped,p.ng,p.ns),p.caj.length?exKg(p.kg):'','']);
+  h+='</div><div class="exL"><h3>Líneas del pedido</h3>'+exTabla(L,p.lin.map(function(x){ var on=EX.lin===p.k+'#'+x.id; return exFila(L,['<b>'+(x.n?(on?'▾ ':'▸ '):'')+esc(x.id)+'</b>',exArt(x),bul(x),x.n?exKg(x.kg):'',x.n?exKg(x.kg/x.n):''],x.n?' data-lin="'+esc(p.k+'#'+x.id)+'"'+(on?' class="sel"':''):' style="cursor:default"'); }),['Total','',exBul(p.nb,p.ped,p.ng,p.ns),p.caj.length?exKg(p.kg):'','']);
   if(!p.pal.length) return h+'</div></div><div class="exB"></div></div></div>';
   var V=p.pal.filter(function(x){ return EX.pal==='*'||x.k===EX.pal; });
   // (v221) Joaquín, 27/12: de primeras solo el pedido y sus líneas; al pinchar una, sus lotes y luego sus pesadas, y nada de las otras.
@@ -8610,7 +8612,7 @@ function exDetalle(p){
   h+=con.map(function(l){
     var Z=p.pal.map(function(z){ return {z:z, C:z.caj.filter(function(c){ return c.l===l.id; })}; }).filter(function(x){ return x.C.length; });
     // El número de línea solo al imprimir, que salen todas: en pantalla ya está marcada la que se ha pinchado
-    var no='<small class="exN"><span class="exP">Línea '+esc(l.id)+' · </span>'+esc(l.des||l.art)+'</small>';
+    var no='<small class="exN"><span class="exP">Línea '+esc(l.id)+' · </span>'+exArt(l)+'</small>';
     return '<div'+(EX.lin===p.k+'#'+l.id?'':' class="ex-papel"')+'><h3>Lotes'+no+'</h3>'+exLotes(p,Z.reduce(function(a,x){ return a.concat(x.C); },[]))+'<h3>Pesadas'+no+'</h3>'+exPalets(p,Z)+'</div>'; }).join('');
   if(con.length>1) h+='<div'+(EX.lin===tp?'':' class="ex-papel"')+'><h3>Palets completos y su peso</h3>'+exPalets(p,p.pal.map(function(z){ return {z:z, C:z.caj}; }))+'</div>';
   if(V.length) h+='<div class="ex-papel"><h3>'+(EX.pal==='*'?'Todas las cajas':'Cajas del palet '+exNomPal(p,V[0]))+'</h3>'+exCajas(p,V)+'</div>';   // solo al imprimir: en pantalla van en la ventana
