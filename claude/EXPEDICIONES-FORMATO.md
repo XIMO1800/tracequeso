@@ -137,3 +137,27 @@ Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el f
 - [ ] Preguntar a Bernardo si los números de pedido se repiten de un año a otro.
 - [ ] Avisos: que la báscula escriba `avisos` y verlos con un pedido real. Joaquín no ha confirmado marcar esos pedidos «Por revisar» en la lista; no está hecho.
 - [ ] Fotos de cómo se preparó el pedido (las quiere Joaquín, 27/12/2026): sin formato todavía. Su sitio en la ficha es debajo de la tabla de palets, en `exDetalle`.
+
+## Idea sin construir: que la oficina haga la comparación de etiquetas
+
+Contado por Joaquín el 27/12/2026: hoy una persona de la oficina compara a mano las etiquetas del pedido, y quiere que el programa lo haga y avise. Segunda barrera, después de la báscula. **Nada de esto está hecho ni aprobado en detalle.**
+
+Para que sirva hacen falta dos datos de sitios distintos: lo que debía ser y lo que de verdad lleva la caja. El fichero de hoy solo trae lo que la báscula cree haber hecho. Si la báscula imprime la etiqueta con esos mismos datos, compararlos entre sí saldría siempre bien.
+
+| Qué se mira | Se puede ya | Qué falta | Quién lo mandaría |
+|---|---|---|---|
+| Artículo | Solo que la línea de la caja está en el pedido (ya avisa) | El artículo que pone la etiqueta | Expediciones: lo impreso o lo leído en la foto |
+| Lote | Que la caja lleve lote. Con el lote de 7 cifras (6 en D.O.), también que exista en TraceQueso | El lote del palet escaneado (`palets_curacion`, previsto y sin usar) y el que pone la etiqueta | Expediciones |
+| Tipo de leche (oveja en un pedido de mezcla) | Casi: la primera cifra del código o del lote largo dice el tipo de queso. Con lotes cortos o agrupados, no | Qué tipo, variedad y formato corresponde a cada artículo de gestión. No adivinarlo por la descripción | La tabla, Joaquín o gestión; el código del palet, Expediciones |
+| Consumo preferente | Que las cajas del mismo artículo, lote y día de envasado lleven la misma fecha, y que sea posterior al envasado | Los días o meses de cada artículo, y si cambian por cliente. La fecha que pone la etiqueta | La regla, Joaquín o Calidad; lo impreso, Expediciones |
+| Cliente y suma de la etiqueta del palet | Los bultos y kilos se suman aquí | El total y el cliente que se imprimieron | Expediciones |
+| Etiqueta que manda el cliente o la oficina | No | Qué etiqueta (modelo) toca a cada cliente y artículo, y cuál se usó | La tabla, administración; la usada, Expediciones |
+| Nutricional y su idioma | No | País o idioma de cada cliente, qué nutricional toca y cuál se imprimió | La tabla, administración; el impreso, Expediciones |
+
+Propuesta por pasos, de lo más seguro a lo menos:
+1. Comparar los datos: palet escaneado, lote, tipo de queso y consumo. No necesita fotos.
+2. Que la báscula apunte qué etiqueta y qué nutricional imprimió (modelo, idioma y los datos que llevaba).
+3. La foto al lado de lo que debería poner, para que lo mire una persona.
+4. Leer la foto automáticamente, probándolo antes con fotos reales. Si no se lee bien, decir «no se ha podido leer», nunca «correcto».
+
+Lo que decide Joaquín: la regla del consumo preferente; quién mantiene las tablas de artículo y de cliente; si las fotos, que llevan datos de clientes, pueden salir a un servicio de internet para leerlas o todo se queda en la fábrica; y si un fallo solo avisa o alguien tiene que darlo por revisado antes de que salga el pedido.
