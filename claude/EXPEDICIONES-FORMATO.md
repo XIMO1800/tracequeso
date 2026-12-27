@@ -8,7 +8,7 @@ Estos ficheros llevan nombres de clientes: **nunca van a este repositorio ni a i
 
 1. Cada báscula escribe en su disco. La antigua deja además copia en la nueva, así que todo queda junto en `para_oficina`, dentro de la carpeta compartida `pedidos` de la báscula nueva.
 2. El ordenador del despacho de Joaquín copia lo nuevo o cambiado, cada pocos minutos, a una carpeta del Servidor-i7. Solo los `.json`, y nunca borra en el servidor lo que falte en la báscula. Esta copia la prepara TraceQueso.
-3. La oficina lee esa carpeta desde Chrome o Edge. Solo lee.
+3. La oficina lee esa carpeta desde Chrome o Edge. Los pedidos no los toca; solo escribe en `revisados` (v217).
 
 Si en la fábrica se comprueba que las básculas pueden escribir directamente en el servidor, sobra el paso 2 y no cambia nada más.
 
@@ -126,6 +126,8 @@ Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el f
   - Si todas las cajas de la línea llevan `piezas`, se compara por pieza. Si no se saben, se compara la caja entera. Sin las piezas por caja de la línea no se usa el histórico.
   - Caja con otras piezas que las demás (3,100 kg con 1 queso entre cajas de 2; ejemplo de Joaquín, 27/12/2026): sale siempre, aunque el peso por pieza sea normal. No sale si el pedido lo explica, como 47 quesos en 24 cajas de 2.
   - No hay márgenes fijos: tienen que salir de Joaquín. Solo ha dado, como ejemplo, 0,85 a 1,05 kg por pieza en el mini de aceite.
+- **Por revisar** (v217, aprobado por Joaquín, 27/12/2026): se marca el pedido con avisos que el operario se saltó, pesos raros o una línea entera rara. REVISADO guarda quién, cuándo, una nota si se quiere y qué avisos miró; si llega otro nuevo, vuelve a «Por revisar». Se puede quitar la revisión. Los pedidos `h` y los anulados no se marcan. El botón «Por revisar» de la pestaña de hoy saca también los de otros días (entre los meses leídos).
+  - Se guarda en `EXPEDICIONES\revisados\revisado-<número>.json`, `{formato, pedido, revisiones:[{u, t, v:[…], nota}]}`, sin datos del cliente. Es lo único que la oficina escribe en esa carpeta. Hace falta permiso de Windows para escribir y decir «Editar archivos» en el navegador; quien solo puede leer ve las marcas, pero no puede revisar.
 - Ficha del pedido: todas las cajas, palet a palet o de una vez, y los bultos y kilos de cada lote (en un palet, si lleva más de uno). Las piezas salen si alguna caja las trae.
 - Con `kilos_etiqueta`, el palet y el packing list enseñan los dos pesos.
 - Lo ve cualquiera que entre en la oficina (`exPermitido`, desde la v211). Lo que protege los datos es el permiso de Windows de la carpeta.
@@ -135,7 +137,7 @@ Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el f
 - [x] Copia instalada en el ordenador de Joaquín (26/12/2026): tarea «Copia de pedidos», cada minuto (al principio, cada 5), con el programa en `C:\CopiaPedidos`. Probada con un pedido inventado, que se vio bien en la oficina. Para quitarla: borrar la tarea y esa carpeta. Solo copia, nunca borra.
 - [ ] Instalar en las básculas la versión de Expediciones que escribe estos ficheros (v174, probada solo en simulación) y comprobar el primer pedido real. Los pedidos empezados antes no salen.
 - [ ] Preguntar a Bernardo si los números de pedido se repiten de un año a otro.
-- [ ] Avisos: que la báscula escriba `avisos` y verlos con un pedido real. Joaquín no ha confirmado marcar esos pedidos «Por revisar» en la lista; no está hecho.
+- [ ] Avisos: que la báscula escriba `avisos` y verlos con un pedido real.
 - [ ] Fotos de cómo se preparó el pedido (las quiere Joaquín, 27/12/2026): sin formato todavía. Su sitio en la ficha es debajo de la tabla de palets, en `exDetalle`.
 
 ## Idea sin construir: que la oficina haga la comparación de etiquetas
