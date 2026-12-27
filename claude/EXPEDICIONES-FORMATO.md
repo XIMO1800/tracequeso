@@ -172,3 +172,14 @@ Propuesta por pasos, de lo más seguro a lo menos:
 4. Leer la foto automáticamente, probándolo antes con fotos reales. Si no se lee bien, decir «no se ha podido leer», nunca «correcto».
 
 Lo que decide Joaquín: la regla del consumo preferente; quién mantiene las tablas de artículo y de cliente; si las fotos, que llevan datos de clientes, pueden salir a un servicio de internet para leerlas o todo se queda en la fábrica; y si un fallo solo avisa o alguien tiene que darlo por revisado antes de que salga el pedido.
+
+## Idea sin construir: hojas de preparación por cliente y artículo
+
+Contado por Joaquín el 27/12/2026. Hoy administración tiene en Excel, para los clientes grandes, una hoja A4 por referencia: fotos del queso, la caja y la contraetiqueta, la pintura con su color, dónde va el lote y otras notas. Se imprime más o menos una por palet (unas 100 piezas) y acompaña al pedido desde la pintura hasta el envasado. Quiere tenerlo en la oficina: que al entrar un pedido ya salga el botón de imprimir sus hojas, y usar después esa misma etiqueta para comparar con la foto. **Falta ver una hoja real. No está aprobado cómo hacerlo.**
+
+- **Dónde:** en el servidor, `EXPEDICIONES\hojas\`, una carpeta por cliente y artículo con los datos y las fotos. Llevan datos de clientes: ni al repositorio ni por la API. Se escribiría como `revisados`, que aún no se ha probado en la fábrica. Las cambia administración; la báscula no las toca.
+- **Enlace con el pedido:** `pendientes-b<n>.json` ya trae número, código de cliente y, por línea, código de artículo, cajas y piezas. La hoja se busca por código de cliente + código de artículo, exactos. Sin hoja, se dice «sin hoja»; no se busca por nombre parecido. Hojas propuestas = piezas / piezas por palet, redondeando hacia arriba y pudiendo cambiarlo. Habría que apuntar cuáles se han impreso y avisar si después cambia la cantidad.
+- **Lo que no trae el fichero:** la fecha de entrega y la de entrada del pedido. Tampoco dice si se hace con queso ya pintado.
+- **Dónde se mete el pedido.** Recomendado: seguir metiéndolo en gestión, y que la oficina lo recoja; se teclea una vez y no cambia nada de la báscula ni de la factura. Meterlo en la oficina obligaría a teclearlo dos veces, salvo que gestión pueda importar pedidos (lo tendría que decir Bernardo), y a traer clientes, artículos y numeración.
+- **Lo que hay en TraceQueso:** las pinturas dadas de alta en material auxiliar (artículo y lote) y una lista de clientes de contraetiquetas, solo con el nombre. No hay pintura ni envasado por cliente. La hoja podría elegir la pintura de esa lista, para no escribirla de otra manera.
+- **Para comparar después:** guardar la foto de la etiqueta y, como datos aparte, tipo de queso, consumo, idioma y sitio del lote. Serviría como la tabla de cliente y artículo que falta en la idea anterior.
