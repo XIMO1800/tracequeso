@@ -183,3 +183,22 @@ Contado por Joaquín el 27/12/2026. Hoy administración tiene en Excel, para los
 - **Dónde se mete el pedido.** Recomendado: seguir metiéndolo en gestión, y que la oficina lo recoja; se teclea una vez y no cambia nada de la báscula ni de la factura. Meterlo en la oficina obligaría a teclearlo dos veces, salvo que gestión pueda importar pedidos (lo tendría que decir Bernardo), y a traer clientes, artículos y numeración.
 - **Lo que hay en TraceQueso:** las pinturas dadas de alta en material auxiliar (artículo y lote) y una lista de clientes de contraetiquetas, solo con el nombre. No hay pintura ni envasado por cliente. La hoja podría elegir la pintura de esa lista, para no escribirla de otra manera.
 - **Para comparar después:** guardar la foto de la etiqueta y, como datos aparte, tipo de queso, consumo, idioma y sitio del lote. Serviría como la tabla de cliente y artículo que falta en la idea anterior.
+
+## Idea sin construir: fotos de la preparación y orden de la ficha
+
+Contado por Expediciones el 27/12/2026; Joaquín no lo tiene cerrado. En la ficha, arriba lo pedido y debajo los palets. Con ella, las fotos del queso con su etiqueta (lote y consumo) y de la caja de la primera pesada, en lugar de la bolsita de etiquetas en papel. Primero comprueba la báscula y después la oficina.
+
+- **Orden de la ficha:** cambio pequeño y no se pierde nada: «Líneas del pedido» pasa encima de «Palets y su peso». Los avisos y REVISADO se quedan arriba. Las fotos irían entre las líneas y los palets.
+- **Fotos, propuesta:** del móvil a la báscula por la red de la fábrica. La báscula enseña un QR; el móvil abre una página suya, hace la foto y se queda ya unida a ese pedido, línea y caja. No sale a internet.
+  - TraceQueso no puede mandarla directamente: se abre por `https` y el navegador, por norma, no le deja hablar con un equipo `http` de la red. Por eso la página la da la báscula. Hacer la foto con el selector de archivos no necesita `https`.
+  - Hace falta que el móvil esté en el wifi de la fábrica en ese sitio y abrir un puerto en el cortafuegos de la báscula. Si no llega, que se pueda repetir y que nunca pare el pesaje.
+- **Alternativa:** un buzón privado en Google con clave, como el del QR, del que la báscula recoge la foto y la borra. Vale con datos móviles y permite cola en el móvil, pero las fotos salen a internet. Nunca por la API de TraceQueso.
+- **Dónde se guardan:** `AAAA-MM\fotos\` dentro de `para_oficina`, y de ahí al servidor. La copia de cada minuto solo lleva `.json`: habría que añadir `.jpg`, reducidas antes (unos 300 KB). En el fichero, lista opcional `fotos` con `archivo`, `tipo` (`queso` o `caja`), `linea`, `caja_id`, `hora` y `operario`.
+- **Comprobar:** el código de barras es mejor leerlo con la pistola que en la foto. Leer lote y consumo de una foto está sin probar; al principio, la oficina la enseña al lado de lo esperado para que lo mire una persona.
+- **Para la foto, según Expediciones:** de momento una, la de la primera caja junto a su queso, más el resultado de la comprobación. El formato se cierra cuando Joaquín apruebe hacerlo.
+
+## Idea sin construir: lote real distinto del agrupado
+
+Propuesto por Expediciones el 27/12/2026. Hoy, si una caja lleva `lote_agrupado`, la tabla «Palets y su peso» y el packing list enseñan solo ese. El lote real se ve al abrir el palet (desglose por lote y en cada caja, v216), en la descarga y al buscar por él.
+
+Propuesta: en la tabla de palets, debajo del agrupado y en pequeño, «6 cajas son del lote real 00000», solo cuando no coinciden. El packing list no cambia: es lo que ve el cliente y debe llevar el mismo lote que la etiqueta.
