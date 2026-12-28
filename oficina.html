@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v242';
+var VER = 'v243';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8583,8 +8583,9 @@ function vistaExped(){
   if($('ex-e')) { $('ex-e').onchange=function(){ EX.est=this.value; exPinta(); }; $('ex-r').onclick=function(){ EX.est=$('ex-e').value=EX.est==='rev'?'':'rev'; exPinta(); }; }
   if($('ex-d')){ $('ex-d').onchange=function(){ EX.desde=this.value; exPinta(); exActualizar(false); }; $('ex-h').onchange=function(){ EX.hasta=this.value; exPinta(); exActualizar(false); }; }
   $('ex-c').oninput=function(e){ if(e.target.id==='ex-nota') EX.nota[e.target.getAttribute('data-n')]=e.target.value; };
-  $('ex-c').onclick=function(e){ var t=e.target.closest('[data-foto],[data-exp],[data-max],[data-lin],[data-pal],[data-pk],[data-rev],[data-norev]'); if(!t) return;
+  $('ex-c').onclick=function(e){ var t=e.target.closest('[data-foto],[data-masfoto],[data-exp],[data-max],[data-lin],[data-pal],[data-pk],[data-rev],[data-norev]'); if(!t) return;
     if(t.hasAttribute('data-foto')) return void exfAbre(t);
+    if(t.hasAttribute('data-masfoto')) return void exfMas(t.getAttribute('data-masfoto'));
     if(t.hasAttribute('data-rev')) return void exRevisado(t.getAttribute('data-rev'));
     if(t.hasAttribute('data-norev')) return void exRevisado(t.getAttribute('data-norev'),true);
     if(t.hasAttribute('data-max')) return void exMaxi(t.getAttribute('data-max'));
@@ -8685,6 +8686,7 @@ function exDetalle(p){
   var fo=exfDe(p), bs=Object.keys(p.bas).sort(exNat), h='<div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start"><div><h2>Pedido '+esc(p.num)+'</h2><div>'+esc(p.nom)+(p.cod?' <span style="color:var(--muted)">('+esc(p.cod)+')</span>':'')+'</div><div>'+exEst(p)
     +(bs.length?' en la '+esc(bs.map(exBas).join(' y la ')):'')+(p.fin?' · '+fDia(p.fin)+' '+fHora(p.fin):'')+'</div></div>'+'<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'
     +exfBoton(fo,'Fotos del pedido '+p.num,fo.length>1?'Ver las '+fo.length+' fotos':'Ver la foto')
+    +(exfClave()?'<button class="btn" style="white-space:nowrap" data-masfoto="'+esc(p.k)+'">Añadir foto</button>':'')
     +(p.caj.length?'<button class="btn'+(EX.max?'':' pri')+'" style="white-space:nowrap" data-pk="'+esc(p.k)+'">Imprimir packing list</button>':'')
     +'<button class="btn'+(EX.max?' pri':'')+'" style="white-space:nowrap" data-max="'+esc(p.k)+'"'+(EX.max?' title="También con la tecla Esc"':'')+'><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:6px"><path d="'+(EX.max?'M6 1v5H1M10 1v5h5M6 15v-5H1M10 15v-5h5':'M1 6V1h5M15 6V1h-5M1 10v5h5M15 10v5h-5')+'"/></svg>'+(EX.max?'Volver a la lista':'Pantalla completa')+'</button></div></div>'
     // (v223) Joaquín, 27/12: a pantalla completa las líneas van arriba, a la altura de los lotes, y lo demás (exD) debajo: así la vista no baja y sube
@@ -8896,6 +8898,42 @@ function exfMandar(){
   d.onclick=function(e){ var c=e.target.getAttribute('data-c'), b=e.target; if(c==='x') return d.remove(); if(c!=='si') return;
     b.disabled=true; m('Enviando…');
     exfPide({accion:'mandar'}).then(function(){ m('Enviado a Irene.'); b.remove(); }).catch(function(x){ m(x.dicho?x.message:'No ha habido respuesta. Pregunta a Irene si le ha llegado antes de repetir.'); b.disabled=false; }); };
+  document.body.appendChild(d);
+}
+
+// ── (v243) Añadir una foto desde un fichero (Joaquín, 28/12): la que llega por WhatsApp o correo ──
+// Queda apuntado quién la añadió. Con el mismo id aunque se repita el envío, para que no salga dos veces
+function exfMas(k){
+  var p=EX.P.filter(function(x){ return x.k===k; })[0]; if(!p) return;
+  if(p.ini&&Date.now()-p.ini>59*864e5){ alert('Este pedido tiene más de dos meses: la foto no se uniría a él.'); return; }
+  var pad2=function(n){ return (n<10?'0':'')+n; }, foto=null, url='', va=false, id=Date.now().toString(36)+Math.random().toString(36).slice(2,8), li=EX.lin.indexOf(k+'#')===0?EX.lin.slice(k.length+1):'';
+  if(p.lin.length===1) li=p.lin[0].id;
+  var d=document.createElement('div'); d.className='noprint'; d.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:300;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center';
+  d.innerHTML='<div class="card" style="width:560px;max-width:100%;max-height:94vh;overflow:auto;margin:16px"><h3>Añadir una foto al pedido '+esc(p.num)+'</h3><p>'+esc(p.nom)+'</p>'
+    +'<p><b>1.</b> Elige el fichero. Si te ha llegado por WhatsApp o por correo, guárdalo antes en el ordenador.<br><input type="file" accept="image/*" style="margin-top:6px;font:inherit"></p><div data-v></div>'
+    +'<p><b>2.</b> ¿De qué línea es?<br><select style="width:100%;font:inherit;padding:8px;margin-top:4px"><option value="?">Elige la línea…</option>'+p.lin.map(function(l){ return '<option value="'+esc(l.id)+'"'+(l.id===li?' selected':'')+'>Línea '+esc(l.id)+' · '+esc((l.art?'('+l.art+') ':'')+l.des)+'</option>'; }).join('')+'<option value="">Del pedido entero</option></select></p>'
+    +'<p data-m style="font-weight:700"></p><p><button class="btn pri" data-c="si">Añadir la foto</button> <button class="btn" data-c="x">Cancelar</button></p></div>';
+  var q=function(x){ return d.querySelector(x); }, m=function(t){ q('[data-m]').textContent=t; }, cierra=function(){ if(url) URL.revokeObjectURL(url); d.remove(); };
+  q('input').onchange=function(){
+    var f=this.files[0]; foto=null; if(url) URL.revokeObjectURL(url); url=''; q('[data-v]').innerHTML=''; m(''); if(!f) return;
+    var im=new Image(), u=url=URL.createObjectURL(f); im.style.cssText='max-width:100%;max-height:38vh;display:block;margin:auto';
+    im.onerror=function(){ if(u===url) m('Este navegador no puede abrir ese fichero. Guárdalo como JPG o haz una captura.'); };
+    im.onload=function(){ if(u!==url) return; q('[data-v]').appendChild(im);
+      f.slice(0,2).arrayBuffer().then(function(b){ var c=new Uint8Array(b); if(c[0]===0xFF&&c[1]===0xD8&&f.size<=15*1024*1024) return f;
+        return new Promise(function(res,rej){ var e=Math.min(1,4600/Math.max(im.naturalWidth,im.naturalHeight)), n=document.createElement('canvas'), g; n.width=Math.round(im.naturalWidth*e); n.height=Math.round(im.naturalHeight*e);
+          g=n.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,n.width,n.height); g.drawImage(im,0,0,n.width,n.height); n.toBlob(function(x){ x?res(x):rej(new Error('jpg')); },'image/jpeg',.92); });
+      }).then(function(x){ if(u===url) foto=x; }).catch(function(){ m('No se ha podido leer ese fichero.'); }); };
+    im.src=u;
+  };
+  d.onclick=function(e){ var c=e.target.getAttribute('data-c'), b=e.target, l=q('select').value; if(!c||va) return; if(c==='x') return cierra();
+    if(!foto) return m('Elige primero la foto.'); if(l==='?') return m('Elige de qué línea es.');
+    var h=new Date(), o={accion:'subir', pedido:p.num, linea:/^\d{1,10}$/.test(l)?'L'+l:l, id:id, operario:String(CU.n||'')+' (oficina)',
+      cuando:d.cu||(d.cu=h.getFullYear()+pad2(h.getMonth()+1)+pad2(h.getDate())+'-'+pad2(h.getHours())+pad2(h.getMinutes())+pad2(h.getSeconds()))}, env=foto;
+    va=true; b.disabled=true; q('input').disabled=q('select').disabled=true; m('Subiendo la foto…');   // si hay que repetir el envío, es la misma foto y la misma línea
+    new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){ res(String(r.result).split(',')[1]); }; r.onerror=rej; r.readAsDataURL(env); })
+      .then(function(x){ o.b64=x; return exfPide(o); })
+      .then(function(){ cierra(); EXF.t=0; exfCarga(true); if(VISTA==='exped') exPinta(); })
+      .catch(function(x){ va=false; b.disabled=false; m(x&&x.dicho?x.message:'No ha habido respuesta. Pulsa otra vez: no se guardará dos veces.'); }); };
   document.body.appendChild(d);
 }
 
