@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v250';
+var VER = 'v251';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8693,7 +8693,7 @@ function exArt(l){ return (l.art?'<small style="color:var(--muted);white-space:n
 function exDetalle(p){
   var fo=exfDe(p), bs=Object.keys(p.bas).sort(exNat), h='<div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start"><div><h2>Pedido '+esc(p.num)+'</h2><div>'+esc(p.nom)+(p.cod?' <span style="color:var(--muted)">('+esc(p.cod)+')</span>':'')+'</div><div>'+exEst(p)
     +(bs.length?' en la '+esc(bs.map(exBas).join(' y la ')):'')+(p.fin?' · '+fDia(p.fin)+' '+fHora(p.fin):'')+'</div></div>'+'<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'
-    +exfBoton(fo,'Fotos del pedido '+p.num,fo.length>1?'Ver las '+fo.length+' fotos':'Ver la foto')
+    +exfBoton(exfOrden(fo,p),'Fotos del pedido '+p.num,fo.length>1?'Ver las '+fo.length+' fotos':'Ver la foto')
     +(exfClave()?'<button class="btn" style="white-space:nowrap" data-masfoto="'+esc(p.k)+'">Añadir foto</button>':'')
     +(p.caj.length?'<button class="btn'+(EX.max?'':' pri')+'" style="white-space:nowrap" data-pk="'+esc(p.k)+'">Imprimir packing list</button>':'')
     +'<button class="btn'+(EX.max?' pri':'')+'" style="white-space:nowrap" data-max="'+esc(p.k)+'"'+(EX.max?' title="También con la tecla Esc"':'')+'><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:6px"><path d="'+(EX.max?'M6 1v5H1M10 1v5h5M6 15v-5H1M10 15v-5h5':'M1 6V1h5M15 6V1h-5M1 10v5h5M15 10v5h-5')+'"/></svg>'+(EX.max?'Volver a la lista':'Pantalla completa')+'</button></div></div>'
@@ -8850,6 +8850,8 @@ function exfGrupo(f){   // las de su misma línea, con ella
   return EXF.l.filter(function(x){ return (p?exfSuya(x,p):exfCod(x.p)===exfCod(f.p))&&de(x)===k; });
 }
 function exfUltima(f){ var g=exfGrupo(f); return g.length>1&&g[0]===f; }
+// (v251) Joaquín, 28/12: todas las del pedido, en el orden de sus líneas; las que no tienen línea, al final. Dentro de una línea, la última primero
+function exfOrden(l,p){ var n=function(f){ var i=p.lin.indexOf(exfLineas(f,p)[0]); return i<0?1e9:i; }; return l.slice().sort(function(a,b){ return n(a)-n(b)||b.t-a.t; }); }
 function exfBoton(l,tit,tx){ return l.length?'<button class="btn noprint" style="white-space:nowrap" data-foto="'+esc(l.map(function(f){ return f.id; }).join(','))+'" data-ft="'+esc(tit)+'">📷 '+tx+'</button>':''; }
 function exfSueltas(){ if(!EX.leido) return []; var h=Date.now(); return EXF.l.filter(function(f){ return h-f.t<45*864e5&&!EX.P.some(function(p){ return exfSuya(f,p); }); }); }
 function exfAviso(){
@@ -8869,7 +8871,7 @@ function exfPinta(){
   var b=function(a,t,c,no){ return '<button class="btn'+(c||'')+'" data-f="'+a+'"'+(no?' disabled':'')+'>'+t+'</button>'; };
   w.innerHTML='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line)"><div style="flex:1 1 260px"><h2 style="margin:0;font-family:var(--display);font-size:24px">'+esc(v.tit)+(exfUltima(f)?' <span style="background:var(--ok);color:#fff;border-radius:6px;padding:2px 10px;font-size:18px;white-space:nowrap">Última</span>':'')+'</h2>'
     +'Pedido <b>'+esc(f.p)+'</b>'+exfLin(f.l)+' · '+fDia(d)+' <b>'+fHora(d)+'</b>'+(f.q?' · '+esc(f.q):'')+'</div>'
-    +(v.ids.length>1?b('ant','◀ Más nueva','',!v.i)+'<b>'+(v.i+1)+' de '+v.ids.length+'</b>'+b('sig','Más antigua ▶','',v.i>=v.ids.length-1):'')
+    +(v.ids.length>1?b('ant','<span style="font-size:20px" aria-label="Foto anterior">◀</span>','',!v.i)+'<b style="font-size:18px">'+(v.i+1)+' de '+v.ids.length+'</b>'+b('sig','<span style="font-size:20px" aria-label="Foto siguiente">▶</span>','',v.i>=v.ids.length-1):'')
     +(g.u?b('menos','−')+b('mas','+')+b('ent','Ver entera','',!v.z):'')+b('cor','Cambiar de pedido o línea','',v.va)+(exfJefe()?b('quita','Quitar esta foto','',v.va):'')+b('x','Cerrar',' pri')+'</div>'
     +(v.cor?exfPanel(v,f,b):'')
     +(v.ok?'<div class="aviso" style="margin:8px 18px;color:var(--ok)"><b>'+esc(v.ok)+'</b></div>':'')
@@ -8995,7 +8997,13 @@ function exfToca(e){
   exfPinta();
 }
 // Con la foto abierta, Esc la cierra a ella y no el pedido que hay debajo
-document.addEventListener('keydown',function(e){ if(EXF.ver&&e.key==='Escape'){ e.stopImmediatePropagation(); exfCierra(); } },true);
+document.addEventListener('keydown',function(e){
+  if(!EXF.ver) return;
+  if(e.key==='Escape'){ e.stopImmediatePropagation(); exfCierra(); return; }
+  // Las flechas del teclado pasan las fotos, salvo mientras se escribe o se elige la línea
+  if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.altKey&&!e.ctrlKey&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)){
+    e.preventDefault(); e.stopImmediatePropagation(); var b=document.querySelector('#exf-v [data-f="'+(e.key==='ArrowLeft'?'ant':'sig')+'"]'); if(b&&!b.disabled) b.click(); }
+},true);
 
 // (v240) Solo Joaquín puede quitar una foto; los demás, verlas y corregir el número
 function exfJefe(){ return !!CU&&nrm(CU.n).replace('Í','I')==='JOAQUIN'; }
