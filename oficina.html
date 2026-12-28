@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v257';
+var VER = 'v258';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8401,7 +8401,7 @@ function exMonta(){
       // Empezado, o terminado hace poco y aún sin quitar de gestión: ya está arriba
       if((por[n]||[]).some(function(p){ return p.est==='preparando' || !uf || uf-p.ini<60*864e5; })) return;
       var p=exNuevo(x,'pendiente'); p.k=n+'|pend'; p.kg=0; p.ped=0; p.nb=0; p.ng=0; p.ns=0; exLista(x.lineas).forEach(function(l){ exLinea(p,l); }); p.lin.forEach(function(l){ p.ped+=l.ped; l.gr=!l.ped; }); P.push(p); }); }
-  EX.P=P; EX.ult=null;
+  EX.P=P; EX.ult=null; EX.gest=u?{h:exFec(u.escrito),b:exTx(u.bascula).replace(/h$/i,'')}:null;
   todos.filter(function(t){ return !t.h; }).map(function(t){ return t.d; }).concat(u?[u]:[]).forEach(function(d){ var e=exFec(d.escrito); if(e&&(!EX.ult||e>EX.ult)) EX.ult=e; });
 }
 
@@ -8552,7 +8552,9 @@ function exFaltan(p){ return p.est!=='preparando'?0:p.lin.reduce(function(t,l){ 
 function exFaltaTx(n){ return n===1?'falta 1':'faltan '+fmtN(n); }
 function exEst(p){ var e=EX_EST[p.est], fa=exFaltan(p), bad=p.revOk?'var(--muted)':'var(--bad)'; return '<b style="color:'+e[1]+'">'+e[0]+'</b>'+(fa?' <small style="white-space:nowrap">'+exFaltaTx(fa)+'</small>':'')+(p.des?' <b style="color:var(--bad)" title="En alguna línea los bultos no son los del pedido">no cuadra</b>':'')+(p.raros&&p.raros.length?' <b style="color:'+bad+';white-space:nowrap" title="Cajas con un peso o unas piezas que no son los normales">'+p.raros.length+' peso'+(p.raros.length>1?'s':'')+' raro'+(p.raros.length>1?'s':'')+'</b>':'')+(p.lin.some(function(l){ return l.rara; })?' <b style="color:'+bad+'" title="Una línea entera pesa distinto que en otros pedidos">línea rara</b>':'')+(p.porRev?' <b style="background:var(--bad);color:#fff;border-radius:5px;padding:1px 7px;white-space:nowrap">Por revisar</b>':p.revOk?' <b style="color:var(--ok);white-space:nowrap">✓ Revisado</b>':''); }
 function exPintaEst(){ var e=$('ex-est'); if(!e) return;
-  e.innerHTML=EX.leyendo?'Leyendo…':(EX.ult?'Último dato de las básculas: <b>'+fDia(EX.ult).slice(0,5)+' '+fHora(EX.ult)+'</b>':'')+(EX.leido?' · carpeta leída '+fDia(new Date(EX.leido)).slice(0,5)+' '+fHora(new Date(EX.leido)):''); }
+  e.innerHTML=EX.leyendo?'Leyendo…':(EX.ult?'Último dato de las básculas: <b>'+fDia(EX.ult).slice(0,5)+' '+fHora(EX.ult)+'</b>':'')+(EX.leido?' · carpeta leída '+fDia(new Date(EX.leido)).slice(0,5)+' '+fHora(new Date(EX.leido)):'')
+    // (v258) De cuándo es la lista que manda gestión: un pedido hecho sin la aplicación sigue ahí hasta que gestión lo quita
+    +(EX.tab==='pen'&&EX.gest&&EX.gest.h?' · lista de gestión: <b>'+fDia(EX.gest.h).slice(0,5)+' '+fHora(EX.gest.h)+'</b> ('+esc(exBas(EX.gest.b))+')':''); }
 
 function vistaExped(){
   exSitio(); EX.max=false;

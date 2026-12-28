@@ -110,7 +110,7 @@ Mismo formato 1 y misma carpeta de mes (`AAAA-MM` de `inicio`), con una `h` detr
 
 ## `pendientes-b<báscula>.json`
 
-Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el fichero de gestión, y no se escribe si esa lectura sale vacía o cortada. La oficina usa el que se haya escrito más tarde y no repite los que ya se han empezado.
+Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el fichero de gestión, y no se escribe si esa lectura sale vacía o cortada. La oficina usa el que se haya escrito más tarde y no repite los que ya se han empezado. En la pestaña «Pedidos pendientes» se dice de cuándo es esa lista (v258): un pedido preparado sin la aplicación sigue saliendo hasta que gestión lo quita.
 
 ```json
 { "formato": 1, "bascula": 1, "escrito": "2026-12-26T13:42:00+01:00",
