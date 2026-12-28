@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v244';
+var VER = 'v245';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8851,14 +8851,48 @@ function exfPinta(){
   w.innerHTML='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line)"><div style="flex:1 1 260px"><h2 style="margin:0;font-family:var(--display);font-size:24px">'+esc(v.tit)+(exfUltima(f)?' <span style="background:var(--ok);color:#fff;border-radius:6px;padding:2px 10px;font-size:18px;white-space:nowrap">Última</span>':'')+'</h2>'
     +'Pedido <b>'+esc(f.p)+'</b>'+exfLin(f.l)+' · '+fDia(d)+' <b>'+fHora(d)+'</b>'+(f.q?' · '+esc(f.q):'')+'</div>'
     +(v.ids.length>1?b('ant','◀ Más nueva','',!v.i)+'<b>'+(v.i+1)+' de '+v.ids.length+'</b>'+b('sig','Más antigua ▶','',v.i>=v.ids.length-1):'')
-    +(g.u?b('gr',v.gr?'Ajustar a la pantalla':'Tamaño real'):'')+b('cor','Corregir')+b('x','Cerrar',' pri')+'</div>'
+    +(g.u?b('menos','−')+b('mas','+')+b('ent','Ver entera','',!v.z):'')+b('cor','Corregir')+b('x','Cerrar',' pri')+'</div>'
     +(v.cor?'<div class="filt" style="padding:10px 18px;margin:0;border-bottom:1px solid var(--line);align-items:flex-end"><label>Pedido<input type="text" id="exf-p" value="'+esc(v.np==null?f.p:v.np)+'"></label><label>Código o línea<input type="text" id="exf-l" value="'+esc(v.nl==null?f.l:v.nl)+'"></label>'+b('guarda',v.va?'Guardando…':'Guardar',' pri',v.va)+'<span style="flex:1"></span>'+(exfJefe()?b('quita',v.seg?'Pulsa otra vez para quitarla':'Quitar esta foto','',v.va):'')+'</div>':'')
     +(v.seg?'<div class="aviso" style="margin:8px 18px;font-size:18px">'+(function(n,de){ return n?'Si la quitas, '+(n===1?'queda <b>1 foto más</b>':'quedan <b>'+n+' fotos más</b>')+de+'.':'<b style="color:var(--bad)">Ojo: es la única foto'+de+'.</b> Si la quitas, no queda ninguna.'; })(exfGrupo(f).length-1,f.l?' de esta línea':' sin línea en este pedido')+'</div>':'')
     +(v.err?'<div class="aviso" style="margin:8px 18px;color:var(--bad)"><b>'+esc(v.err)+'</b></div>':'')
-    +'<div style="flex:1;min-height:0;overflow:auto;background:#2b2523;'+(v.gr?'':'display:flex;align-items:center;justify-content:center')+'">'
-    +(g.u?'<img data-f="gr" alt="Foto del pedido '+esc(f.p)+'" src="'+g.u+'" style="'+(v.gr?'cursor:zoom-out;display:block;max-width:none':'cursor:zoom-in;max-width:100%;max-height:100%;object-fit:contain')+'">'
-      :'<div style="color:#fff;font-size:18px;text-align:center">'+(g.err?esc(g.err)+'<br><br>'+b('otra','Volver a intentarlo'):'Trayendo la foto…')+'</div>')+'</div>';
+    +'<div id="exf-c" style="flex:1;min-height:0;overflow:hidden;position:relative;background:#2b2523;display:flex;align-items:center;justify-content:center">'
+    +(g.u?'<img alt="Foto del pedido '+esc(f.p)+'" src="'+g.u+'" draggable="false" style="position:absolute;top:0;left:0;max-width:none;transform-origin:0 0;visibility:hidden">'
+      :'<div style="color:#fff;font-size:18px;text-align:center">'+(g.err?esc(g.err)+'<br><br>'+b('otra','Volver a intentarlo'):'Trayendo la foto…')+'</div>')+'</div>'
+    +(g.u?'<div style="padding:6px 18px;text-align:center;color:var(--ink2)">Rueda del ratón o pinchar en la foto: ampliar ese punto · Arrastrar: moverse · Pinchar otra vez: verla entera</div>':'');
+  if(g.u) exfLupa($('exf-c'),v);
 }
+// ── (v245) Ampliar la foto en el punto que se señala (Joaquín, 28/12): para leer el lote de la caja ──
+// v.z = null (foto entera) o {s,x,y}: escala y sitio de la esquina, en píxeles de la ventana
+function exfEntera(c,im){ return Math.min(c.clientWidth/im.naturalWidth,c.clientHeight/im.naturalHeight); }
+function exfColoca(){
+  var c=$('exf-c'), v=EXF.ver, im=c&&c.querySelector('img'); if(!v||!im||!im.naturalWidth) return;
+  var e=exfEntera(c,im); if(v.z&&v.z.s<=e*1.01) v.z=null;
+  var s=v.z?v.z.s:e, w=im.naturalWidth*s, h=im.naturalHeight*s;
+  var lim=function(x,caja,t){ return v.z?Math.max(caja/2-t,Math.min(caja/2,x)):(caja-t)/2; };   // el centro de la ventana siempre cae dentro de la foto
+  var x=lim(v.z?v.z.x:0,c.clientWidth,w), y=lim(v.z?v.z.y:0,c.clientHeight,h); if(v.z){ v.z.x=x; v.z.y=y; }
+  im.style.transform='translate('+x+'px,'+y+'px) scale('+s+')'; im.style.visibility=''; c.style.cursor=v.z?'grab':'zoom-in';
+  var b=document.querySelector('#exf-v [data-f="ent"]'); if(b) b.disabled=!v.z;
+  c.zz={s:s,x:x,y:y};
+}
+// Amplía k veces dejando quieto el punto (px,py); sin punto, el centro
+function exfAmplia(k,px,py){
+  var c=$('exf-c'), v=EXF.ver, im=c&&c.querySelector('img'), z=c&&c.zz; if(!v||!im||!z) return;
+  if(px==null){ px=c.clientWidth/2; py=c.clientHeight/2; }
+  var e=exfEntera(c,im), s=Math.max(e,Math.min(Math.max(e*12,4),z.s*k));
+  v.z={s:s, x:px-(px-z.x)*s/z.s, y:py-(py-z.y)*s/z.s}; exfColoca();
+}
+function exfLupa(c,v){
+  var im=c.querySelector('img'), p=null, sitio=function(e){ var r=c.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; };
+  if(im.complete&&im.naturalWidth) exfColoca(); else im.onload=exfColoca;
+  c.style.touchAction='none';
+  c.addEventListener('wheel',function(e){ e.preventDefault(); var q=sitio(e), d=e.deltaMode?e.deltaY*33:e.deltaY; exfAmplia(Math.pow(1.0022,-Math.max(-240,Math.min(240,d))),q[0],q[1]); },{passive:false});
+  c.onpointerdown=function(e){ if(e.button||!c.zz) return; e.preventDefault(); c.setPointerCapture(e.pointerId); p={x:e.clientX,y:e.clientY,zx:c.zz.x,zy:c.zz.y,mov:false}; };
+  c.onpointermove=function(e){ if(!p) return; var dx=e.clientX-p.x, dy=e.clientY-p.y; if(!p.mov&&Math.abs(dx)+Math.abs(dy)<6) return; p.mov=true;
+    if(v.z){ v.z.x=p.zx+dx; v.z.y=p.zy+dy; exfColoca(); c.style.cursor='grabbing'; } };
+  c.onpointerup=function(e){ if(!p) return; var m=p.mov, q=sitio(e); p=null; if(m) return exfColoca(); if(v.z){ v.z=null; exfColoca(); } else exfAmplia(4,q[0],q[1]); };
+  c.onpointercancel=function(){ p=null; exfColoca(); };
+}
+window.addEventListener('resize',function(){ if(EXF.ver) exfColoca(); });
 function exfApunta(){ var v=EXF.ver; if(v&&v.cor&&$('exf-p')){ v.np=$('exf-p').value; v.nl=$('exf-l').value; } }   // lo que se está escribiendo no se pierde al repintar
 function exfTrae(id){
   var ver=EXF.ver;
@@ -8870,11 +8904,12 @@ function exfTrae(id){
 function exfToca(e){
   var t=e.target.closest('[data-f]'), v=EXF.ver, f=exfActual(); if(!t||!v||!f) return; var a=t.getAttribute('data-f');
   if(a==='x') return exfCierra();
-  if(v.va&&a!=='gr') return;   // guardando
+  if(a==='mas'||a==='menos') return exfAmplia(a==='mas'?1.6:1/1.6);
+  if(a==='ent'){ v.z=null; return exfColoca(); }
+  if(v.va) return;   // guardando
   exfApunta();
   var limpia=function(){ v.cor=v.seg=false; v.np=v.nl=null; v.err=''; };
-  if(a==='ant'||a==='sig'){ v.i+=a==='sig'?1:-1; v.gr=false; limpia(); }
-  else if(a==='gr') v.gr=!v.gr;
+  if(a==='ant'||a==='sig'){ v.i+=a==='sig'?1:-1; v.z=null; limpia(); }
   else if(a==='otra') delete EXF.img[f.id];
   else if(a==='cor'){ var c=!v.cor; limpia(); v.cor=c; }
   else if(a==='quita'&&!v.seg) v.seg=true;
@@ -8882,7 +8917,7 @@ function exfToca(e){
     var q=a==='quita', np=v.np.trim().toUpperCase(), nl=v.nl.trim().toUpperCase(); v.va=true; v.err='';
     exfPide(q?{accion:'quitar',id:f.id}:{accion:'corregir',id:f.id,pedido:np,linea:nl}).then(function(){
       EXF.l=EXF.l.filter(function(x){ return x.id!==f.id; });
-      if(q){ v.ids.splice(v.ids.indexOf(f.id),1); v.i=Math.max(0,Math.min(v.i,v.ids.length-1)); }
+      if(q){ v.ids.splice(v.ids.indexOf(f.id),1); v.i=Math.max(0,Math.min(v.i,v.ids.length-1)); v.z=null; }
       else { EXF.l.push(Object.assign({},f,{p:np,l:nl})); EXF.l.sort(function(x,y){ return y.t-x.t; }); }
       limpia(); EXF.t=Date.now();
     }).catch(function(e){ v.err='No se ha guardado'+(e.dicho?': '+e.message:'. Vuelve a intentarlo.'); })
