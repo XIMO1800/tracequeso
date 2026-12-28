@@ -149,7 +149,17 @@ Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el f
 - [ ] Instalar en las básculas la versión de Expediciones que escribe estos ficheros (v174, probada solo en simulación) y comprobar el primer pedido real. Los pedidos empezados antes no salen.
 - [ ] Preguntar a Bernardo si los números de pedido se repiten de un año a otro.
 - [ ] Avisos: que la báscula escriba `avisos` y verlos con un pedido real.
-- [ ] Fotos de cómo se preparó el pedido (las quiere Joaquín, 27/12/2026): sin formato todavía. Su sitio en la ficha es debajo de la tabla de palets, en `exDetalle`.
+- [ ] Fotos: hecha la primera prueba (abajo). Falta probarla con un pedido real y, si se queda, pasar las fotos al Servidor-i7.
+
+## Fotos de la primera caja (en pruebas desde el 28/12/2026)
+
+Pedido por Joaquín el 28/12/2026: al hacer la primera caja, una foto con la etiqueta de la caja, el queso con su lote y el nutricional si lleva, en lugar de la etiqueta de papel. Sin inteligencia artificial, por el coste. Solo para él.
+
+- **Móvil (v740):** en «Expediciones: QR y fotos». Escribe el pedido y el código o la línea (los dos salen en la pantalla de la báscula), hace la foto y la envía. Las que quiera por línea. Sin cobertura espera en el móvil. Va sin reducir. La báscula no interviene.
+- **Dónde se guarda:** carpeta privada «Fotos expediciones» del Drive de TraceQueso, por `gas/FotosPedido.gs` (API 54). Todo pide una clave propia, que solo sale por correo a Joaquín; ni en el repositorio ni en los hilos.
+- **Nombre:** `pedido-<número>-l<código o línea>-<AAAAMMDD-HHMMSS>-<id>.jpg`. Lleva todos los datos; no hay hoja ni fichero aparte.
+- **Oficina (v238):** se une por número de pedido (a menos de 60 días de su inicio) y por código de artículo; si ninguno coincide, por línea. Sin línea, o si no coincide, sale solo en el botón del pedido. Si el pedido no existe, avisa. Se puede corregir el número o quitar la foto (papelera de Drive, 30 días). Hace falta conectar cada ordenador con el enlace del correo.
+- **Pendiente:** probar con un pedido real; decidir si se bajan al Servidor-i7 (ver «dónde se guardan las fotos»); un QR de la báscula con pedido y línea para no teclear (idea de Expediciones).
 
 ## Idea sin construir: que la oficina haga la comparación de etiquetas
 

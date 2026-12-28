@@ -192,3 +192,7 @@ Pedido por Joaquín el 25/12/2026. Solo le sale a él en el menú (función `bas
 ## Otros enlaces que ya funcionan, por detallar aquí
 
 Recogida de leche → analíticas de la oficina, pedidos de tienda y autoventa, SCADA → partes de fabricación, y ficheros para el programa de gestión.
+
+## Foto de la caja: móvil → Drive → oficina (28/12/2026, en pruebas)
+
+El móvil de Joaquín manda la foto a una carpeta privada del Drive por la API, con clave propia, y la oficina la enseña al abrir el pedido. La báscula no interviene. Detalle en `EXPEDICIONES-FORMATO.md`.
