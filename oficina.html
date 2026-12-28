@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v246';
+var VER = 'v247';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8792,7 +8792,7 @@ function exPintaSuma(){
 // se queda en este navegador. Sin la clave aquí no cambia nada. En pruebas: solo a
 // Joaquín se le ofrece conectar. El nombre del fichero dice pedido y código o línea.
 // ═══════════════════════════════════════════════════════════════════════════
-var EXF={l:[], t:0, leyendo:false, err:'', img:{}, ver:null};   // ver: la ventana abierta {ids, i, tit, cor (corrigiendo), gr (tamaño real)…}
+var EXF={l:[], t:0, leyendo:false, err:'', img:{}, ver:null};   // ver: la ventana abierta {ids, i, tit, cor (cambiando de línea), sel (la elegida), z (ampliada)…}
 (function(){ try{ var m=/^#fotos=(\w{20,})$/.exec(location.hash); if(!m) return; localStorage.setItem('tq_fotos_clave',m[1]); history.replaceState(null,'',location.pathname+location.search);
   // (v240) Quien abre el enlace del correo suele no haber entrado aún: que vea que ha ido bien, y no solo «entra con tu PIN»
   var d=document.createElement('div'); d.id='exf-ok'; d.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;background:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px';
@@ -8810,12 +8810,12 @@ function exfNombre(f){
   var m=/^pedido-([\w.]+)-l(\w*)-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)-(\w+)\.jpg$/.exec(f.nombre); if(!m) return null;
   return {id:f.id, p:m[1], l:m[2], t:+new Date(+m[3],+m[4]-1,+m[5],+m[6],+m[7],+m[8]), u:m[9], q:f.quien||''};
 }
+function exfLee(){ return exfPide({accion:'listar'}).then(function(j){ var v={}; EXF.err='';
+  EXF.l=j.data.map(exfNombre).filter(function(f){ if(!f||v[f.u]) return false; v[f.u]=1; return true; }).sort(function(a,b){ return b.t-a.t; }); }); }
 function exfCarga(ya){
   if(!exfClave()||EXF.leyendo||(!ya&&Date.now()-EXF.t<55000)) return;
   EXF.leyendo=true; var antes=EXF.err+JSON.stringify(EXF.l);
-  exfPide({accion:'listar'}).then(function(j){ var v={}; EXF.err='';
-    EXF.l=j.data.map(exfNombre).filter(function(f){ if(!f||v[f.u]) return false; v[f.u]=1; return true; }).sort(function(a,b){ return b.t-a.t; });
-  }).catch(function(e){ EXF.err='No se han podido leer las fotos'+(e.dicho?': '+e.message:'.'); })
+  exfLee().catch(function(e){ EXF.err='No se han podido leer las fotos'+(e.dicho?': '+e.message:'.'); })
   .then(function(){ EXF.leyendo=false; EXF.t=Date.now(); if(VISTA==='exped'&&antes!==EXF.err+JSON.stringify(EXF.l)) exPinta(); });
 }
 function exfCod(x){ return String(x||'').trim().toUpperCase().replace(/^0+(?=.)/,''); }
@@ -8840,7 +8840,7 @@ function exfAviso(){
 }
 
 // ── La foto en grande ──
-function exfVentana(){ var w=$('exf-v'); if(!w){ w=document.createElement('div'); w.id='exf-v'; w.className='noprint'; w.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:300;background:#fff;border-top:5px solid var(--brand);display:flex;flex-direction:column'; w.onclick=exfToca; document.body.appendChild(w); } return w; }
+function exfVentana(){ var w=$('exf-v'); if(!w){ w=document.createElement('div'); w.id='exf-v'; w.className='noprint'; w.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:300;background:#fff;border-top:5px solid var(--brand);display:flex;flex-direction:column'; w.onclick=exfToca; w.onchange=function(e){ if(e.target.id==='exf-s'){ exfApunta(); EXF.ver.err=''; exfPinta(); } }; document.body.appendChild(w); } return w; }
 function exfAbre(t){ EXF.ver={ids:t.getAttribute('data-foto').split(','), i:0, tit:t.getAttribute('data-ft'), err:''}; exfPinta(); }
 function exfCierra(){ var w=$('exf-v'); if(w) w.remove(); EXF.ver=null; Object.keys(EXF.img).forEach(function(k){ if(EXF.img[k].u) URL.revokeObjectURL(EXF.img[k].u); }); EXF.img={}; }
 function exfActual(){ var v=EXF.ver; return v&&EXF.l.filter(function(f){ return f.id===v.ids[v.i]; })[0]; }
@@ -8852,7 +8852,8 @@ function exfPinta(){
     +'Pedido <b>'+esc(f.p)+'</b>'+exfLin(f.l)+' · '+fDia(d)+' <b>'+fHora(d)+'</b>'+(f.q?' · '+esc(f.q):'')+'</div>'
     +(v.ids.length>1?b('ant','◀ Más nueva','',!v.i)+'<b>'+(v.i+1)+' de '+v.ids.length+'</b>'+b('sig','Más antigua ▶','',v.i>=v.ids.length-1):'')
     +(g.u?b('menos','−')+b('mas','+')+b('ent','Ver entera','',!v.z):'')+b('cor','Cambiar de pedido o línea','',v.va)+(exfJefe()?b('quita','Quitar esta foto','',v.va):'')+b('x','Cerrar',' pri')+'</div>'
-    +(v.cor?'<div class="filt" style="padding:10px 18px;margin:0;border-bottom:1px solid var(--line);align-items:flex-end"><label>Pedido<input type="text" id="exf-p" value="'+esc(v.np==null?f.p:v.np)+'"></label><label>Código o línea<input type="text" id="exf-l" value="'+esc(v.nl==null?f.l:v.nl)+'"></label>'+b('guarda',v.va?'Guardando…':'Guardar el cambio',' pri',v.va)+b('no','Dejarlo como está','',v.va)+'<span style="flex:1 1 220px">La foto no se borra: solo pasa al pedido y la línea que pongas.</span></div>':'')
+    +(v.cor?exfPanel(v,f,b):'')
+    +(v.ok?'<div class="aviso" style="margin:8px 18px;color:var(--ok)"><b>'+esc(v.ok)+'</b></div>':'')
     +(v.seg?'<div class="aviso" style="margin:8px 18px;font-size:18px">'+(function(n,de){ return n?'Si la quitas, '+(n===1?'queda <b>1 foto más</b>':'quedan <b>'+n+' fotos más</b>')+de+'.':'<b style="color:var(--bad)">Ojo: es la única foto'+de+'.</b> Si la quitas, no queda ninguna.'; })(exfGrupo(f).length-1,f.l?' de esta línea':' sin línea en este pedido')+'<p style="margin:10px 0 0"><b>¿Quitar esta foto?</b> '+b('quitasi',v.va?'Quitando…':'Sí, quitarla',' pri',v.va)+' '+b('no','No, dejarla','',v.va)+'</p></div>':'')
     +(v.err?'<div class="aviso" style="margin:8px 18px;color:var(--bad)"><b>'+esc(v.err)+'</b></div>':'')
     +'<div id="exf-c" style="flex:1;min-height:0;overflow:hidden;position:relative;background:#2b2523;display:flex;align-items:center;justify-content:center">'
@@ -8893,7 +8894,47 @@ function exfLupa(c,v){
   c.onpointercancel=function(){ p=null; exfColoca(); };
 }
 window.addEventListener('resize',function(){ if(EXF.ver) exfColoca(); });
-function exfApunta(){ var v=EXF.ver; if(v&&v.cor&&$('exf-p')){ v.np=$('exf-p').value; v.nl=$('exf-l').value; } }   // lo que se está escribiendo no se pierde al repintar
+// ── (v247) Cambiar una foto de línea (Joaquín, 28/12) ──
+// Se explica dónde está y se elige la línea de la lista. Si esa línea ya tiene fotos se pregunta: intercambiarlas o dejar todas.
+// Cambiar de línea solo cambia el nombre del fichero, que lleva un número propio: nunca pisa ni borra otra foto.
+function exfPedido(f){ return EX.P.filter(function(x){ return exfSuya(f,x); })[0]; }
+function exfTxL(l){ return 'línea '+l.id+' · '+(l.art?'('+l.art+') ':'')+l.des; }
+function exfVal(id){ return /^\d{1,10}$/.test(id)?'L'+id:id; }
+function exfEn(p,id,no){ return exfDe(p).filter(function(x){ return x!==no&&exfLineas(x,p).some(function(l){ return l.id===id; }); }); }
+function exfPanel(v,f,b){
+  var p=exfPedido(f), mis=p?exfLineas(f,p):[], una=mis.length===1?mis[0]:null, sel=v.sel==null?'?':v.sel, otro=!p||sel==='*', dis=v.va?' disabled':'';
+  var donde=!p?'Esta foto está apuntada al pedido <b>'+esc(f.p)+'</b>, que no aparece en las básculas. Escribe aquí el bueno.'
+    :'Esta foto está en '+(mis.length?'la <b>'+mis.map(function(l){ return esc(exfTxL(l)); }).join('</b> y la <b>')+'</b>':f.l?'el pedido '+esc(f.p)+' con «'+esc(f.l)+'», que no es ninguna de sus líneas':'el <b>pedido entero, sin línea</b>')+'. Si es de otra línea, elígela aquí:';
+  var h='<div style="padding:12px 18px;border-bottom:1px solid var(--line);font-size:16px"><div>'+donde+'</div>';
+  if(p) h+='<select id="exf-s"'+dis+' style="font:inherit;padding:8px;margin-top:8px;max-width:100%"><option value="?">Elige la línea…</option>'
+    +p.lin.filter(function(l){ return l!==una; }).map(function(l){ var n=exfEn(p,l.id,f).length; return '<option value="'+esc(l.id)+'"'+(sel===l.id?' selected':'')+'>'+esc(exfTxL(l).replace('l','L'))+(n?' · ya tiene '+(n===1?'1 foto':n+' fotos'):' · sin foto')+'</option>'; }).join('')
+    +(f.l?'<option value=""'+(sel===''?' selected':'')+'>Del pedido entero, sin línea</option>':'')+'<option value="*"'+(sel==='*'?' selected':'')+'>Es de otro pedido…</option></select>';
+  var fila=function(x){ return '<div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">'+x+b('no','Dejarla donde está','',v.va)+(v.va?'<b>Guardando…</b>':'')+'</div>'; };
+  if(otro) h+='<div class="filt" style="padding:0;margin:10px 0 0;border:0;align-items:flex-end"><label>Pedido<input type="text" id="exf-p"'+dis+' value="'+esc(v.np==null?(p?'':f.p):v.np)+'"></label><label>Código o línea<input type="text" id="exf-l"'+dis+' value="'+esc(v.nl==null?(p?'':f.l):v.nl)+'"></label></div><div style="margin-top:6px">Si allí ya hay fotos, se quedan todas.</div>'+fila(b('guarda','Guardar el cambio',' pri',v.va));
+  else if(sel==='') h+=fila(b('mueve','Dejarla en el pedido, sin línea',' pri',v.va));
+  else if(sel!=='?'){
+    var n=exfEn(p,sel,f).length, L='línea '+esc(sel);
+    if(!n) h+=fila(b('mueve','Pasarla a la '+L,' pri',v.va));
+    else h+='<div style="margin-top:10px"><b>La '+L+' ya tiene '+(n===1?'una foto':n+' fotos')+'.</b> No se pierde ninguna. '
+      +(una?'Si las intercambias, esta pasa a la '+L+' y '+(n===1?'la que hay allí':'las '+n+' que hay allí')+' a la línea '+esc(una.id)+'.':'')+'</div>'
+      +fila((una?b('inter','Intercambiarlas',' pri',v.va):'')+b('mueve',(n===1?'Dejar las dos':'Dejar todas')+' en la '+L,'',v.va));
+  }
+  return h+'</div>';
+}
+// Hace los cambios de uno en uno: t = [[foto,pedido,línea]…], la que se está viendo al final. Así, si se queda a medias, al repetir
+// se termina. Si falla, se pregunta al servidor cómo ha quedado de verdad: una respuesta perdida pudo hacerse.
+function exfMueve(t){
+  var paso=function(i){ return i>=t.length?Promise.resolve():exfPide({accion:'corregir',id:t[i][0].id,pedido:t[i][1],linea:t[i][2]}).then(function(){
+    var x=t[i]; EXF.l=EXF.l.map(function(y){ return y.id===x[0].id?Object.assign({},y,{p:x[1],l:x[2]}):y; }); EXF.t=Date.now(); return paso(i+1); }); };
+  return paso(0).catch(function(e){
+    return exfLee().then(function(){ EXF.t=Date.now();
+      var hay=function(x){ return EXF.l.filter(function(y){ return y.id===x[0].id; })[0]; }, bien=t.filter(function(x){ var y=hay(x); return y&&y.p===x[1]&&y.l===x[2]; }).length;
+      if(bien===t.length) return;
+      throw new Error((bien?'Se ha quedado a medias: '+(bien===1?'una foto ya ha':bien+' fotos ya han')+' cambiado de sitio y '+(t.length-bien===1?'falta una':'faltan '+(t.length-bien)):'No se ha cambiado nada')+(e.dicho?' ('+e.message+')':'')+'. No se ha perdido ninguna. Vuelve a intentarlo.');
+    },function(){ throw new Error('No ha habido respuesta y no se sabe si se ha cambiado. No se borra ninguna foto. Pulsa F5 para ver cómo ha quedado.'); });
+  });
+}
+function exfApunta(){ var v=EXF.ver; if(v&&v.cor&&$('exf-s')) v.sel=$('exf-s').value; if(v&&v.cor&&$('exf-p')){ v.np=$('exf-p').value; v.nl=$('exf-l').value; } }   // lo que se está escribiendo no se pierde al repintar
 function exfTrae(id){
   var ver=EXF.ver;
   exfPide({accion:'leer', id:id}).then(function(j){ var s=atob(j.b64), a=new Uint8Array(s.length); for(var i=0;i<s.length;i++) a[i]=s.charCodeAt(i);
@@ -8907,22 +8948,30 @@ function exfToca(e){
   if(a==='mas'||a==='menos') return exfAmplia(a==='mas'?1.6:1/1.6);
   if(a==='ent'){ v.z=null; return exfColoca(); }
   if(v.va) return;   // guardando
+  var fin=function(){ v.va=false; if(EXF.ver===v) exfPinta(); if(VISTA==='exped') exPinta(); };
   exfApunta();
-  var limpia=function(){ v.cor=v.seg=false; v.np=v.nl=null; v.err=''; };
+  var limpia=function(){ v.cor=v.seg=false; v.np=v.nl=v.sel=null; v.err=v.ok=''; };
   if(a==='ant'||a==='sig'){ v.i+=a==='sig'?1:-1; v.z=null; limpia(); }
   else if(a==='otra') delete EXF.img[f.id];
   else if(a==='cor'){ var c=!v.cor; limpia(); v.cor=c; }
   else if(a==='quita'){ var sg=!v.seg; limpia(); v.seg=sg; }
   else if(a==='no') limpia();
-  else if(a==='guarda'||a==='quitasi'){
-    var q=a==='quitasi', np=(v.np||'').trim().toUpperCase(), nl=(v.nl||'').trim().toUpperCase(); v.va=true; v.err='';
-    exfPide(q?{accion:'quitar',id:f.id}:{accion:'corregir',id:f.id,pedido:np,linea:nl}).then(function(){
+  else if(a==='quitasi'){
+    v.va=true; v.err='';
+    exfPide({accion:'quitar',id:f.id}).then(function(){
       EXF.l=EXF.l.filter(function(x){ return x.id!==f.id; });
-      if(q){ v.ids.splice(v.ids.indexOf(f.id),1); v.i=Math.max(0,Math.min(v.i,v.ids.length-1)); v.z=null; }
-      else { EXF.l.push(Object.assign({},f,{p:np,l:nl})); EXF.l.sort(function(x,y){ return y.t-x.t; }); }
-      limpia(); EXF.t=Date.now();
-    }).catch(function(e){ v.err='No se ha guardado'+(e.dicho?': '+e.message:'. Vuelve a intentarlo.'); })
-    .then(function(){ v.va=false; if(EXF.ver===v) exfPinta(); if(VISTA==='exped') exPinta(); });
+      v.ids.splice(v.ids.indexOf(f.id),1); v.i=Math.max(0,Math.min(v.i,v.ids.length-1)); v.z=null; limpia(); EXF.t=Date.now();
+    }).catch(function(e){ v.err='No se ha quitado'+(e.dicho?': '+e.message:'. Vuelve a intentarlo.'); }).then(fin);
+  }
+  else if(a==='guarda'||a==='mueve'||a==='inter'){
+    var p=exfPedido(f), np=a==='guarda'?(v.np||'').trim().toUpperCase():f.p, nl=a==='guarda'?(v.nl||'').trim().toUpperCase():exfVal(v.sel), t=[[f,np,nl]], de=a==='inter'&&exfLineas(f,p)[0].id;
+    if(a==='inter') t=exfEn(p,v.sel,f).map(function(x){ return [x,x.p,exfVal(de)]; }).concat(t);
+    v.va=true; v.err='';
+    exfMueve(t).then(function(){
+      var y=exfActual(), q=y&&exfPedido(y), L=q?exfLineas(y,q):[]; limpia(); if(!y) return;
+      v.ok='Hecho. Esta foto está ahora en '+(a==='guarda'?'el pedido '+np+(L.length?', ':''):L.length?'la ':'el pedido entero, sin línea')+L.map(exfTxL).join(' y ')+(t.length>1?', y '+(t.length===2?'la otra':'las otras '+(t.length-1))+' en la línea '+de:'')+'.';
+      if(!/^Fotos /.test(v.tit)){ v.tit=L.length===1?L[0].des:'Fotos del pedido '+y.p; v.ids=exfGrupo(y).map(function(x){ return x.id; }); v.i=v.ids.indexOf(y.id); }
+    }).catch(function(e){ v.err=e.message; }).then(fin);
   }
   exfPinta();
 }
