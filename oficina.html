@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v258';
+var VER = 'v259';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8378,6 +8378,9 @@ function exMonta(){
     exLista(d.avisos).forEach(function(a){ if(!a||typeof a!=='object') return; var id=exTx(a.caja_id), c=id?p.caj.filter(function(x){ return x.b===b&&x.id===id; })[0]:null; if(id&&!c) return;
       p.avi.push({b:b, c:c, op:exTx(a.operario), s:['a',b,exTx(a.hora),exTx(a.linea),id,exTx(a.tipo),exTx(a.texto)].join('|'), h:exFec(a.hora), l:exTx(a.linea), lo:exTx(a.lote), tx:exTx(a.texto)||'Aviso de '+(exTx(a.tipo)||'la báscula'), q:({qr:'leído con QR',tecleado:'lote tecleado'})[exTx(a.como)]||''}); });
   });
+  // (v259) Empezado de prueba y con todas las cajas borradas: no se está preparando, sigue pendiente (Joaquín, 28/12). Si además gestión lo ha quitado, se va, como cualquier pendiente
+  P.forEach(function(p){ if(p.est==='preparando'&&!p.caj.length) p.est='pendiente'; });
+  P=P.filter(function(p){ return p.est!=='pendiente'||p.eng!==false; });
   P.forEach(function(p){
     var bs=Object.keys(p.bas), pk={}; p.dos=bs.length>1; p.kg=0; p.ped=0; p.ke=0; p.et=p.caj.some(function(c){ return c.ke!=null; });
     if(p.est==='preparando' && p.eng===false) p.est='fuera';
@@ -8399,7 +8402,7 @@ function exMonta(){
   if(u){ var uf=exFec(u.escrito);
     u.pedidos.forEach(function(x){ var n=exTx(x.numero); if(!n) return;
       // Empezado, o terminado hace poco y aún sin quitar de gestión: ya está arriba
-      if((por[n]||[]).some(function(p){ return p.est==='preparando' || !uf || uf-p.ini<60*864e5; })) return;
+      if((por[n]||[]).some(function(p){ if(p.est==='pendiente') return p.eng!==false; return p.est==='preparando' || !uf || uf-p.ini<60*864e5; })) return;
       var p=exNuevo(x,'pendiente'); p.k=n+'|pend'; p.kg=0; p.ped=0; p.nb=0; p.ng=0; p.ns=0; exLista(x.lineas).forEach(function(l){ exLinea(p,l); }); p.lin.forEach(function(l){ p.ped+=l.ped; l.gr=!l.ped; }); P.push(p); }); }
   EX.P=P; EX.ult=null; EX.gest=u?{h:exFec(u.escrito),b:exTx(u.bascula).replace(/h$/i,'')}:null;
   todos.filter(function(t){ return !t.h; }).map(function(t){ return t.d; }).concat(u?[u]:[]).forEach(function(d){ var e=exFec(d.escrito); if(e&&(!EX.ult||e>EX.ult)) EX.ult=e; });
@@ -8724,7 +8727,7 @@ function exAnCo(p){ return '--co:'+(p.lin.reduce(function(a,x){ return Math.max(
 function exArt(l){ return (l.art?'<small style="color:var(--muted);white-space:nowrap;margin-right:7px">('+esc(l.art)+')</small> ':'')+esc(l.des||''); }
 function exDetalle(p){
   var fo=exfDe(p), bs=Object.keys(p.bas).sort(exNat), h='<div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start"><div><h2>Pedido '+esc(p.num)+'</h2><div>'+esc(p.nom)+(p.cod?' <span style="color:var(--muted)">('+esc(p.cod)+')</span>':'')+'</div><div>'+exEst(p)
-    +(bs.length?' en la '+esc(bs.map(exBas).join(' y la ')):'')+(p.fin?' · '+fDia(p.fin)+' '+fHora(p.fin):'')+'</div></div>'+'<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'
+    +(bs.length&&p.est!=='pendiente'?' en la '+esc(bs.map(exBas).join(' y la ')):'')+(p.fin?' · '+fDia(p.fin)+' '+fHora(p.fin):'')+'</div></div>'+'<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'
     +exfBoton(exfOrden(fo,p),'Fotos del pedido '+p.num,fo.length>1?'Ver las '+fo.length+' fotos':'Ver la foto')
     +(exfClave()?'<button class="btn" style="white-space:nowrap" data-masfoto="'+esc(p.k)+'">Añadir foto</button>':'')
     +(p.caj.length?'<button class="btn'+(EX.max?'':' pri')+'" style="white-space:nowrap" data-pk="'+esc(p.k)+'">Imprimir packing list</button>':'')

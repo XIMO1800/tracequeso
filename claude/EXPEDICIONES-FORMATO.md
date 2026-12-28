@@ -126,6 +126,7 @@ Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el f
 - Un fichero cortado o mal formado se avisa en pantalla y se queda lo anterior.
 - «No cuadra»: un pedido terminado cuyos bultos no son los pedidos o, en cualquier momento, una línea con más bultos de los pedidos. Si esa línea tiene cajas de las dos básculas, avisa de que puede estar pesada dos veces.
 - Las líneas con 0 cajas pedidas no dan ese aviso: sus bultos se cuentan aparte, como granel. Una línea con cajas que no está en `lineas` sí lo da.
+- **Pedido empezado que se queda sin cajas** (v259, pedido por Joaquín, 28/12/2026): `preparando` con `cajas` vacío en las dos básculas sale como pendiente. Si además `en_gestion` es `false`, no sale.
 - **Pedido a medias que desaparece de gestión** (`preparando` y `en_gestion: false`): sale como «Fuera de gestión», porque no se sabe si se facturó así o se anuló. Se ve en el histórico y no entra en los totales; se avisa de cuántos hay. Un pedido terminado que desaparece de gestión sigue como terminado.
 - **Pesos raros** (v216, pedido por Joaquín, 27/12/2026). Solo avisa. Los números están en `EX_RARO`:
   - Lo normal es la caja del medio (mediana) de la línea, desde 5 cajas. Una caja mal pesada no la mueve.
