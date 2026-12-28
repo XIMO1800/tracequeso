@@ -149,19 +149,19 @@ Todos los pedidos pendientes de gestión. Se reescribe entero cuando cambia el f
 - [ ] Instalar en las básculas la versión de Expediciones que escribe estos ficheros (v174, probada solo en simulación) y comprobar el primer pedido real. Los pedidos empezados antes no salen.
 - [ ] Preguntar a Bernardo si los números de pedido se repiten de un año a otro.
 - [ ] Avisos: que la báscula escriba `avisos` y verlos con un pedido real.
-- [ ] Fotos: hecha la primera prueba (abajo). Falta probarla con un pedido real y, si se queda, pasar las fotos al Servidor-i7.
+- [ ] Fotos: hecha la primera prueba (abajo). Probada por Joaquín con un pedido real ese día. Falta pasar las fotos al Servidor-i7.
 
 ## Fotos de la primera caja (en pruebas desde el 28/12/2026)
 
 Pedido por Joaquín el 28/12/2026: al hacer la primera caja, una foto con la etiqueta de la caja, el queso con su lote y el nutricional si lleva, en lugar de la etiqueta de papel. Sin inteligencia artificial, por el coste. Solo para él.
 
 - **Móvil (v741):** en «Expediciones: QR y fotos». Joaquín no quiere escribir nada (28/12/2026): con la línea abierta en la báscula, pulsa esa báscula, el móvil enseña el pedido y la línea en grande y hace la foto. Las que quiera por línea. Sin cobertura, la foto ya hecha espera en el móvil. Va sin reducir. Escribir pedido y código o línea queda de reserva. Las de hoy, pendientes o enviadas, se pueden quitar o repetir desde el móvil (v742, API 56); al repetir, la mala se quita después de subir la nueva.
-- **Cómo sabe la línea** (acordado con Expediciones; su parte, en la versión siguiente a la v182 y el buzón v3): la báscula publica sola la línea abierta en el buzón del QR, la renueva cada minuto, la borra al salir y caduca a los 3 minutos. El móvil pregunta `{"accion":"linea","clave":"…","mesa":"1","id":"FOTO-…"}` y recibe `{"ok":true,"estado":"linea","pedido":"40501","linea":"1","articulo":"445"}`, todo texto y sin cliente. Sin línea: `"estado":"no_espera"`. La foto se queda con esa respuesta. La línea va en el nombre como `L1`, para no confundirla con el artículo 1.
+- **Cómo sabe la línea** (acordado con Expediciones; su parte, en la versión siguiente a la v182 y el buzón v3): la báscula publica sola la línea abierta en el buzón del QR, la renueva cada minuto, la borra al salir y caduca a los 3 minutos. El móvil pregunta `{"accion":"linea","clave":"…","mesa":"1","id":"FOTO-…"}` y recibe `{"ok":true,"estado":"linea","pedido":"40501","linea":"1","articulo":"445"}`, todo texto. Desde la v744 el móvil acepta además `"cliente"` y `"nombre_articulo"`, opcionales, para enseñarlos en grande (Joaquín, 28/12/2026): solo se quedan en su móvil y no se mandan con la foto. Sin línea: `"estado":"no_espera"`. La foto se queda con esa respuesta. La línea va en el nombre como `L1`, para no confundirla con el artículo 1.
 - **Dónde se guarda:** carpeta privada «Fotos expediciones» del Drive de TraceQueso, por `gas/FotosPedido.gs` (API 54). Todo pide una clave propia, que solo sale por correo a Joaquín y, desde su oficina, a Irene (v240, API 55); ni en el repositorio ni en los hilos.
 - **Nombre:** `pedido-<número>-l<código o línea>-<AAAAMMDD-HHMMSS>-<id>.jpg`. Lleva todos los datos; no hay hoja ni fichero aparte.
 - **Oficina (v238):** se une por número de pedido (a menos de 60 días de su inicio) y por código de artículo; si ninguno coincide, por línea. Sin línea, o si no coincide, sale solo en el botón del pedido. Si el pedido no existe, avisa. Se puede corregir el número o quitar la foto (papelera de Drive, 30 días). Con varias de una línea, la más nueva sale primero y señalada como «Última»; no se oculta ninguna, porque puede haber varias buenas. Quitar en la oficina, solo Joaquín. Hace falta conectar cada ordenador con el enlace del correo.
 - **Cuánto duran:** no se borran solas; los 30 días son solo de las que se quitan. La lista enseña las de 120 días (`FOTOS_DIAS`). Joaquín necesita tener las de todo el año anterior para una auditoría: antes de abril de 2027 hay que ampliarlo o pasarlas al archivo de la red local, que es lo que prefiere.
-- **Pendiente:** probar con un pedido real; decidir si se bajan al Servidor-i7 (ver «dónde se guardan las fotos»).
+- **Pendiente:** decidir si se bajan al Servidor-i7 (ver «dónde se guardan las fotos»).
 
 ## Idea sin construir: que la oficina haga la comparación de etiquetas
 
