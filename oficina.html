@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v245';
+var VER = 'v246';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8836,7 +8836,7 @@ function exfSueltas(){ if(!EX.leido) return []; var h=Date.now(); return EXF.l.f
 function exfAviso(){
   var s=exfSueltas(), n=[]; s.forEach(function(f){ if(n.indexOf(f.p)<0) n.push(f.p); });
   return (EXF.err?'<div class="aviso">'+esc(EXF.err)+'</div>':'')
-    +(s.length?'<div class="aviso noprint"><b>'+(s.length>1?s.length+' fotos con un número de pedido que no está':'Una foto con un número de pedido que no está')+':</b> '+esc(n.slice(0,5).join(', '))+(n.length>5?'…':'')+' '+exfBoton(s,'Fotos sin pedido','Ver y corregir')+'</div>':'');
+    +(s.length?'<div class="aviso noprint"><b>'+(s.length>1?s.length+' fotos con un número de pedido que no está':'Una foto con un número de pedido que no está')+':</b> '+esc(n.slice(0,5).join(', '))+(n.length>5?'…':'')+' '+exfBoton(s,'Fotos sin pedido','Ver y cambiar')+'</div>':'');
 }
 
 // ── La foto en grande ──
@@ -8851,9 +8851,9 @@ function exfPinta(){
   w.innerHTML='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line)"><div style="flex:1 1 260px"><h2 style="margin:0;font-family:var(--display);font-size:24px">'+esc(v.tit)+(exfUltima(f)?' <span style="background:var(--ok);color:#fff;border-radius:6px;padding:2px 10px;font-size:18px;white-space:nowrap">Última</span>':'')+'</h2>'
     +'Pedido <b>'+esc(f.p)+'</b>'+exfLin(f.l)+' · '+fDia(d)+' <b>'+fHora(d)+'</b>'+(f.q?' · '+esc(f.q):'')+'</div>'
     +(v.ids.length>1?b('ant','◀ Más nueva','',!v.i)+'<b>'+(v.i+1)+' de '+v.ids.length+'</b>'+b('sig','Más antigua ▶','',v.i>=v.ids.length-1):'')
-    +(g.u?b('menos','−')+b('mas','+')+b('ent','Ver entera','',!v.z):'')+b('cor','Corregir')+b('x','Cerrar',' pri')+'</div>'
-    +(v.cor?'<div class="filt" style="padding:10px 18px;margin:0;border-bottom:1px solid var(--line);align-items:flex-end"><label>Pedido<input type="text" id="exf-p" value="'+esc(v.np==null?f.p:v.np)+'"></label><label>Código o línea<input type="text" id="exf-l" value="'+esc(v.nl==null?f.l:v.nl)+'"></label>'+b('guarda',v.va?'Guardando…':'Guardar',' pri',v.va)+'<span style="flex:1"></span>'+(exfJefe()?b('quita',v.seg?'Pulsa otra vez para quitarla':'Quitar esta foto','',v.va):'')+'</div>':'')
-    +(v.seg?'<div class="aviso" style="margin:8px 18px;font-size:18px">'+(function(n,de){ return n?'Si la quitas, '+(n===1?'queda <b>1 foto más</b>':'quedan <b>'+n+' fotos más</b>')+de+'.':'<b style="color:var(--bad)">Ojo: es la única foto'+de+'.</b> Si la quitas, no queda ninguna.'; })(exfGrupo(f).length-1,f.l?' de esta línea':' sin línea en este pedido')+'</div>':'')
+    +(g.u?b('menos','−')+b('mas','+')+b('ent','Ver entera','',!v.z):'')+b('cor','Cambiar de pedido o línea','',v.va)+(exfJefe()?b('quita','Quitar esta foto','',v.va):'')+b('x','Cerrar',' pri')+'</div>'
+    +(v.cor?'<div class="filt" style="padding:10px 18px;margin:0;border-bottom:1px solid var(--line);align-items:flex-end"><label>Pedido<input type="text" id="exf-p" value="'+esc(v.np==null?f.p:v.np)+'"></label><label>Código o línea<input type="text" id="exf-l" value="'+esc(v.nl==null?f.l:v.nl)+'"></label>'+b('guarda',v.va?'Guardando…':'Guardar el cambio',' pri',v.va)+b('no','Dejarlo como está','',v.va)+'<span style="flex:1 1 220px">La foto no se borra: solo pasa al pedido y la línea que pongas.</span></div>':'')
+    +(v.seg?'<div class="aviso" style="margin:8px 18px;font-size:18px">'+(function(n,de){ return n?'Si la quitas, '+(n===1?'queda <b>1 foto más</b>':'quedan <b>'+n+' fotos más</b>')+de+'.':'<b style="color:var(--bad)">Ojo: es la única foto'+de+'.</b> Si la quitas, no queda ninguna.'; })(exfGrupo(f).length-1,f.l?' de esta línea':' sin línea en este pedido')+'<p style="margin:10px 0 0"><b>¿Quitar esta foto?</b> '+b('quitasi',v.va?'Quitando…':'Sí, quitarla',' pri',v.va)+' '+b('no','No, dejarla','',v.va)+'</p></div>':'')
     +(v.err?'<div class="aviso" style="margin:8px 18px;color:var(--bad)"><b>'+esc(v.err)+'</b></div>':'')
     +'<div id="exf-c" style="flex:1;min-height:0;overflow:hidden;position:relative;background:#2b2523;display:flex;align-items:center;justify-content:center">'
     +(g.u?'<img alt="Foto del pedido '+esc(f.p)+'" src="'+g.u+'" draggable="false" style="position:absolute;top:0;left:0;max-width:none;transform-origin:0 0;visibility:hidden">'
@@ -8912,9 +8912,10 @@ function exfToca(e){
   if(a==='ant'||a==='sig'){ v.i+=a==='sig'?1:-1; v.z=null; limpia(); }
   else if(a==='otra') delete EXF.img[f.id];
   else if(a==='cor'){ var c=!v.cor; limpia(); v.cor=c; }
-  else if(a==='quita'&&!v.seg) v.seg=true;
-  else {
-    var q=a==='quita', np=v.np.trim().toUpperCase(), nl=v.nl.trim().toUpperCase(); v.va=true; v.err='';
+  else if(a==='quita'){ var sg=!v.seg; limpia(); v.seg=sg; }
+  else if(a==='no') limpia();
+  else if(a==='guarda'||a==='quitasi'){
+    var q=a==='quitasi', np=(v.np||'').trim().toUpperCase(), nl=(v.nl||'').trim().toUpperCase(); v.va=true; v.err='';
     exfPide(q?{accion:'quitar',id:f.id}:{accion:'corregir',id:f.id,pedido:np,linea:nl}).then(function(){
       EXF.l=EXF.l.filter(function(x){ return x.id!==f.id; });
       if(q){ v.ids.splice(v.ids.indexOf(f.id),1); v.i=Math.max(0,Math.min(v.i,v.ids.length-1)); v.z=null; }
