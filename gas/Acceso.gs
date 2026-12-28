@@ -170,3 +170,29 @@ function _accesoDeLlave(lista, llave) {
   if (!u.pin || _accesoHuella(u) !== d.h) return { ok: false, motivo: 'cambiado', error: 'Tu PIN ha cambiado: entra con el nuevo.' };
   return { ok: true, u: u };
 }
+
+// ── CUÁNTO SE USA TODAVÍA LA LISTA ANTIGUA  (28/12/2026, API 57) ──
+// Solo un número por día y la hora de la última vez: ni nombres ni aparatos. Sirve
+// para saber si quedan móviles sin la v739 antes de cerrar «tipo=operarios».
+// Es aproximado: dos peticiones a la vez pueden contar como una. Un móvil viejo
+// abierto pregunta cada 5 minutos, así que el número no es el de móviles.
+// Se consulta con ?tipo=usoLista. Quitarlo todo cuando la lista esté cerrada.
+function _accesoContarLista() {
+  try {
+    var props = PropertiesService.getScriptProperties(), ahora = new Date();
+    var u = JSON.parse(props.getProperty('ACCESO_USO_LISTA') || '{}');
+    var dia = Utilities.formatDate(ahora, 'Europe/Madrid', 'yyyy-MM-dd');
+    u[dia] = { n: ((u[dia] && u[dia].n) || 0) + 1, ult: Utilities.formatDate(ahora, 'Europe/Madrid', 'HH:mm') };
+    Object.keys(u).sort().slice(0, -14).forEach(function(k) { delete u[k]; });
+    props.setProperty('ACCESO_USO_LISTA', JSON.stringify(u));
+  } catch (e) {}   // contar nunca puede impedir que alguien entre
+}
+
+function accesoUsoLista() {
+  var u = {};
+  try { u = JSON.parse(PropertiesService.getScriptProperties().getProperty('ACCESO_USO_LISTA') || '{}'); } catch (e) {}
+  var dias = Object.keys(u).sort().reverse();
+  return 'Veces que se ha pedido la lista antigua de operarios\n\n' + (dias.length
+    ? dias.map(function(d) { return d.split('-').reverse().join('/') + ': ' + u[d].n + ' (la última a las ' + u[d].ult + ')'; }).join('\n')
+    : 'Ninguna desde que se cuenta (28/12/2026).');
+}
