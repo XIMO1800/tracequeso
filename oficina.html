@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v252';
+var VER = 'v253';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8551,7 +8551,7 @@ function exPintaEst(){ var e=$('ex-est'); if(!e) return;
   e.innerHTML=EX.leyendo?'Leyendo…':(EX.ult?'Último dato de las básculas: <b>'+fDia(EX.ult).slice(0,5)+' '+fHora(EX.ult)+'</b>':'')+(EX.leido?' · carpeta leída '+fDia(new Date(EX.leido)).slice(0,5)+' '+fHora(new Date(EX.leido)):''); }
 
 function vistaExped(){
-  EX.max=false;
+  exSitio(); EX.max=false;
   if(!exPermitido()){ ir('inicio'); return; }
   if($('ex-c') && document.activeElement && /^ex-(q|d|h|nota)$/.test(document.activeElement.id)){ exPinta(); return; }   // no cortar a quien está escribiendo
   $('t-tit').textContent='Expediciones'; $('t-sub').textContent='Pedidos de las básculas · las facturas siguen en gestión';
@@ -8562,6 +8562,10 @@ function vistaExped(){
       :'Este navegador no deja leer la carpeta. Ábrelo con <b>Chrome</b> o <b>Edge</b>.</p>')+'</div>'; return; }
   var T=[['hoy','Pedidos de hoy'],['his','Histórico'],['art','Por artículo'],['cli','Por cliente']];
   $('cont').innerHTML='<style>#ex-dos{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}#ex-izq{flex:1 1 560px;min-width:0}#ex-der{flex:1 1 440px;min-width:0;background:#fff;border:1px solid var(--line);padding:14px 16px}#ex-der h3{margin:14px 0 6px;font-family:var(--display);font-size:19px}#ex-der h2{margin:0;font-family:var(--display);font-size:24px}#ex-c tfoot td{padding:7px 8px;font-weight:700;background:var(--surface2)}#ex-c .fijo tr:hover td{background:transparent}#ex-c .fijo tr{cursor:default}#ex-c td.w{white-space:normal}#ex-c .tbl-wrap{max-height:none;overflow:auto}#ex-c thead th{cursor:default;position:static}#ex-c th,#ex-c td,#ex-caj th,#ex-caj td{text-align:center!important}#ex-c th.izq,#ex-c td.izq,#ex-caj th.izq,#ex-caj td.izq{text-align:left!important}#ex-caj td.izq{white-space:normal}#ex-caj th{white-space:normal;padding-left:5px;padding-right:5px}#ex-caj td{padding-left:5px;padding-right:5px}#ex-caj th.izq,#ex-caj td.izq{padding-left:10px}#ex-c .exNo,#ex-caj .exNo{font-family:var(--display);font-size:17px}#ex-der .exAr{display:flex;align-items:center;justify-content:space-between;gap:8px}#ex-c .der{text-align:right!important}#ex-izq .der{padding-right:12px!important}.exNu{display:flex;justify-content:space-between;gap:4px}.exNu span{flex:none;width:20px;text-align:left}.exAr .exNo{display:flex;align-items:baseline}.exAr small:first-child{flex:none;min-width:var(--co);text-align:right}#ex-der .exAr .btn{flex:none;padding:4px 8px;font-size:14px}#ex-der .exL td{vertical-align:middle}#ex-der .exL th,#ex-der .exL td{padding-left:4px;padding-right:4px}#ex-der .exL th:nth-child(2),#ex-der .exL td:nth-child(2){padding-left:12px}#ex-der .exL th{letter-spacing:.02em}#ex-izq td:nth-child(2):not(.izq),#ex-izq td:first-child{white-space:nowrap}#ex-izq th,#ex-izq td{padding-left:5px!important;padding-right:5px!important}#ex-izq td:first-child,#ex-izq th:first-child{padding-left:8px!important}#ex-c .ex-sub{font-weight:400;font-size:14px}.exF table{table-layout:fixed}#ex-c .exF th{white-space:normal;padding-left:3px;padding-right:3px}#ex-c .exF td{overflow-wrap:anywhere}#ex-der .exL td:nth-child(3),#ex-der .exL td:nth-child(4){white-space:nowrap}#ex-der .exN{font-weight:400;font-size:17px;color:var(--muted);margin-left:22px}.ex-papel,.exC,.exV,.exP{display:none}@media print{.ex-papel{display:block}.exP{display:inline}}'
+    // (v253) La página no se mueve: la rueda mueve solo las filas, con la cabecera y el total a la vista, y la ficha va aparte (Joaquín, 28/12). El alto lo pone exAlto
+    +'@media screen{#ex-c{margin-bottom:-28px}.exTo{width:0;min-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#ex-c .exS{display:flex;flex-direction:column;max-height:var(--exh)}#ex-c .exS>*{flex:none}#ex-c .exS>.tbl-wrap{flex:0 1 auto;min-height:0}#ex-c .exS thead th{position:sticky;top:0;z-index:2;box-shadow:0 1px 0 var(--line)}#ex-c .exS tfoot td{position:sticky;bottom:0;z-index:2;box-shadow:0 -1px 0 var(--line)}#ex-der:not(.max){box-sizing:border-box;max-height:var(--exh);overflow:auto}#ex-c.apila #ex-der:not(.max){max-height:none}}'
+    +'@media screen and (max-height:760px){.top{padding-top:5px;padding-bottom:5px}.top .sub{display:none}.cont{padding-top:8px}.kpis.mini{margin-bottom:6px}.kpis.mini .kpi{padding:2px 12px}.kpis.mini .kpi b{font-size:17px;line-height:1.2}.tabs{margin:2px 0 6px}.tabs button{padding:4px 16px}.filt{padding:5px 12px;margin-bottom:8px}.filt label{flex-direction:row;align-items:center;gap:8px}.filt input[type=search]{min-width:160px;width:160px}#ex-izq td{padding-top:4px;padding-bottom:4px}#ex-izq th{padding-top:5px;padding-bottom:5px}}'
+    +'@media screen and (min-width:1340px) and (max-width:1560px){#ex-izq{flex:1 1 640px}#ex-der:not(.max){flex:0 1 380px;padding:12px}#ex-izq table{font-size:14px}#ex-izq th{font-size:11.5px!important;letter-spacing:0}#ex-izq .exNo{font-size:16px}#ex-izq th,#ex-izq td{padding-left:3px!important;padding-right:3px!important}#ex-izq .der{padding-right:8px!important}}'
     // (v222) El pedido a pantalla completa: de izquierda a derecha, el pedido, los lotes y palets de la línea, y las cajas. Con menos ancho, las dos primeras van en una
     +'@media screen{#ex-der.max{position:fixed;top:0;left:0;right:0;bottom:0;z-index:60;border:0;border-top:5px solid var(--brand);padding:14px 20px;display:flex;flex-direction:column}#ex-der.max .exT{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:10px;border-top:1px solid var(--line);padding-top:12px}#ex-der.max .exAB{min-height:0;overflow:auto;display:flex;flex-direction:column;border-right:2px solid #b9aca4;padding-right:18px}#ex-der.max .exA{display:contents}#ex-der.max .exL{order:-2}#ex-der.max .exB{order:-1}#ex-der.max .exAB>*,#ex-der.max .exA>*{flex:none}#ex-der.max .exC,#ex-der.max .exV{display:block}#ex-der.max h2{font-size:30px}#ex-der.max h3{font-size:22px}#ex-der.max .exB h3:not(:first-child){margin-top:34px;padding-top:22px;border-top:2px solid #b9aca4}#ex-der.max .exL>h3:first-child{margin-top:0}#ex-der.max .exC{border:1px dashed var(--line);border-radius:10px}#ex-caj.max{z-index:61;box-shadow:none}}'
     +'@media screen and (min-width:1500px){#ex-der.max .exT{grid-template-columns:repeat(3,minmax(0,1fr))}#ex-der.max .exAB{display:contents}#ex-der.max .exA,#ex-der.max .exB{min-height:0;overflow:auto;order:0;border-right:2px solid #b9aca4;padding-right:18px}#ex-der.max .exA{display:flex;flex-direction:column}#ex-der.max .exB>div:not(.ex-papel)>h3:first-child{margin-top:0}}'
@@ -8608,9 +8612,24 @@ function exPinta(){
   if($('ex-r')){ var pr=EX.P.filter(function(p){ return p.porRev&&(EX.tab==='hoy'||exSale(p)&&exEnFechas(exDia(p))); }).length; $('ex-r').textContent='Por revisar ('+pr+')'; $('ex-r').className='btn'+(EX.est==='rev'?' pri':''); }
   // Se repinta cada minuto: no quitar el cursor a quien escribe la nota
   var a=document.activeElement, no=a&&a.id==='ex-nota'?[a.getAttribute('data-n'),a.selectionStart,a.selectionEnd]:null;
-  if(EX.tab==='art'||EX.tab==='cli') exPintaSuma(); else exPintaPedidos();
+  exSitio(); if(EX.tab==='art'||EX.tab==='cli') exPintaSuma(); else exPintaPedidos();
+  exAlto();
   if(!$('ex-der')) exPintaCajas(null);
   if(no&&$('ex-nota')&&$('ex-nota').getAttribute('data-n')===no[0]){ $('ex-nota').focus({preventScroll:true}); $('ex-nota').setSelectionRange(no[1],no[2]); }
+}
+// Por dónde iban la lista y la ficha, para dejarlas igual al pinchar otro pedido o al llegar datos. Con otra pestaña o búsqueda se empieza arriba
+function exLugar(){ return [EX.tab,EX.est,EX.q,EX.tab==='hoy'?'':EX.desde+EX.hasta].join('|'); }
+function exSitio(){
+  var a=document.querySelector('#ex-c .exS>.tbl-wrap'), b=$('ex-der'); if(!a) return;
+  EX.sitio={l:$('ex-c').getAttribute('data-l'), y:a.scrollTop, k:b?b.getAttribute('data-k'):'', d:b&&!EX.max&&!b.classList.contains('max')?b.scrollTop:EX.sitio?EX.sitio.d:0};
+}
+function exAlto(){
+  var c=$('ex-c'), a, b, s=EX.sitio; if(!c) return;
+  c.style.setProperty('--exh',Math.max(240,Math.floor(window.innerHeight-c.getBoundingClientRect().top-window.scrollY-12))+'px');
+  a=c.querySelector('.exS'); b=$('ex-der'); c.classList.toggle('apila',!!(a&&b&&!EX.max&&b.offsetTop>a.offsetTop+20));
+  c.setAttribute('data-l',exLugar()); if(!s||!a) return;
+  if(s.l===exLugar()) a.querySelector('.tbl-wrap').scrollTop=s.y;
+  if(b&&!EX.max&&s.k===b.getAttribute('data-k')) b.scrollTop=s.d;
 }
 function exTabla(cab, filas, pie, fijo){   // cab: [título, ancho %, 'i' a la izquierda, 'c' a la izquierda con la cabecera centrada, 'd' a la derecha]. Lo demás, centrado (Joaquín, 28/12)
   var cl=function(c){ return c[2]==='i'?' class="izq"':c[2]==='d'?' class="der"':c[2]==='r'?' class="num"':''; };
@@ -8625,11 +8644,12 @@ function exPintaPedidos(){
   // Al empezar un pendiente cambia su clave: se sigue por el número
   if(!p && EX.sel) p=l.filter(function(x){ return x.num===EX.sel.split('|')[0]; })[0];
   if(!p){ EX.max=false; p=l.filter(function(x){ return x.est==='preparando'; })[0]||l[0]; }
+  if(!EX.sel) EX.sel=p.k;   // el que se abre solo se queda, aunque luego empiecen otro
   var F=l.map(function(x){ if(suma(x)){ t[0]+=x.nb; t[4]+=x.ng; t[5]+=x.ns; t[1]+=x.ped; t[2]+=x.pal.length; t[3]+=x.kg; }
     return exFila(C,['<div class="exNu"><span'+(exfDe(x).length?' title="Tiene fotos">📷':'>')+'</span><b>'+esc(x.num)+'</b></div>'].concat(his?[fDia(exDia(x))]:[],['<span class="exNo">'+esc(x.nom||x.cod)+'</span>',exBul(x.nb,x.ped,x.ng,x.ns),x.pal.length||'',x.caj.length?exKg(x.kg):'',exEst(x)]),' data-exp="'+esc(x.k)+'"'+(x===p?' class="sel"':'')); });
   // Se repinta cada minuto: cada columna de la pantalla completa se queda por donde iba
   var de=$('ex-der'), va=p.k+'#'+EX.lin, S=EX.max&&de&&de.getAttribute('data-k')===p.k?['.exAB','.exA','.exB'].map(function(q){ var e=de.querySelector(q); return e&&(q!=='.exB'||de.getAttribute('data-v')===va)?[q,e.scrollTop]:null; }):[];
-  $('ex-c').innerHTML='<div id="ex-dos"><div id="ex-izq">'+exTabla(C,F,['Total'].concat(his?['']:[],[l.length+' pedido'+(l.length>1?'s':'')+(l.every(suma)?'':' (sin sumar los anulados ni los que salieron de gestión)'),exBul(t[0],t[1],t[4],t[5]),t[2],exKg(t[3]),'']))+'</div><div id="ex-der"'+(EX.max?' class="max"':'')+' data-k="'+esc(p.k)+'" data-v="'+esc(va)+'">'+exDetalle(p)+'</div></div>';
+  $('ex-c').innerHTML='<div id="ex-dos"><div id="ex-izq" class="exS">'+exTabla(C,F,['Total'].concat(his?['']:[],[(function(x){ return '<div class="exTo" title="'+esc(x)+'">'+esc(x)+'</div>'; })(l.length+' pedido'+(l.length>1?'s':'')+(t[4]?' · +'+fmtN(t[4])+' granel':'')+(t[5]?' · +'+fmtN(t[5])+' antiguos':'')+(l.every(suma)?'':' (sin sumar los anulados ni los que salieron de gestión)')),exBul(t[0],t[1],0,0),t[2],exKg(t[3]),'']))+'</div><div id="ex-der"'+(EX.max?' class="max"':'')+' data-k="'+esc(p.k)+'" data-v="'+esc(va)+'">'+exDetalle(p)+'</div></div>';
   S.forEach(function(x){ if(x) $('ex-der').querySelector(x[0]).scrollTop=x[1]; }); exPintaCajas(p);
 }
 function exNomPal(p,z){ return esc(z.n)+(p.dos?' <small>('+esc(exBas(z.b))+')</small>':''); }
@@ -8787,7 +8807,7 @@ function exPonCajas(){
   var r=a.getBoundingClientRect(), al=b.getBoundingClientRect().left>=r.right-2, m=$('main')?$('main').getBoundingClientRect().left:0;
   w.style.left=(al?r.left:m+12)+'px'; w.style.width=(al?r.width:window.innerWidth-m-36)+'px';
 }
-window.addEventListener('resize',function(){ exPonCajas(); });
+window.addEventListener('resize',function(){ if(VISTA==='exped'){ exSitio(); exAlto(); } exPonCajas(); });
 document.addEventListener('keydown',function(e){ if(e.key!=='Escape'||VISTA!=='exped') return; if(EX.pal){ EX.pal=''; exPinta(); } else if(EX.max){ EX.max=false; exPinta(); } });
 // Por artículo y por cliente: lo pesado en los pedidos terminados entre esas fechas (los anulados no cuentan)
 function exSuma(){
@@ -8802,7 +8822,7 @@ function exPintaSuma(){
   var l=exSuma(), t=[0,0], C=[['Código',14],[EX.tab==='cli'?'Cliente':'Artículo',42,'i'],['Pedidos',12,'r'],['Bultos',14,'r'],['Kilos',18,'r']];
   if(!l.length){ $('ex-c').innerHTML='<div class="vacio">No hay pedidos terminados en esas fechas'+(EX.q?' con esa búsqueda':'')+'.</div>'+exNotaFuera(); return; }
   var F=l.map(function(x){ t[0]+=x.n; t[1]+=x.kg; return exFila(C,['<b>'+esc(x.cod)+'</b>','<span class="exNo">'+esc(x.nom)+'</span>',Object.keys(x.ped).length,fmtN(x.n),exKg(x.kg)]); });
-  $('ex-c').innerHTML='<div style="max-width:1000px">'+exTabla(C,F,['Total','','',fmtN(t[0]),exKg(t[1])],1)+exNotaFuera()+'</div>';
+  $('ex-c').innerHTML='<div class="exS" style="max-width:1000px">'+exTabla(C,F,['Total','','',fmtN(t[0]),exKg(t[1])],1)+exNotaFuera()+'</div>';
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
