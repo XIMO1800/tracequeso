@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v259';
+var VER = 'v260';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -6980,6 +6980,7 @@ function pePintar(){
     var ls=(MAT.stock||[]).filter(function(s){ return nom && nrm(s.ARTICULO||s['ARTÍCULO']||s.articulo)===nrm(nom); });
     dl.innerHTML=ls.map(function(s){ var st=num(s['STOCK ACTUAL']); return '<option value="'+esc(String(s.LOTE||s.lote||''))+'">'+esc((s.PROVEEDOR||'')+' · queda '+fNum(st)+' '+(s.UNIDAD||''))+'</option>'; }).join('');
     inp.setAttribute('list','dl-lote-pe'); }; });
+  var _lit=$('cont').querySelector('[data-k="litros"]'); if(_lit) _lit.onchange=function(){ peLitrosCambio(_lit); };   // (v260)
   $('pe-volver').onclick=function(){ dosBotones('¿Salir del parte?','Si has cambiado algo y no has pulsado <b>Guardar cambios</b>, se pierde.','Salir sin guardar','Seguir editando', function(){ PE=null; VISTA_PE=false; vistaPartes(); }); };
   $('pe-imp').onclick=function(){ peRecoger(); imprimirHTML(PARTE_IMPR(PE.p)); };
   $('pe-guardar').onclick=$('pe-guardar2').onclick=function(){ peGuardar(false); };
@@ -6987,6 +6988,126 @@ function pePintar(){
   if($('pe-quitar')) $('pe-quitar').onclick=peQuitarVB;
   $('cont').querySelectorAll('[data-quita]').forEach(function(b){ b.onclick=function(){ peRecoger(); var x=b.getAttribute('data-quita').split('|'); (PE.p[x[0]]||[]).splice(+x[1],1); pePintar(); }; });
   $('cont').querySelectorAll('[data-mas]').forEach(function(b){ b.onclick=function(){ peRecoger(); var k=b.getAttribute('data-mas'); (PE.p[k]=PE.p[k]||[]).push({}); pePintar(); }; });
+}
+// ── RECALCULAR AL CAMBIAR LOS LITROS EN LA EDICIÓN (Joaquín, 28/12) ── INICIO COPIA
+// Calidad corrige los litros de un parte cerrado y sale una lista con lo que había y
+// lo que saldría. La pasteurización viene marcada; cuajo, auxiliares, fermentos y CO₂,
+// sin marcar. Solo cambia lo marcado, en el parte que se está editando: aquí no se toca
+// el estocaje. Este bloque es IGUAL en partes-fabricacion.html y en oficina.html: si se
+// cambia en uno, cambiarlo en el otro.
+function rlNum(v){ var x=parseFloat(String(v==null?'':v).replace(',','.')); return isNaN(x)?0:x; }
+function rlTxt(x){ return String(Math.round(x*100)/100).replace('.',','); }
+function rlEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+// «7.500» escrito con punto de miles son 7500 litros, no 7,5.
+function rlLimpiaLitros(t){ t=String(t==null?'':t).trim(); return /^\d{1,3}\.\d{3}$/.test(t)?t.replace('.',''):t; }
+function rlAlza5(n){ return n>0?Math.ceil(Math.round(n*1000)/1000/5)*5:0; }
+function rlSobre(nombre){ var m=String(nombre||'').toUpperCase().replace(/\s+/g,'').match(/^TA-?054\((\d+)\)/); return m?parseInt(m[1],10):0; }
+// Reparto de los sobres TA-054, con la misma regla que la cuba del quesero.
+function rlSobres(tams, dosis1000, litros){
+  var g=Math.max.apply(null,tams), q=Math.min.apply(null,tams), obj;
+  obj=(litros>=5500 && litros<=5800 && g>=50)?125:Math.round(litros*dosis1000/1000/q)*q;
+  var out={};
+  if(q<g){ out[g]=Math.floor(obj/g)*g; out[q]=Math.ceil((obj-out[g])/q)*q; } else out[g]=Math.round(obj/g)*g;
+  return out;
+}
+// Reparte un total entre las líneas de un mismo producto (una por lote): el ajuste va
+// al último lote. Si no le llega, se reparte en proporción: un lote que se usó no
+// puede quedarse a 0, que se perdería su trazabilidad.
+function rlReparte(ls, total){
+  var tot=ls.reduce(function(s,x){ return s+rlNum(x.consumo_total); },0), u=ls.length-1;
+  while(u>0 && !rlNum(ls[u].consumo_total)) u--;
+  var nv=rlNum(ls[u].consumo_total)+total-tot;
+  if(nv>0 || !total || !tot){ ls.forEach(function(x,i){ if(i===u || !total) x.consumo_total=total?Math.round(nv*100)/100:0; }); return; }
+  var puesto=0;
+  ls.forEach(function(x,i){ var c=i===u?total-puesto:Math.round(rlNum(x.consumo_total)*total/tot); if(i<=u){ x.consumo_total=Math.round(c*100)/100; puesto+=c; } });
+}
+// Devuelve [{t:nombre, a:antes, d:después, marcado, aviso, igual, pon:función}]
+function rlLineas(p, antes, ahora){
+  var out=[], pa=p.pasteurizacion||{};
+  function mete(t, a, d, u, cuadra, pon, marcado){ out.push({t:t, a:a+(u&&a!=='—'?' '+u:''), d:d+(u?' '+u:''), igual:a===d, aviso:!cuadra, marcado:!!marcado, pon:pon}); }
+  if(!(pa.cruda && !rlNum(pa.tiempo))){
+    var min=(ahora/15000*60).toFixed(1);
+    mete('Pasteurización', rlNum(pa.tiempo)?rlTxt(rlNum(pa.tiempo)):'—', rlTxt(+min), 'min', true, function(){ if(!p.pasteurizacion) p.pasteurizacion={}; p.pasteurizacion.tiempo=min; }, true);
+  }
+  function grupo(lista, etiqueta){
+    var orden=[], g={};
+    lista.forEach(function(x){ if(!x||!String(x.nombre||'').trim()) return; var k=rlSobre(x.nombre)?'TA-054':String(x.nombre).trim(); if(!g[k]){ g[k]=[]; orden.push(k); } g[k].push(x); });
+    orden.forEach(function(k){
+      var ls=g[k], tot=ls.reduce(function(s,x){ return s+rlNum(x.consumo_total); },0);
+      if(!(tot>0)) return;
+      if(k==='TA-054'){
+        var porTam={}; ls.forEach(function(x){ var t=rlSobre(x.nombre); (porTam[t]=porTam[t]||[]).push(x); });
+        var tams=Object.keys(porTam).map(Number), gr=Math.max.apply(null,tams);
+        var suma=function(t){ return porTam[t].reduce(function(s,x){ return s+rlNum(x.consumo_total); },0); };
+        var d=rlNum(porTam[gr][0].dosis_ml_1000L), esp=rlSobres(tams,d,antes);
+        var cuadra=gr>=50 && d>0 && tams.every(function(t){ return esp[t]===suma(t); });
+        if(!cuadra){ if(!(antes>0)) return; d=tot/antes*1000; }
+        var nv=rlSobres(tams,d,ahora);
+        var txt=function(f){ var s=0, q=[]; tams.slice().sort(function(a,b){ return b-a; }).forEach(function(t){ var c=f(t); s+=c; if(c>0) q.push(rlTxt(c/t)+' de '+t); }); return rlTxt(s)+' dosis'+(q.length?' ('+q.join(' + ')+')':''); };
+        mete(etiqueta+' · sobres TA-054', txt(suma), txt(function(t){ return nv[t]; }), '', cuadra, function(){ tams.forEach(function(t){ rlReparte(porTam[t], nv[t]); }); });
+        return;
+      }
+      var d1=rlNum(ls[0].dosis_ml_1000L), ok=d1>0 && Math.abs(rlAlza5(antes*d1/1000)-tot)<0.01;
+      if(!(d1>0)){ if(!(antes>0)) return; d1=tot/antes*1000; }
+      // Un añadido a mano que no va de 5 en 5 (12 g) no se redondea al alza: daría más con menos litros.
+      var n=(!ok && tot%5)?Math.round(ahora*d1/10)/100:rlAlza5(ahora*d1/1000);
+      mete(etiqueta+' · '+k+(ls.length>1?' ('+ls.length+' lotes)':''), rlTxt(tot), rlTxt(n), ls[0].unidad||'', ok, function(){ rlReparte(ls, n); });
+    });
+  }
+  grupo([p.cuajo].concat(p.cuajos_extra||[]), 'Cuajo');
+  grupo(p.auxiliares||[], 'Auxiliar');
+  grupo(p.fermentos||[], 'Fermento');
+  var co=p.co2||{}, ph=rlNum((p.aux_meta||{}).ph)||rlNum(co.ph_leche), seg=rlNum(co.tiempo_seg);
+  if(co.aplicado!==false && seg>0 && ph>6.48){
+    var f=function(l){ return Math.round((ph-6.48)*l*0.3); }, ns=f(ahora);
+    mete('CO₂', rlTxt(seg), rlTxt(ns), 's', !co.tiempo_manual && Math.abs(f(antes)-seg)<=1, function(){ p.co2.tiempo_seg=ns; });
+  }
+  return out;
+}
+function rlAbierta(){ return !!document.getElementById('rl-lista'); }
+// o: {p, antes, ahora, nota, listo:función al aceptar, volver:función si deja los litros como estaban}
+function rlAbrir(o){
+  if(rlAbierta()) return;
+  var todas=rlLineas(o.p, o.antes, o.ahora), ls=todas.filter(function(x){ return !x.igual; }), ig=todas.filter(function(x){ return x.igual; });
+  if(!ls.length){ o.listo(); return; }
+  var v=document.createElement('div'), t0=Date.now();
+  v.id='rl-lista';
+  v.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px';
+  v.innerHTML='<div style="background:#fff;color:#222;border-radius:12px;padding:18px;width:100%;max-width:520px;max-height:92vh;overflow:auto;box-sizing:border-box">'
+    +'<div style="font-size:18px;font-weight:800;color:#8B2A2A">Litros: '+rlTxt(o.antes)+' → '+rlTxt(o.ahora)+'</div>'
+    +'<div style="font-size:14px;margin:4px 0 10px">Marca lo que quieras cambiar. Lo que no marques se queda como está.</div>'
+    +ls.map(function(x,i){ return '<label style="display:flex;gap:12px;align-items:center;padding:10px;margin-bottom:6px;border:1px solid #e0d5c3;border-radius:8px;background:#FBF7EF;cursor:pointer">'
+      +'<input type="checkbox" data-i="'+i+'"'+(x.marcado?' checked':'')+' style="width:24px;height:24px;flex-shrink:0;margin:0;accent-color:#8B2A2A">'
+      +'<span style="flex:1;font-size:15px;text-transform:none;letter-spacing:0;font-weight:400;color:#222">'+rlEsc(x.t)+'<br><b>'+rlEsc(x.a)+' → '+rlEsc(x.d)+'</b>'
+      +(x.aviso?'<br><small style="color:#b45309">Lo que hay no sale de la cuenta con los litros de antes: puede estar puesto a mano.</small>':'')+'</span></label>'; }).join('')
+    +(ig.length?'<div style="font-size:13px;color:#777;margin:4px 0">No cambia: '+ig.map(function(x){ return rlEsc(x.t); }).join(', ')+'.</div>':'')
+    +'<div style="font-size:13px;color:#555;margin:8px 0 12px">'+rlEsc(o.nota)+'</div>'
+    +'<button type="button" data-b="ok" style="width:100%;padding:13px;border:none;border-radius:8px;background:#8B2A2A;color:#fff;font-size:16px;font-weight:700;cursor:pointer">Cambiar lo marcado</button>'
+    +'<button type="button" data-b="no" style="width:100%;padding:11px;margin-top:8px;border:1px solid #c9b9a6;border-radius:8px;background:#fff;color:#222;font-size:15px;cursor:pointer">Dejar los '+rlTxt(o.antes)+' litros de antes</button></div>';
+  document.body.appendChild(v);
+  v.onclick=function(ev){
+    var b=ev.target.closest('button'); if(!b || Date.now()-t0<350) return;   // el mismo toque que la abrió no cuenta
+    var m=[]; v.querySelectorAll('input[data-i]').forEach(function(c){ if(c.checked) m.push(ls[+c.getAttribute('data-i')]); });
+    v.remove();
+    if(b.getAttribute('data-b')==='no'){ o.volver(); return; }
+    m.forEach(function(x){ x.pon(); });
+    o.listo();
+  };
+}
+// ── RECALCULAR AL CAMBIAR LOS LITROS EN LA EDICIÓN ── FIN COPIA
+// Oficina: al cambiar los litros en el editor de partes.
+function peLitrosCambio(el){
+  if(!PE || rlAbierta()) return;
+  el.value=rlLimpiaLitros(el.value);
+  var p=PE.p, antes=rlNum(p.litros), ahora=rlNum(el.value);
+  if(!(ahora>0) || ahora===antes) return;
+  peRecoger();
+  var nota='Solo cambia la versión de Calidad. El original y el estocaje no se tocan.', av='el cuajo, los auxiliares, los fermentos y el CO₂ que marques cambian también el estocaje.';
+  if(!ptEsRev(p) && PE.soloOrig) nota='⚠️ Estás corrigiendo el ORIGINAL: '+av;
+  else if(!ptEsRev(p) && ptEsAdmin()) nota='Si lo guardas como revisión de Calidad, el original y el estocaje no se tocan. Si eliges corregir el ORIGINAL, '+av;
+  rlAbrir({p:p, antes:antes, ahora:ahora, nota:nota,
+    listo:function(){ var y=window.scrollY; pePintar(); window.scrollTo(0,y); },
+    volver:function(){ p.litros=antes; var e=$('cont').querySelector('[data-k="litros"]'); if(e) e.value=antes; }});
 }
 function peRecoger(){
   $('cont').querySelectorAll('[data-k]').forEach(function(el){
@@ -7026,6 +7147,7 @@ function peRevisada(){
   return r;
 }
 function peGuardar(trasFirma, cb){
+  if(rlAbierta()) return;   // (v260) primero, la lista de lo que cambia con los litros
   peRecoger();
   var e=PE.p, quien=(CU&&CU.n)||'';
   function hecho(msg){ PE.p=ptClon(PE.p); var b=$('pe-guardar'); if(b){ b.disabled=false; b.textContent='💾 Guardar cambios'; } if(cb) cb(); else { pePintar(); setTimeout(function(){ alert(msg); },50); } }
@@ -7064,6 +7186,7 @@ function peElegir(titulo, texto, ops, cb){
 }
 // Visto bueno de Calidad: firma manuscrita en un recuadro (ratón o dedo).
 function peFirmar(){
+  if(rlAbierta()) return;   // (v260)
   peRecoger();
   var falt=peValidar(PE.p);
   if(falt.length){ $('pe-err').innerHTML='No se puede firmar todavía. Revisa:<br>• '+falt.map(esc).join('<br>• '); $('pe-err').style.display='block'; window.scrollTo(0,0); return; }
