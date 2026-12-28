@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v254';
+var VER = 'v255';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8537,11 +8537,13 @@ function exCuadra(p){
 }
 function exEnFechas(d){ if(!d) return false; var k=isoDia(d); return (!EX.desde||k>=EX.desde)&&(!EX.hasta||k<=EX.hasta); }
 function exDeHoy(){ var h=isoDia(new Date()); return EX.P.filter(function(p){ return p.est==='pendiente'||p.est==='preparando'||(p.fin&&isoDia(p.fin)===h)||(p.est==='fuera'&&!p.ant&&isoDia(p.esc)===h); }); }
+// A prueba (Joaquín, 28/12): en Histórico y en los pedidos de un cliente, lo más reciente arriba. Para volver atrás: return ordN(+exDia(a),+exDia(b))
+function exReciente(a,b){ return (+exDia(b)||0)-(+exDia(a)||0); }
 function exLis(){
   // «Por revisar» en la pestaña de hoy saca también los de otros días: si no, lo de ayer se quedaría sin mirar
   var l=(EX.tab==='hoy'?(EX.est==='rev'?EX.P:exDeHoy()):EX.P.filter(function(p){ return exSale(p)&&exEnFechas(exDia(p)); })).filter(exCuadra);
   var o={terminado:0,anulado:0,fuera:0,preparando:1,pendiente:2};
-  return l.sort(function(a,b){ return EX.tab==='hoy'?(o[a.est]-o[b.est]||exNat(a.num,b.num)):ordN(+exDia(a),+exDia(b)); });
+  return l.sort(function(a,b){ return EX.tab==='hoy'?(o[a.est]-o[b.est]||exNat(a.num,b.num)):exReciente(a,b); });
 }
 // (v209) Joaquín, 26/12: con la agencia esperando, lo que importa es cuántas cajas faltan. Lo que sobra en una línea no tapa lo que falta en otra
 function exFaltan(p){ return p.est!=='preparando'?0:p.lin.reduce(function(t,l){ return t+Math.max(0,l.ped-l.n); },0); }
@@ -8642,7 +8644,7 @@ function exTabla(cab, filas, pie, fijo){   // cab: [título, ancho %, 'i' a la i
 function exFila(cab, v, at){ return '<tr'+(at||'')+'>'+v.map(function(x,i){ return '<td class="'+({i:'w izq',c:'w izq',d:'w der',r:'num'}[cab[i][2]]||'w')+'">'+x+'</td>'; }).join('')+'</tr>'; }
 // Con «y» (v254, Por cliente), los pedidos de ese cliente: la misma lista y la misma ficha que en Histórico
 function exPintaPedidos(y,cab){
-  var l=y?EX.P.filter(function(x){ return y.ped[x.k]; }).sort(function(a,b){ return ordN(+exDia(a),+exDia(b)); }):exLis(), his=!!y||EX.tab==='his'||EX.est==='rev', C=[['Pedido',7,'d']].concat(his?[['Fecha',8]]:[],[['Cliente',his?45:53,'i'],['Bultos',11,'r'],['Palets',6,'r'],['Kilos',10,'r'],['Estado',13]]);
+  var l=y?EX.P.filter(function(x){ return y.ped[x.k]; }).sort(exReciente):exLis(), his=!!y||EX.tab==='his'||EX.est==='rev', C=[['Pedido',7,'d']].concat(his?[['Fecha',8]]:[],[['Cliente',his?45:53,'i'],['Bultos',11,'r'],['Palets',6,'r'],['Kilos',10,'r'],['Estado',13]]);
   if(!l.length){ $('ex-c').innerHTML='<div class="vacio">'+(EX.est==='rev'&&!EX.q?'No queda ninguno por revisar.':EX.q||EX.est?'Nada con esa búsqueda.':his?'No hay pedidos terminados en esas fechas.':'No hay pedidos pendientes ni terminados hoy.')+'</div>'; return; }
   var p=l.filter(function(x){ return x.k===EX.sel; })[0], t=[0,0,0,0,0,0], suma=function(x){ return x.est!=='anulado'&&x.est!=='fuera'; };
   // Al empezar un pendiente cambia su clave: se sigue por el número
