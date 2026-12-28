@@ -8,7 +8,7 @@
 // Las fotos llevan el nombre del cliente, así que TODO va con una clave propia,
 // también mirar. No sirve el PIN, porque «tipo=operarios» todavía los entrega.
 // La clave se crea aquí la primera vez, se guarda en las propiedades del script
-// (FOTOS_CLAVE) y solo sale por correo a Joaquín. Nunca en el repositorio ni en
+// (FOTOS_CLAVE) y solo sale por correo: a Joaquín y, si él lo manda, a Irene. Nunca en el repositorio ni en
 // una respuesta. Para cambiarla: borrar FOTOS_CLAVE y volver a pedirla.
 //
 // Se guardan en «Fotos expediciones», carpeta privada del Drive, con el nombre
@@ -18,6 +18,7 @@
 // POST { _SHEET:'FOTO_PEDIDO', accion, clave, ... }
 //   pedir                                       → manda la clave por correo (sin clave)
 //   probar                                      → { ok }
+//   mandar                                      → { ok }   manda a Irene el enlace de la oficina (API 55)
 //   subir    pedido, linea, cuando, id, operario, b64 → { ok, id }   repetible sin duplicar
 //   listar                                      → { ok, data:[{id, nombre, quien, bytes}] }
 //   leer     id                                 → { ok, b64 }
@@ -28,6 +29,9 @@
 // OJO: no volver a una versión anterior a la API 54 con el móvil v740 o posterior:
 // el servidor viejo no conoce 'FOTO_PEDIDO' y apuntaría una fila en REGISTRO TOTAL.
 // ══════════════════════════════════════════════════════════════════════════
+// Joaquín, 28/12: el enlace de la oficina, también para Irene (lo usan ella y Belén).
+// El destinatario está fijo aquí y nunca se puede poner desde fuera.
+var FOTOS_CORREO_OFICINA = 'irene@quesoselhidalgo.com';
 var FOTOS_DIAS      = 120;               // lo que se enseña en la lista; las fotos no se borran
 var FOTOS_MAX_BYTES = 20 * 1024 * 1024;
 var FOTOS_WEB       = 'https://ximo1800.github.io/tracequeso/';
@@ -50,6 +54,7 @@ function _fotosResponder(p) {
   if (!clave || String(p.clave || '') !== clave) return _fotosMal('clave', 'La clave de las fotos no vale.');
 
   if (p.accion === 'probar')   return { ok: true };
+  if (p.accion === 'mandar')   return _fotosMandarOficina(clave);
   if (p.accion === 'subir')    return _fotosSubir(p);
   if (p.accion === 'listar')   return _fotosListar();
   if (p.accion === 'leer')     { var f = _fotosFichero(p.id); return f ? { ok: true, b64: Utilities.base64Encode(f.getBlob().getBytes()) } : _fotosMal('dato', 'Esa foto ya no está.'); }
@@ -77,6 +82,22 @@ function _fotosMandarClave() {
     + 'En el ordenador puede salir un aviso de que entres desde TraceQueso: es normal, ya ha quedado conectado.\n\n'
     + 'Si la aplicación no se conecta sola, copia el enlace y pégalo donde lo pide.\n\n'
     + 'Quien tenga este enlace puede ver las fotos: no lo reenvíes.');
+  return { ok: true };
+}
+
+// Solo desde un aparato que ya tiene la clave.
+function _fotosMandarOficina(clave) {
+  var props = PropertiesService.getScriptProperties(), ahora = Date.now();
+  if (ahora - Number(props.getProperty('FOTOS_CORREO_OFI') || 0) < 2 * 60000) return _fotosMal('espera', 'Ya se ha mandado hace un momento.');
+  MailApp.sendEmail(FOTOS_CORREO_OFICINA, 'TraceQueso: abre este enlace para ver las fotos de los pedidos',
+    'Hola, Irene:\n\n'
+    + 'Abre este enlace en tu ordenador, con el mismo navegador en el que usas TraceQueso:\n\n'
+    + FOTOS_WEB + 'oficina.html#fotos=' + clave + '\n\n'
+    + 'Tiene que salir «Fotos conectadas». Solo hay que hacerlo una vez en cada ordenador: Belén, en el suyo.\n\n'
+    + 'Si se abre en otro navegador, copia el enlace y pégalo en el de TraceQueso.\n\n'
+    + 'No lo reenvíes fuera de la oficina: quien lo tenga puede ver las fotos.\n\n'
+    + 'Lo manda Joaquín desde TraceQueso.');
+  props.setProperty('FOTOS_CORREO_OFI', String(ahora));
   return { ok: true };
 }
 
