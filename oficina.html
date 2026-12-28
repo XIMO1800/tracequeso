@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v251';
+var VER = 'v252';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8567,7 +8567,7 @@ function vistaExped(){
     +'@media screen and (min-width:1500px){#ex-der.max .exT{grid-template-columns:repeat(3,minmax(0,1fr))}#ex-der.max .exAB{display:contents}#ex-der.max .exA,#ex-der.max .exB{min-height:0;overflow:auto;order:0;border-right:2px solid #b9aca4;padding-right:18px}#ex-der.max .exA{display:flex;flex-direction:column}#ex-der.max .exB>div:not(.ex-papel)>h3:first-child{margin-top:0}}'
     +'@media screen and (max-width:1000px){#ex-der.max .exT{grid-template-columns:minmax(0,1fr)}#ex-der.max .exC{display:none}}'
     +'#ex-caj{position:fixed;top:78px;bottom:12px;z-index:8;background:#fff;border:1.5px solid var(--brand);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden}#ex-caj[hidden]{display:none}#ex-caj .ca{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;padding:10px 14px;border-bottom:1px solid var(--line)}#ex-caj h2{margin:0;font-family:var(--display);font-size:22px}#ex-caj .cu{flex:1;min-height:0;overflow:auto;outline:none}#ex-caj .tbl-wrap{max-height:none;overflow:visible;border:0;border-radius:0}#ex-caj thead th{cursor:default}#ex-caj tbody tr{cursor:default}</style>'
-    +'<div class="noprint" style="display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><span id="ex-est" style="color:var(--muted)"></span><span style="flex:1"></span><button class="btn" onclick="exActualizar(true)">Actualizar</button><button class="btn" onclick="exCSV()">Descargar Excel</button><button class="btn" onclick="exCarpeta()">Cambiar la carpeta</button>'+(!exfClave()&&exfJefe()?'<button class="btn" onclick="exfConectar()">Conectar las fotos</button>':exfJefe()?'<button class="btn" onclick="exfMandar()">Dar las fotos a Irene</button>':'')+'</div>'
+    +'<div class="noprint" style="display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><span id="ex-est" style="color:var(--muted)"></span><span style="flex:1"></span><button class="btn" onclick="exActualizar(true)">Actualizar</button><button class="btn" onclick="exCSV()">Descargar Excel</button>'+(!exfClave()&&exfJefe()?'<button class="btn" onclick="exfConectar()">Conectar las fotos</button>':'')+'</div>'
     +'<div id="ex-av"></div><div id="ex-k"></div>'
     +'<div class="tabs">'+T.map(function(t){ return '<button data-ex="'+t[0]+'" class="'+(EX.tab===t[0]?'on':'')+'">'+t[1]+'</button>'; }).join('')+'</div>'
     +'<div class="filt">'+(EX.tab==='hoy'?'':'<label>Desde<input type="date" id="ex-d" value="'+esc(EX.desde)+'"></label><label>Hasta<input type="date" id="ex-h" value="'+esc(EX.hasta)+'"></label>')
@@ -8598,7 +8598,8 @@ function vistaExped(){
 function exPinta(){
   exPintaEst(); if(!$('ex-c')) return;
   exfCarga();
-  $('ex-av').innerHTML=(EX.err?'<div class="aviso">'+esc(EX.err)+'</div>':'')
+  // «Cambiar la carpeta» solo sale aquí, cuando hace falta (Joaquín, 28/12)
+  $('ex-av').innerHTML=(EX.err||!EX.dir&&window.showDirectoryPicker?'<div class="aviso">'+esc(EX.err||'Este ordenador no tiene elegida la carpeta de los pedidos.')+' <button class="btn" onclick="exCarpeta()">'+(EX.dir?'Cambiar':'Elegir')+' la carpeta</button></div>':'')
     +(EX.dir&&EX.permiso!=='granted'&&!EX.leyendo?'<div class="aviso" style="cursor:pointer;font-size:1.05rem" onclick="exActualizar(true)"><b>Pulsa aquí para leer los pedidos nuevos.</b> El navegador pide permiso cada vez que se abre.</div>':'')
     +(EX.malos.length?'<div class="aviso"><b>'+EX.malos.length+' fichero'+(EX.malos.length>1?'s':'')+' sin leer.</b> '+esc(EX.malos.slice(0,3).join(' · '))+(EX.malos.length>3?'…':'')+'</div>':'')+exfAviso();
   var hoy=isoDia(new Date()), D=exDeHoy(), n=function(e){ return D.filter(function(p){ return p.est===e; }).length; }, bu=0, kg=0;
@@ -9007,17 +9008,6 @@ document.addEventListener('keydown',function(e){
 
 // (v240) Solo Joaquín puede quitar una foto; los demás, verlas y corregir el número
 function exfJefe(){ return !!CU&&nrm(CU.n).replace('Í','I')==='JOAQUIN'; }
-// El enlace para el ordenador de Irene y de Belén. A quién va está fijo en el servidor (gas/FotosPedido.gs)
-function exfMandar(){
-  var d=document.createElement('div'); d.className='noprint'; d.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:300;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center';
-  d.innerHTML='<div class="card" style="max-width:520px;margin:16px"><h3>Dar las fotos a Irene</h3><p>Se manda un correo a <b>irene@quesoselhidalgo.com</b> con el enlace para ver las fotos. Irene y Belén lo abren una vez, cada una en su ordenador.</p><p data-m style="font-weight:700"></p><p><button class="btn pri" data-c="si">Mandar el correo</button> <button class="btn" data-c="x">Cerrar</button></p></div>';
-  var m=function(t){ d.querySelector('[data-m]').textContent=t; };
-  d.onclick=function(e){ var c=e.target.getAttribute('data-c'), b=e.target; if(c==='x') return d.remove(); if(c!=='si') return;
-    b.disabled=true; m('Enviando…');
-    exfPide({accion:'mandar'}).then(function(){ m('Enviado a Irene.'); b.remove(); }).catch(function(x){ m(x.dicho?x.message:'No ha habido respuesta. Pregunta a Irene si le ha llegado antes de repetir.'); b.disabled=false; }); };
-  document.body.appendChild(d);
-}
-
 // ── (v243) Añadir una foto desde un fichero (Joaquín, 28/12): la que llega por WhatsApp o correo ──
 // Queda apuntado quién la añadió. Con el mismo id aunque se repita el envío, para que no salga dos veces
 function exfMas(k){
