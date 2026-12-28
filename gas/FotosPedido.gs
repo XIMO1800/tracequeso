@@ -1,0 +1,149 @@
+// ══════════════════════════════════════════════════════════════════════════
+// FOTOS DE LOS PEDIDOS DE EXPEDICIONES  (28/12/2026, API 54)
+// ──────────────────────────────────────────────────────────────────────────
+// Joaquín, 28/12: al hacer la primera caja se le hace una foto (etiqueta de la
+// caja, queso con su lote, nutricional) y se ve al abrir el pedido en la
+// oficina, en lugar de guardar la etiqueta de papel. En pruebas, solo él.
+//
+// Las fotos llevan el nombre del cliente, así que TODO va con una clave propia,
+// también mirar. No sirve el PIN, porque «tipo=operarios» todavía los entrega.
+// La clave se crea aquí la primera vez, se guarda en las propiedades del script
+// (FOTOS_CLAVE) y solo sale por correo a Joaquín. Nunca en el repositorio ni en
+// una respuesta. Para cambiarla: borrar FOTOS_CLAVE y volver a pedirla.
+//
+// Se guardan en «Fotos expediciones», carpeta privada del Drive, con el nombre
+//   pedido-<número>-l<artículo o línea>-<AAAAMMDD-HHMMSS>-<id>.jpg
+// El nombre lleva todos los datos: no se toca ninguna hoja, ni hace falta candado.
+//
+// POST { _SHEET:'FOTO_PEDIDO', accion, clave, ... }
+//   pedir                                       → manda la clave por correo (sin clave)
+//   probar                                      → { ok }
+//   subir    pedido, linea, cuando, id, operario, b64 → { ok, id }   repetible sin duplicar
+//   listar                                      → { ok, data:[{id, nombre, quien, bytes}] }
+//   leer     id                                 → { ok, b64 }
+//   corregir id, pedido, linea                  → { ok, nombre }
+//   quitar   id                                 → { ok }   a la papelera de Drive (30 días)
+// Si no: { ok:false, motivo, error }. Motivos: 'clave', 'espera', 'dato', 'error'.
+//
+// OJO: no volver a una versión anterior a la API 54 con el móvil v740 o posterior:
+// el servidor viejo no conoce 'FOTO_PEDIDO' y apuntaría una fila en REGISTRO TOTAL.
+// ══════════════════════════════════════════════════════════════════════════
+var FOTOS_DIAS      = 120;               // lo que se enseña en la lista; las fotos no se borran
+var FOTOS_MAX_BYTES = 20 * 1024 * 1024;
+var FOTOS_WEB       = 'https://ximo1800.github.io/tracequeso/';
+var FOTOS_NOMBRE    = /^pedido-([\w.]+)-l(\w*)-(\d{8}-\d{6})-(\w+)\.jpg$/;
+
+function gestionarFotoPedido(p) {
+  var r;
+  try { r = _fotosResponder(p || {}); }
+  catch (e) { r = { ok: false, motivo: 'error', error: 'El servidor no ha podido hacerlo: ' + String(e && e.message || e) }; }
+  r.apiVer = API_VERSION;
+  return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function _fotosMal(motivo, error) { return { ok: false, motivo: motivo, error: error }; }
+
+function _fotosResponder(p) {
+  if (p.accion === 'pedir') return _fotosMandarClave();
+
+  var clave = PropertiesService.getScriptProperties().getProperty('FOTOS_CLAVE');
+  if (!clave || String(p.clave || '') !== clave) return _fotosMal('clave', 'La clave de las fotos no vale.');
+
+  if (p.accion === 'probar')   return { ok: true };
+  if (p.accion === 'subir')    return _fotosSubir(p);
+  if (p.accion === 'listar')   return _fotosListar();
+  if (p.accion === 'leer')     { var f = _fotosFichero(p.id); return f ? { ok: true, b64: Utilities.base64Encode(f.getBlob().getBytes()) } : _fotosMal('dato', 'Esa foto ya no está.'); }
+  if (p.accion === 'corregir') return _fotosCorregir(p);
+  if (p.accion === 'quitar')   { var q = _fotosFichero(p.id); if (q) q.setTrashed(true); return { ok: true }; }
+  return _fotosMal('dato', 'Petición desconocida.');
+}
+
+// Lo puede pedir cualquiera, pero solo le llega a Joaquín, y como mucho cada 5 minutos.
+function _fotosMandarClave() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return _fotosMal('espera', 'El servidor está ocupado. Inténtalo otra vez.');
+  var clave;
+  try {
+    var props = PropertiesService.getScriptProperties(), ahora = Date.now();
+    if (ahora - Number(props.getProperty('FOTOS_CORREO') || 0) < 5 * 60000) return _fotosMal('espera', 'Ya se ha mandado hace un momento. Mira tu correo.');
+    clave = props.getProperty('FOTOS_CLAVE');
+    if (!clave) { clave = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); props.setProperty('FOTOS_CLAVE', clave); }
+    props.setProperty('FOTOS_CORREO', String(ahora));
+  } finally { lock.releaseLock(); }
+  MailApp.sendEmail(CORREO_AVISO_TIERNOS, 'TraceQueso: enlace para las fotos de los pedidos',
+    'Abre el enlace una sola vez en cada aparato.\n\n'
+    + 'En el móvil:\n' + FOTOS_WEB + '#fotos=' + clave + '\n\n'
+    + 'En el ordenador de la oficina:\n' + FOTOS_WEB + 'oficina.html#fotos=' + clave + '\n\n'
+    + 'En el ordenador puede salir un aviso de que entres desde TraceQueso: es normal, ya ha quedado conectado.\n\n'
+    + 'Si la aplicación no se conecta sola, copia el enlace y pégalo donde lo pide.\n\n'
+    + 'Quien tenga este enlace puede ver las fotos: no lo reenvíes.');
+  return { ok: true };
+}
+
+function _fotosCarpeta() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('FOTOS_CARPETA');
+  if (id) return id;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) throw new Error('ocupado, inténtalo otra vez');
+  try {
+    id = props.getProperty('FOTOS_CARPETA');
+    if (!id) { id = DriveApp.createFolder('Fotos expediciones').getId(); props.setProperty('FOTOS_CARPETA', id); }
+  } finally { lock.releaseLock(); }
+  return id;
+}
+
+// Solo ficheros de esa carpeta: con el ID de otro fichero del Drive no se entrega ni se toca nada.
+function _fotosFichero(id) {
+  id = String(id || '');
+  if (!/^[A-Za-z0-9_-]{10,}$/.test(id)) return null;
+  var f, carpeta = _fotosCarpeta();
+  try { f = DriveApp.getFileById(id); } catch (e) { return null; }
+  if (f.isTrashed()) return null;
+  var padres = f.getParents();
+  while (padres.hasNext()) if (padres.next().getId() === carpeta) return f;
+  return null;
+}
+
+function _fotosNombre(pedido, linea, cuando, id) {
+  var n = 'pedido-' + String(pedido || '').trim() + '-l' + String(linea || '').trim() + '-' + cuando + '-' + id + '.jpg';
+  return n.length <= 120 && FOTOS_NOMBRE.test(n) ? n : '';
+}
+
+function _fotosSubir(p) {
+  var nombre = _fotosNombre(p.pedido, p.linea, p.cuando, p.id);
+  if (!nombre) return _fotosMal('dato', 'El número de pedido o el artículo no valen.');
+  var b64 = String(p.b64 || '');
+  if (b64.slice(0, 3) !== '/9j') return _fotosMal('dato', 'Eso no es una foto.');
+  if (b64.length * 0.75 > FOTOS_MAX_BYTES) return _fotosMal('dato', 'La foto pesa demasiado.');
+  var carpeta = _fotosCarpeta();
+  // El móvil repite el envío si no le llega la respuesta: la misma foto no se guarda dos veces.
+  var ya = Drive.Files.list({ q: "'" + carpeta + "' in parents and trashed = false and name = '" + nombre + "'", fields: 'files(id)' }).files || [];
+  if (ya.length) return { ok: true, id: ya[0].id };
+  var f = DriveApp.getFolderById(carpeta).createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', nombre));
+  var quien = String(p.operario || '').trim().slice(0, 40);
+  if (quien) { try { f.setDescription(quien); } catch (e) {} }
+  return { ok: true, id: f.getId() };
+}
+
+function _fotosListar() {
+  var desde = new Date(Date.now() - FOTOS_DIAS * 864e5).toISOString(), o = [], pag = null, r;
+  do {
+    r = Drive.Files.list({
+      q: "'" + _fotosCarpeta() + "' in parents and trashed = false and createdTime > '" + desde + "'",
+      orderBy: 'createdTime desc', pageSize: 1000, pageToken: pag || undefined,
+      fields: 'nextPageToken, files(id, name, description, size)'
+    });
+    (r.files || []).forEach(function(f) { if (FOTOS_NOMBRE.test(f.name)) o.push({ id: f.id, nombre: f.name, quien: f.description || '', bytes: Number(f.size) || 0 }); });
+    pag = r.nextPageToken;
+  } while (pag && o.length < 10000);
+  return { ok: true, data: o };
+}
+
+function _fotosCorregir(p) {
+  var f = _fotosFichero(p.id), m = f && FOTOS_NOMBRE.exec(f.getName());
+  if (!m) return _fotosMal('dato', 'Esa foto ya no está.');
+  var nombre = _fotosNombre(p.pedido, p.linea, m[3], m[4]);
+  if (!nombre) return _fotosMal('dato', 'El número de pedido o el artículo no valen.');
+  f.setName(nombre);
+  return { ok: true, nombre: nombre };
+}

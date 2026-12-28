@@ -10,3 +10,5 @@ lo sube con clasp y hace «Nueva versión» sobre la MISMA implementación
   Script a la rama `apps-script-actual`, para comparar.
 - OJO: clasp sustituye el proyecto ENTERO por esta carpeta. Un archivo que
   esté en el Apps Script y no aquí, se borra.
+- `FotosPedido.gs` (API 54): fotos de los pedidos, con clave propia. No volver a
+  una API anterior a la 54: el móvil v740 apuntaría filas en REGISTRO TOTAL.
