@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v241';
+var VER = 'v242';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8819,11 +8819,11 @@ function exfDe(p){ return EXF.l.filter(function(f){ return exfSuya(f,p); }); }
 function exfLineas(f,p){ if(!f.l) return []; var c=exfCod(f.l), a=p.lin.filter(function(l){ return l.art&&exfCod(l.art)===c; }); if(!a.length) c=exfCod(c.replace(/^L(?=\d)/,'')); return a.length?a:p.lin.filter(function(l){ return exfCod(l.id)===c; }); }
 function exfLin(l){ return !l?'':/^L\d/.test(l)?' · línea <b>'+esc(l.slice(1))+'</b>':' · código o línea <b>'+esc(l)+'</b>'; }
 // (v241) Joaquín, 28/12: si hay varias de una línea, la buena suele ser la última. Salen de la más nueva a la más antigua y esa va señalada
-function exfUltima(f){
+function exfGrupo(f){   // las de su misma línea, con ella
   var p=EX.P.filter(function(x){ return exfSuya(f,x); })[0], de=function(x){ var l=p?exfLineas(x,p):[]; return l.length?l.map(function(z){ return z.id; }).join('|'):'?'+exfCod(x.l); }, k=de(f);
-  var g=EXF.l.filter(function(x){ return (p?exfSuya(x,p):exfCod(x.p)===exfCod(f.p))&&de(x)===k; });
-  return g.length>1&&g[0]===f;
+  return EXF.l.filter(function(x){ return (p?exfSuya(x,p):exfCod(x.p)===exfCod(f.p))&&de(x)===k; });
 }
+function exfUltima(f){ var g=exfGrupo(f); return g.length>1&&g[0]===f; }
 function exfBoton(l,tit,tx){ return l.length?'<button class="btn noprint" style="white-space:nowrap" data-foto="'+esc(l.map(function(f){ return f.id; }).join(','))+'" data-ft="'+esc(tit)+'">📷 '+tx+'</button>':''; }
 function exfSueltas(){ if(!EX.leido) return []; var h=Date.now(); return EXF.l.filter(function(f){ return h-f.t<45*864e5&&!EX.P.some(function(p){ return exfSuya(f,p); }); }); }
 function exfAviso(){
@@ -8846,6 +8846,7 @@ function exfPinta(){
     +(v.ids.length>1?b('ant','◀ Más nueva','',!v.i)+'<b>'+(v.i+1)+' de '+v.ids.length+'</b>'+b('sig','Más antigua ▶','',v.i>=v.ids.length-1):'')
     +(g.u?b('gr',v.gr?'Ajustar a la pantalla':'Tamaño real'):'')+b('cor','Corregir')+b('x','Cerrar',' pri')+'</div>'
     +(v.cor?'<div class="filt" style="padding:10px 18px;margin:0;border-bottom:1px solid var(--line);align-items:flex-end"><label>Pedido<input type="text" id="exf-p" value="'+esc(v.np==null?f.p:v.np)+'"></label><label>Código o línea<input type="text" id="exf-l" value="'+esc(v.nl==null?f.l:v.nl)+'"></label>'+b('guarda',v.va?'Guardando…':'Guardar',' pri',v.va)+'<span style="flex:1"></span>'+(exfJefe()?b('quita',v.seg?'Pulsa otra vez para quitarla':'Quitar esta foto','',v.va):'')+'</div>':'')
+    +(v.seg?'<div class="aviso" style="margin:8px 18px;font-size:18px">'+(function(n,de){ return n?'Si la quitas, '+(n===1?'queda <b>1 foto más</b>':'quedan <b>'+n+' fotos más</b>')+de+'.':'<b style="color:var(--bad)">Ojo: es la única foto'+de+'.</b> Si la quitas, no queda ninguna.'; })(exfGrupo(f).length-1,f.l?' de esta línea':' sin línea en este pedido')+'</div>':'')
     +(v.err?'<div class="aviso" style="margin:8px 18px;color:var(--bad)"><b>'+esc(v.err)+'</b></div>':'')
     +'<div style="flex:1;min-height:0;overflow:auto;background:#2b2523;'+(v.gr?'':'display:flex;align-items:center;justify-content:center')+'">'
     +(g.u?'<img data-f="gr" alt="Foto del pedido '+esc(f.p)+'" src="'+g.u+'" style="'+(v.gr?'cursor:zoom-out;display:block;max-width:none':'cursor:zoom-in;max-width:100%;max-height:100%;object-fit:contain')+'">'
