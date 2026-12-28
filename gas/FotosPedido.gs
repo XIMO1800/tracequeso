@@ -23,7 +23,7 @@
 //   listar                                      → { ok, data:[{id, nombre, quien, bytes}] }
 //   leer     id                                 → { ok, b64 }
 //   corregir id, pedido, linea                  → { ok, nombre }
-//   quitar   id                                 → { ok }   a la papelera de Drive (30 días)
+//   quitar   id, o los mismos datos con que se subió (pedido, linea, cuando, u) → { ok }   a la papelera de Drive (30 días)
 // Si no: { ok:false, motivo, error }. Motivos: 'clave', 'espera', 'dato', 'error'.
 //
 // OJO: no volver a una versión anterior a la API 54 con el móvil v740 o posterior:
@@ -59,7 +59,7 @@ function _fotosResponder(p) {
   if (p.accion === 'listar')   return _fotosListar();
   if (p.accion === 'leer')     { var f = _fotosFichero(p.id); return f ? { ok: true, b64: Utilities.base64Encode(f.getBlob().getBytes()) } : _fotosMal('dato', 'Esa foto ya no está.'); }
   if (p.accion === 'corregir') return _fotosCorregir(p);
-  if (p.accion === 'quitar')   { var q = _fotosFichero(p.id); if (q) q.setTrashed(true); return { ok: true }; }
+  if (p.accion === 'quitar')   return _fotosQuitar(p);
   return _fotosMal('dato', 'Petición desconocida.');
 }
 
@@ -138,12 +138,26 @@ function _fotosSubir(p) {
   if (b64.length * 0.75 > FOTOS_MAX_BYTES) return _fotosMal('dato', 'La foto pesa demasiado.');
   var carpeta = _fotosCarpeta();
   // El móvil repite el envío si no le llega la respuesta: la misma foto no se guarda dos veces.
-  var ya = Drive.Files.list({ q: "'" + carpeta + "' in parents and trashed = false and name = '" + nombre + "'", fields: 'files(id)' }).files || [];
+  var ya = _fotosPorNombre(carpeta, nombre);
   if (ya.length) return { ok: true, id: ya[0].id };
   var f = DriveApp.getFolderById(carpeta).createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', nombre));
   var quien = String(p.operario || '').trim().slice(0, 40);
   if (quien) { try { f.setDescription(quien); } catch (e) {} }
   return { ok: true, id: f.getId() };
+}
+
+function _fotosPorNombre(carpeta, nombre) {
+  return Drive.Files.list({ q: "'" + carpeta + "' in parents and trashed = false and name = '" + nombre + "'", fields: 'files(id)' }).files || [];
+}
+
+// El móvil puede no saber el id de Drive (se subió, pero no le llegó la respuesta): entonces va por el nombre.
+// Si ya no está, también vale: se puede repetir sin peligro.
+function _fotosQuitar(p) {
+  var f = _fotosFichero(p.id);
+  if (f) f.setTrashed(true);
+  var nombre = p.u ? _fotosNombre(p.pedido, p.linea, p.cuando, p.u) : '';
+  if (nombre) _fotosPorNombre(_fotosCarpeta(), nombre).forEach(function(x) { var g = _fotosFichero(x.id); if (g) g.setTrashed(true); });
+  return { ok: true };
 }
 
 function _fotosListar() {
