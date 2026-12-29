@@ -175,7 +175,7 @@ Pedido por Joaquín el 28/12/2026: al hacer la primera caja, una foto con la eti
 
 ### Revisión de la foto con IA (móvil v753, oficina v263, API 58; 29/12/2026)
 
-Pedida por Joaquín el 29/12/2026: que la IA avise de fallos de lote, consumo preferente, código de barras y tipo de queso. **Avisa, nunca bloquea.** De momento solo la ve él (`exfVeRev()` en la oficina, `basculaPermitido()` en el móvil), y solo él da por revisado un NO COINCIDE.
+Pedida por Joaquín el 29/12/2026: que la IA avise de fallos de lote, consumo preferente, código de barras y tipo de queso. **Avisa, nunca bloquea.** En el móvil solo la ve él (`basculaPermitido()`). En la oficina (v264), los ordenadores con las fotos conectadas: Joaquín, Irene y Belén la ven y dan por revisado un NO COINCIDE escribiendo su nombre; se apunta también con qué código se entró, porque aún usan el de otra persona.
 
 - **Quién revisa:** un Apps Script de Expediciones. Su enlace lleva una clave: Joaquín lo pega en cada aparato (`tq_revisor`) y nunca va en el repositorio. Sin enlace, todo funciona como antes.
 - **Orden:** primero se guarda la foto; después el móvil le manda la foto entera y sus dos mitades, con el nombre del artículo que da la báscula (nunca el cliente). Máximo 60 segundos y 3 intentos. Lo pendiente espera en el móvil (`fotos_revisar`).

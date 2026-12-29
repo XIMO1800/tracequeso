@@ -236,7 +236,7 @@ function _fotosRevisado(p) {
     if (!ya || ya.t !== Number(p.t)) return { error: 'La revisión de esa foto ha cambiado. Vuelve a mirarla.' };
     var n = JSON.parse(JSON.stringify(ya));
     if (p.quita) delete n.vis;
-    else n.vis = { n: String(p.quien || '').slice(0, 40), t: Date.now(), nota: String(p.nota || '').slice(0, 160) };
+    else n.vis = { n: String(p.quien || '').slice(0, 80), t: Date.now(), nota: String(p.nota || '').slice(0, 160) };
     return { rev: n };
   });
 }

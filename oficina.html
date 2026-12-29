@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v263';
+var VER = 'v264';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -9351,8 +9351,11 @@ function revisorLee(j,pide){
 }
 
 // ── (v263) Lo que ha dicho la IA de cada foto (Joaquín, 29/12) ──
-// Avisa, no bloquea. De momento solo lo ve Joaquín; para abrirlo a la oficina basta con cambiar exfVeRev. Dar por revisado, también solo él
-function exfVeRev(){ return exfJefe(); }
+// Avisa, no bloquea. (v264) Lo ven y lo dan por revisado Joaquín, Irene y Belén (dicho por él, 29/12): los ordenadores con las fotos
+// conectadas. Como todavía entran con el código de otra persona, se pregunta el nombre y se apunta también con qué código se entró.
+// Pedir la revisión a la IA cuesta dinero: solo Joaquín
+function exfVeRev(){ return !!exfClave(); }
+function exfYo(){ try{ return localStorage.getItem('tq_exf_yo')||''; }catch(e){ return ''; } }
 var EXF_REV={'BIEN':['Todo coincide','--ok'],'NO COINCIDE':['NO COINCIDE','--bad'],'FALTA VER':['Falta ver','--warn'],'SIN COMPROBAR':['Sin comprobar','--warn']};
 // Si la foto ha cambiado de sitio después de revisarla, solo vale si el queso que se pide es el mismo
 function exfRev(f){
@@ -9380,8 +9383,8 @@ function exfRevPanel(v,f,b){
   var h='<div style="padding:8px 18px;border-bottom:1px solid var(--line);max-height:34vh;overflow:auto"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1 1 300px;font-size:17px">'
     +(v.rva?'<b>Revisando la foto… Puede tardar hasta un minuto.</b>':r?'<b style="color:var('+k[1]+')">'+k[0]+'</b>'+(r.falla?' · '+esc(r.falla):''):'La IA no ha revisado esta foto.')
     +(d?'<div style="color:var(--ok);font-size:15px"><b>✓ Revisado por '+esc(r.vis.n||'—')+' el '+fDia(d).slice(0,5)+' a las '+fHora(d)+'</b>'+(r.vis.nota?' · '+esc(r.vis.nota):'')+'</div>':'')+'</div>'
-    +(r&&r.e==='NO COINCIDE'?(r.vis?b('rvq','Quitar el revisado','',v.va):'<input type="text" id="exf-n" maxlength="160" placeholder="Qué has hecho (si quieres)" value="'+esc(v.nota||'')+'" style="font:inherit;padding:7px 9px;border:1.5px solid var(--line);border-radius:7px;width:230px">'+b('rvs','Dar por revisado',' pri',v.va)):'')
-    +(en?b('rvy',r?'Revisar otra vez':'Revisar ahora','',v.va||!g.u):'')+b('rvc',en?'Cambiar el revisor':'Conectar el revisor','',v.va)+'</div>';
+    +(r&&r.e==='NO COINCIDE'?(r.vis?b('rvq','Quitar el revisado','',v.va):'<input type="text" id="exf-n" maxlength="160" placeholder="Qué has hecho (si quieres)" value="'+esc(v.nota||'')+'" style="font:inherit;padding:7px 9px;border:1.5px solid var(--line);border-radius:7px;width:230px">'+'<input type="text" id="exf-yo" maxlength="25" autocomplete="off" placeholder="Tu nombre" value="'+esc(v.yo==null?exfYo():v.yo)+'" style="font:inherit;padding:7px 9px;border:1.5px solid var(--line);border-radius:7px;width:130px">'+b('rvs','Dar por revisado',' pri',v.va)):'')
+    +(!exfJefe()?'':(en?b('rvy',r?'Revisar otra vez':'Revisar ahora','',v.va||!g.u):'')+b('rvc',en?'Cambiar el revisor':'Conectar el revisor','',v.va))+'</div>';
   if(v.con) h+='<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">Pega el enlace del revisor. Solo una vez en este ordenador:<input type="text" id="exf-r" autocomplete="off" style="flex:1 1 260px;font:inherit;padding:7px 9px;border:1.5px solid var(--line);border-radius:7px">'+b('rvg','Guardar el enlace',' pri')+'</div>';
   if(r&&r.mira&&r.mira.length) h+='<details'+(r.e==='NO COINCIDE'||r.e==='FALTA VER'?' open':'')+' style="margin-top:6px"><summary style="cursor:pointer">Qué ha mirado</summary><table style="border-collapse:collapse;margin-top:4px;font-size:15px"><tr style="color:var(--muted)"><td></td><td style="padding:2px 14px">En el queso</td><td style="padding:2px 14px">En la caja o el pedido</td><td></td></tr>'
     +r.mira.map(function(m){ var c={'BIEN':'--ok','NO COINCIDE':'--bad','SIN CODIGO':'--muted'}[m.r]||'--warn'; return '<tr><td style="padding:2px 14px 2px 0"><b>'+esc(m.que)+'</b></td><td style="padding:2px 14px">'+esc(m.queso)+'</td><td style="padding:2px 14px">'+esc(m.caja)+'</td><td style="color:var('+c+')"><b>'+esc({'BIEN':'coincide','NO COINCIDE':'NO COINCIDE','FALTA VER':'no se ve','SIN CODIGO':'sin código'}[m.r]||m.r)+'</b></td></tr>'; }).join('')+'</table></details>';
@@ -9392,7 +9395,9 @@ function exfTocaRev(a,v,f,fin){
   if(a==='rvc') v.con=!v.con;
   else if(a==='rvg'){ var t=$('exf-r').value.replace(/\s+/g,''); if(!REVISOR_RE.test(t)) v.err='Ese enlace no es el del revisor.'; else { try{ localStorage.setItem('tq_revisor',t); v.con=false; v.ok='Revisor conectado en este ordenador.'; }catch(e){ v.err='No se ha podido guardar.'; } } }
   else if(a==='rvs'||a==='rvq'){
-    v.va=true; exfPide({accion:'revisado',id:f.id,t:f.r.t,quien:String(CU.n||''),nota:(v.nota||'').trim(),quita:a==='rvq'}).then(function(j){ exfPonRev(f.id,j.rev); v.nota=''; })
+    var yo=(v.yo==null?exfYo():v.yo).replace(/\s+/g,' ').trim(), en=String(CU.n||'').trim();
+    if(a==='rvs'){ if(yo.length<2){ v.err='Escribe tu nombre, para que conste quién lo ha revisado.'; return; } try{ localStorage.setItem('tq_exf_yo',yo); }catch(e){} }
+    v.va=true; exfPide({accion:'revisado',id:f.id,t:f.r.t,quien:yo+(nrm(yo)===nrm(en)?'':' (entró con el código de '+en+')'),nota:(v.nota||'').trim(),quita:a==='rvq'}).then(function(j){ exfPonRev(f.id,j.rev); v.nota=''; })
       .catch(function(e){ v.err='No se ha guardado'+(e.dicho?': '+e.message:'. Vuelve a intentarlo.'); }).then(fin);
   } else {
     var p=exfPedido(f), L=p?exfLineas(f,p):[], g=EXF.img[f.id]; if(!g||!g.u) return;
@@ -9498,7 +9503,7 @@ function exfMueve(t){
     },function(){ throw new Error('No ha habido respuesta y no se sabe si se ha cambiado. No se borra ninguna foto. Pulsa F5 para ver cómo ha quedado.'); });
   });
 }
-function exfApunta(){ var v=EXF.ver; if(v&&$('exf-n')) v.nota=$('exf-n').value; if(v&&v.cor&&$('exf-s')) v.sel=$('exf-s').value; if(v&&v.cor&&$('exf-p')){ v.np=$('exf-p').value; v.nl=$('exf-l').value; } }   // lo que se está escribiendo no se pierde al repintar
+function exfApunta(){ var v=EXF.ver; if(v&&$('exf-n')){ v.nota=$('exf-n').value; v.yo=$('exf-yo').value; } if(v&&v.cor&&$('exf-s')) v.sel=$('exf-s').value; if(v&&v.cor&&$('exf-p')){ v.np=$('exf-p').value; v.nl=$('exf-l').value; } }   // lo que se está escribiendo no se pierde al repintar
 function exfTrae(id){
   var ver=EXF.ver;
   exfPide({accion:'leer', id:id}).then(function(j){ var s=atob(j.b64), a=new Uint8Array(s.length); for(var i=0;i<s.length;i++) a[i]=s.charCodeAt(i);
