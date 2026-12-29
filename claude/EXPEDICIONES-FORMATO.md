@@ -173,6 +173,13 @@ Pedido por Joaquín el 28/12/2026: al hacer la primera caja, una foto con la eti
 - **Cuánto duran:** no se borran solas; los 30 días son solo de las que se quitan. La lista enseña las de 120 días (`FOTOS_DIAS`). Joaquín necesita tener las de todo el año anterior para una auditoría: antes de abril de 2027 hay que ampliarlo o pasarlas al archivo de la red local, que es lo que prefiere.
 - **Pendiente:** decidir si se bajan al Servidor-i7 (ver «dónde se guardan las fotos»).
 
+### Quién entra a «Expediciones: QR y fotos» (móvil v754, API 60; 29/12/2026)
+
+- Joaquín y quien tenga marcada **ACCESO EXPEDICIONES** en LISTADO OPERARIOS (casilla al final; la crea sola la API). Es para los dos operarios de pedidos; Irene y Belén, solo escritorio.
+- Quien solo tenga esa casilla entra directo a esa pantalla y no ve nada más (`soloExpediciones()`). Con otros permisos o de Calidad/Admin, conserva su menú y le sale además el botón. Sin casilla, como siempre.
+- Los tres enlaces (báscula, fotos y revisor) llevan clave y son del aparato: los pone Joaquín entrando con su nombre y siguen al cambiar de persona. No los reparte el servidor mientras la lista de operarios con PIN esté abierta: cualquiera podría pedirlos con un PIN ajeno.
+- «Cambiar de persona» arriba a la derecha y, en la entrada, un botón por cada uno que ya haya entrado en ese móvil. La foto lleva el nombre de quien la hizo, aunque la envíe otro. El QR de la báscula todavía no dice quién lo leyó.
+
 ### Revisión de la foto con IA (móvil v753, oficina v263, API 58; 29/12/2026)
 
 Pedida por Joaquín el 29/12/2026: que la IA avise de fallos de lote, consumo preferente, código de barras y tipo de queso. **Avisa, nunca bloquea.** En el móvil solo la ve él (`basculaPermitido()`). En la oficina (v264), los ordenadores con las fotos conectadas: Joaquín, Irene y Belén la ven y dan por revisado un NO COINCIDE escribiendo su nombre; se apunta también con qué código se entró, porque aún usan el de otra persona.
