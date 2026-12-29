@@ -25,7 +25,7 @@
 //   corregir id, pedido, linea                  → { ok, nombre }
 //   quitar   id, o los mismos datos con que se subió (pedido, linea, cuando, u) → { ok }   a la papelera de Drive (30 días)
 //   revision id, rev                            → { ok, rev }   lo que ha dicho la IA de esa foto (API 58)
-//   revisado id, t, quien, nota | quita         → { ok, rev }   alguien ha mirado un NO COINCIDE (API 58)
+//   revisado id, t, quien, nota | quita         → { ok, rev }   alguien de la oficina ha mirado la foto; t = 0 si la IA no la ha visto (API 58 y 60)
 // Si no: { ok:false, motivo, error }. Motivos: 'clave', 'espera', 'dato', 'error'.
 //
 // OJO: no volver a una versión anterior a la API 54 con el móvil v740 o posterior:
@@ -157,10 +157,12 @@ function _fotosPorNombre(carpeta, nombre) {
 // El móvil puede no saber el id de Drive (se subió, pero no le llegó la respuesta): entonces va por el nombre.
 // Si ya no está, también vale: se puede repetir sin peligro.
 function _fotosQuitar(p) {
+  // (API 60) Una que NO COINCIDÍA es parte del historial de la línea (Joaquín, 29/12): desde el móvil no se quita, solo desde su oficina.
+  var tira = function(g) { var v = _fotosDesc(g.getDescription()).rev; if (p.jefe || !v || !(v.av || v.e === 'NO COINCIDE')) g.setTrashed(true); };
   var f = _fotosFichero(p.id);
-  if (f) f.setTrashed(true);
+  if (f) tira(f);
   var nombre = p.u ? _fotosNombre(p.pedido, p.linea, p.cuando, p.u) : '';
-  if (nombre) _fotosPorNombre(_fotosCarpeta(), nombre).forEach(function(x) { var g = _fotosFichero(x.id); if (g) g.setTrashed(true); });
+  if (nombre) _fotosPorNombre(_fotosCarpeta(), nombre).forEach(function(x) { var g = _fotosFichero(x.id); if (g) tira(g); });
   return { ok: true };
 }
 
@@ -212,7 +214,7 @@ function _fotosCambiaRev(id, cambia) {
   try {
     var f = _fotosFichero(id);
     if (!f) return _fotosMal('dato', 'Esa foto ya no está.');
-    var d = _fotosDesc(f.getDescription()), n = cambia(d.rev);
+    var m = FOTOS_NOMBRE.exec(f.getName()), d = _fotosDesc(f.getDescription()), n = cambia(d.rev, m ? m[1] + '-l' + m[2] : '');
     if (n.error) return _fotosMal('dato', n.error);
     if (n.rev !== d.rev) f.setDescription((d.quien + ' ' + FOTOS_REV + JSON.stringify(n.rev)).trim());
     return { ok: true, rev: n.rev };
@@ -222,21 +224,27 @@ function _fotosCambiaRev(id, cambia) {
 function _fotosRevision(p) {
   var x = p.rev || {}, tx = function(v, n) { return String(v == null ? '' : v).slice(0, n); };
   if (FOTOS_REV_ESTADOS.indexOf(x.e) < 0 || !(Number(x.t) > 0)) return _fotosMal('dato', 'La revisión no se entiende.');
-  var rev = { e: x.e, falla: tx(x.falla, 160), t: Number(x.t), de: tx(x.de, 60), pide: tx(x.pide, 80), nota: tx(x.nota, 200), ia: tx(x.ia, 20), usd: Number(x.usd) || 0,
+  var rev = { e: x.e, falla: tx(x.falla, 160), t: Number(x.t), de: tx(x.de, 60), pide: tx(x.pide, 80), nota: tx(x.nota, 200), ia: tx(x.ia, 20), usd: Number(x.usd) || 0, av: Number(x.av) || 0,
     mira: (Array.isArray(x.mira) ? x.mira : []).slice(0, 12).map(function(m) { m = m || {}; return { que: tx(m.que, 40), r: tx(m.r, 20), queso: tx(m.queso, 60), caja: tx(m.caja, 60) }; }) };
   return _fotosCambiaRev(p.id, function(ya) {
     if (ya && ya.t >= rev.t) return { rev: ya };                                        // repetida, o más vieja que la que hay
     if (ya && rev.e === 'SIN COMPROBAR' && ya.e !== rev.e && ya.de === rev.de) return { rev: ya };   // un fallo no borra lo que ya se sabía
+    if (ya && ya.de === rev.de) {
+      if (ya.av) rev.av = ya.av;                                  // cuándo salió el primer aviso en el móvil: para saber qué se pesó después
+      if (ya.vis && rev.e === 'BIEN') rev.vis = ya.vis;
+      if (ya.prim || (ya.e !== rev.e && ya.e !== 'SIN COMPROBAR')) rev.prim = ya.prim || { e: ya.e, falla: ya.falla, t: ya.t };   // lo primero que dijo de esta foto
+    }
     return { rev: rev };
   });
 }
 
 function _fotosRevisado(p) {
-  return _fotosCambiaRev(p.id, function(ya) {
+  return _fotosCambiaRev(p.id, function(ya, sitio) {
+    if (!ya && Number(p.t) === 0 && !p.quita) ya = { e: 'SIN COMPROBAR', falla: 'La IA no la ha mirado.', t: 0, de: sitio, pide: '', mira: [] };
     if (!ya || ya.t !== Number(p.t)) return { error: 'La revisión de esa foto ha cambiado. Vuelve a mirarla.' };
     var n = JSON.parse(JSON.stringify(ya));
     if (p.quita) delete n.vis;
-    else n.vis = { n: String(p.quien || '').slice(0, 80), t: Date.now(), nota: String(p.nota || '').slice(0, 160) };
+    else n.vis = { n: String(p.quien || '').slice(0, 80), t: Date.now(), nota: String(p.nota || '').slice(0, 160), de: sitio, mal: !!p.mal };   // mal: la IA se equivocó, para no contarlo como fallo del operario
     return { rev: n };
   });
 }
