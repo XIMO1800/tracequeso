@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v262';
+var VER = 'v263';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -9055,7 +9055,7 @@ function exPintaPedidos(y,cab){
   if(!p){ EX.max=false; p=l.filter(function(x){ return x.est==='preparando'; })[0]||l[0]; }
   if(!EX.sel) EX.sel=p.k;   // el que se abre solo se queda, aunque luego empiecen otro
   var F=l.map(function(x){ if(suma(x)){ t[0]+=x.nb; t[4]+=x.ng; t[5]+=x.ns; t[1]+=x.ped; t[2]+=x.pal.length; t[3]+=x.kg; }
-    return exFila(C,['<div class="exNu"><span'+(exfDe(x).length?' title="Tiene fotos">📷':'>')+'</span><b>'+esc(x.num)+'</b></div>'].concat(his?[fDia(exDia(x))]:[],['<span class="exNo">'+esc(x.nom||x.cod)+'</span>',exBul(x.nb,x.ped,x.ng,x.ns),x.pal.length||'',x.caj.length?exKg(x.kg):'',exEst(x)]),' data-exp="'+esc(x.k)+'"'+(x===p?' class="sel"':'')); });
+    return exFila(C,['<div class="exNu"><span'+(exfDe(x).length?' title="Tiene fotos">📷':'>')+'</span><b'+(exfPedMalas(x).length?' style="color:var(--bad)" title="Una foto no coincide">❌ ':'>')+esc(x.num)+'</b></div>'].concat(his?[fDia(exDia(x))]:[],['<span class="exNo">'+esc(x.nom||x.cod)+'</span>',exBul(x.nb,x.ped,x.ng,x.ns),x.pal.length||'',x.caj.length?exKg(x.kg):'',exEst(x)]),' data-exp="'+esc(x.k)+'"'+(x===p?' class="sel"':'')); });
   // Se repinta cada minuto: cada columna de la pantalla completa se queda por donde iba
   var de=$('ex-der'), va=p.k+'#'+EX.lin, S=EX.max&&de&&de.getAttribute('data-k')===p.k?['.exAB','.exA','.exB'].map(function(q){ var e=de.querySelector(q); return e&&(q!=='.exB'||de.getAttribute('data-v')===va)?[q,e.scrollTop]:null; }):[];
   $('ex-c').innerHTML='<div id="ex-dos"'+(EX.tab==='pen'?' class="solo"':'')+'><div id="ex-izq" class="exS">'+(EX.tab==='pen'?'<h3 class="ex-papel">Pedidos pendientes · '+fDia(new Date())+' '+fHora(new Date())+'</h3>':'')+(cab||'')+exTabla(C,F,['Total'].concat(his?['']:[],[(function(x){ return '<div class="exTo" title="'+esc(x)+'">'+esc(x)+'</div>'; })(l.length+' pedido'+(l.length>1?'s':'')+(t[4]?' · +'+fmtN(t[4])+' granel':'')+(t[5]?' · +'+fmtN(t[5])+' antiguos':'')+(l.every(suma)?'':' (sin sumar los anulados ni los que salieron de gestión)')),exBul(t[0],t[1],0,0),t[2],exKg(t[3]),'']))+'</div><div id="ex-der"'+(EX.max?' class="max"':'')+' data-k="'+esc(p.k)+'" data-v="'+esc(va)+'">'+exDetalle(p)+'</div></div>';
@@ -9136,10 +9136,10 @@ function exDetalle(p){
     +(p.ant?'<div style="color:var(--muted);margin-top:6px">Pedido anterior a la conexión de las básculas: las fechas pueden ser aproximadas.</div>':'')
     +(p.est==='fuera'?'<div class="aviso" style="margin:8px 0 0">Estaba a medias y ya no está en gestión. Aquí no se sabe si se facturó así o se anuló.</div>':'')
     +p.lin.filter(function(l){ return l.mas; }).map(function(l){ return '<div class="aviso" style="margin:8px 0 0"><b>Línea '+esc(l.id)+': '+l.n+' caja'+(l.n===1?'':'s')+(exSinPedir(l)?' y no está en el pedido':' y se pidieron '+l.ped)+'.</b>'+(Object.keys(l.bas).length>1?' Hay cajas de las dos básculas: puede estar pesada dos veces.':'')+'</div>'; }).join('');
-  h+=exAvisos(p);
+  h+=exfRevPed(p)+exAvisos(p);
   // (v219) Joaquín, 27/12: primero lo pedido y luego sus pesadas; con dos líneas, cada una con las suyas
   var L=[['Línea',9],['Artículo',52,'c'],['Cajas',13,'r'],['Kilos',13,'r'],['Media caja',13,'r']], bul=function(x){ return (x.mal?'<b style="color:var(--bad)">':'')+(x.sd?exBul(0,0,0,x.n):x.gr?exBul(0,0,x.n):exBul(x.n,x.ped)||'')+(x.mal?'</b>':''); };
-  h+='</div><div class="exL" style="'+exAnCo(p)+'"><h3>Líneas del pedido</h3>'+exTabla(L,p.lin.map(function(x){ var on=EX.lin===p.k+'#'+x.id; return exFila(L,['<b>'+(x.n?(on?'▾ ':'▸ '):'')+esc(x.id)+'</b>','<div class="exAr"><span class="exNo">'+exArt(x)+'</span>'+(function(f){ return exfBoton(f,x.des||'Línea '+x.id,f.length>1?f.length+' fotos':'Foto'); })(fo.filter(function(f){ return exfLineas(f,p).indexOf(x)>=0; }))+'</div>',bul(x),x.n?exKg(x.kg):'',x.n?exKg(x.kg/x.n):''],x.n?' data-lin="'+esc(p.k+'#'+x.id)+'" data-ln="'+esc(x.id)+'"'+(on?' class="sel"':''):' style="cursor:default"'); }),['Total','',exBul(p.nb,p.ped,p.ng,p.ns),p.caj.length?exKg(p.kg):'','']);
+  h+='</div><div class="exL" style="'+exAnCo(p)+'"><h3>Líneas del pedido</h3>'+exTabla(L,p.lin.map(function(x){ var on=EX.lin===p.k+'#'+x.id; return exFila(L,['<b>'+(x.n?(on?'▾ ':'▸ '):'')+esc(x.id)+'</b>','<div class="exAr"><span class="exNo">'+exArt(x)+'</span>'+(function(f){ return exfBoton(f,x.des||'Línea '+x.id,(f.length>1?f.length+' fotos':'Foto')+(!f.length||!exfVeRev()?'':exfMalas(f).length?' ❌':(exfRev(f[0])||{}).e==='BIEN'?' ✅':'')); })(fo.filter(function(f){ return exfLineas(f,p).indexOf(x)>=0; }))+'</div>',bul(x),x.n?exKg(x.kg):'',x.n?exKg(x.kg/x.n):''],x.n?' data-lin="'+esc(p.k+'#'+x.id)+'" data-ln="'+esc(x.id)+'"'+(on?' class="sel"':''):' style="cursor:default"'); }),['Total','',exBul(p.nb,p.ped,p.ng,p.ns),p.caj.length?exKg(p.kg):'','']);
   if(!p.pal.length) return h+'</div></div><div class="exB"></div></div></div>';
   var V=exSelCajas(p);
   // (v221) Joaquín, 27/12: de primeras solo el pedido y sus líneas; al pinchar una, sus lotes y luego sus pesadas, y nada de las otras.
@@ -9263,7 +9263,7 @@ function exfPide(o){
 }
 function exfNombre(f){
   var m=/^pedido-([\w.]+)-l(\w*)-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)-(\w+)\.jpg$/.exec(f.nombre); if(!m) return null;
-  return {id:f.id, p:m[1], l:m[2], t:+new Date(+m[3],+m[4]-1,+m[5],+m[6],+m[7],+m[8]), u:m[9], q:f.quien||''};
+  return {id:f.id, p:m[1], l:m[2], t:+new Date(+m[3],+m[4]-1,+m[5],+m[6],+m[7],+m[8]), u:m[9], q:f.quien||'', r:f.rev||null};
 }
 function exfLee(){ return exfPide({accion:'listar'}).then(function(j){ var v={}; EXF.err='';
   EXF.l=j.data.map(exfNombre).filter(function(f){ if(!f||v[f.u]) return false; v[f.u]=1; return true; }).sort(function(a,b){ return b.t-a.t; }); }); }
@@ -9296,6 +9296,113 @@ function exfAviso(){
     +(s.length?'<div class="aviso noprint"><b>'+(s.length>1?s.length+' fotos con un número de pedido que no está':'Una foto con un número de pedido que no está')+':</b> '+esc(n.slice(0,5).join(', '))+(n.length>5?'…':'')+' '+exfBoton(s,'Fotos sin pedido','Ver y cambiar')+'</div>':'');
 }
 
+// ── Revisor de fotos con IA: es un Apps Script de Expediciones. Estas funciones van igual en index.html y en oficina.html ──
+// Su enlace lleva una clave: lo pega Joaquín en cada aparato ('tq_revisor') y NUNCA va en este archivo.
+// Lado mayor en px de la foto entera y de sus mitades, y calidad: lo que más tarda es mandar la foto, no la IA.
+var REVISOR_MEDIDAS={entera:1200,ce:0.7,mitad:2000,cm:0.8};
+var REVISOR_RE=/^(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)\?clave=(\w{20,})$/;
+function revisorEnlace(){ try{ return localStorage.getItem('tq_revisor')||''; }catch(e){ return ''; } }
+function revisorTrozos(img){   // la foto entera y sus dos mitades ampliadas
+  var M=REVISOR_MEDIDAS, W=img.naturalWidth, H=img.naturalHeight;
+  function t(x,y,w,h,lado,cal){
+    var k=Math.min(1,lado/Math.max(w,h)), c=document.createElement('canvas'), b;
+    c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(img,x,y,w,h,0,0,c.width,c.height);
+    b=c.toDataURL('image/jpeg',cal).split(',')[1]; c.width=c.height=0; return b;
+  }
+  var r=[t(0,0,W,H,M.entera,M.ce)], m;
+  if(Math.max(W,H)>1600){
+    if(W>=H){ m=Math.round(W*0.55); r.push(t(0,0,m,H,M.mitad,M.cm),t(W-m,0,m,H,M.mitad,M.cm)); }
+    else { m=Math.round(H*0.55); r.push(t(0,0,W,m,M.mitad,M.cm),t(0,H-m,W,m,M.mitad,M.cm)); }
+  }
+  return r;
+}
+// Contesta siempre, también si falla: {e,falla,mira,…}. «otra» dice si merece la pena repetirlo. Nunca espera más de un minuto
+function revisorPide(blob,pide,de){
+  var m=REVISOR_RE.exec(revisorEnlace()), ab=window.AbortController?new AbortController():null, t, u;
+  var lim=new Promise(function(_,rej){ t=setTimeout(function(){ rej(new Error('tiempo')); if(ab) ab.abort(); },60000); });
+  var va=new Promise(function(res,rej){
+    if(!m) return rej(new Error('enlace'));
+    var im=new Image(); u=URL.createObjectURL(blob);
+    im.onload=function(){ try{ res(revisorTrozos(im)); }catch(e){ rej(new Error('foto')); } };
+    im.onerror=function(){ rej(new Error('foto')); };
+    im.src=u;
+  }).then(function(f){ return fetch(m[1],{method:'POST',credentials:'omit',signal:ab?ab.signal:undefined,body:JSON.stringify({accion:'revisar',clave:m[2],fotos:f,pide:pide||''})}); }).then(function(r){ return r.json(); });
+  return Promise.race([va,lim]).then(function(j){ return revisorLee(j,pide); },function(e){
+    var x={enlace:'El enlace del revisor no vale.',foto:'La foto no se ha podido abrir para revisarla.'}[e.message];
+    return {e:'SIN COMPROBAR',falla:x||'El revisor no ha contestado.',mira:[],otra:!x};
+  }).then(function(r){ clearTimeout(t); if(u) URL.revokeObjectURL(u); r.t=Date.now(); r.de=de; r.pide=pide||''; return r; });
+}
+// Ante la duda, nunca BIEN
+function revisorLee(j,pide){
+  var tx=function(v,n){ return (typeof v==='string'||typeof v==='number'?String(v):'').replace(/\s+/g,' ').trim().slice(0,n); };
+  if(!j||j.ok!==true){ var mo=j&&j.motivo, f={clave:'El enlace del revisor ya no vale.',dato:'El revisor no admite esta foto.',saldo:'El revisor se ha quedado sin saldo.',tope:'Se ha llegado al tope de revisiones.'}[mo];
+    return {e:'SIN COMPROBAR',falla:f||'La IA no ha contestado.',mira:[],otra:!f}; }
+  var x={e:j.estado,falla:tx(j.falla,160),nota:tx(j.nota,200),ia:tx(j.ia,20),usd:Number(j.usd)||0,
+    mira:(Array.isArray(j.mira)?j.mira:[]).slice(0,12).map(function(m){ m=m||{}; return {que:tx(m.que,40),r:tx(m.r,20),queso:tx(m.queso,60),caja:tx(m.caja,60)}; })};
+  var con=function(q){ return x.mira.filter(function(m){ return m.r===q; }).map(function(m){ return m.que; }).join(', '); };
+  if(['BIEN','NO COINCIDE','FALTA VER'].indexOf(x.e)<0){ x.e='SIN COMPROBAR'; x.falla='No se entiende la respuesta del revisor.'; return x; }
+  if(x.e!=='NO COINCIDE'&&con('NO COINCIDE')){ x.e='NO COINCIDE'; x.falla=con('NO COINCIDE'); }
+  if(x.e==='BIEN'){
+    var raro=!x.mira.length||x.mira.some(function(m){ return ['BIEN','SIN CODIGO'].indexOf(m.r)<0; });
+    if(raro){ x.e='FALTA VER'; x.falla='no se ha visto todo'+(con('FALTA VER')?': '+con('FALTA VER'):''); }
+    else if(!pide){ x.e='FALTA VER'; x.falla='no se sabe qué queso pide el pedido'; }
+  }
+  return x;
+}
+
+// ── (v263) Lo que ha dicho la IA de cada foto (Joaquín, 29/12) ──
+// Avisa, no bloquea. De momento solo lo ve Joaquín; para abrirlo a la oficina basta con cambiar exfVeRev. Dar por revisado, también solo él
+function exfVeRev(){ return exfJefe(); }
+var EXF_REV={'BIEN':['Todo coincide','--ok'],'NO COINCIDE':['NO COINCIDE','--bad'],'FALTA VER':['Falta ver','--warn'],'SIN COMPROBAR':['Sin comprobar','--warn']};
+// Si la foto ha cambiado de sitio después de revisarla, solo vale si el queso que se pide es el mismo
+function exfRev(f){
+  var r=f.r; if(!r||!EXF_REV[r.e]||!exfVeRev()) return null;
+  if(r.de!==f.p+'-l'+f.l){ var p=exfPedido(f), L=p?exfLineas(f,p):[]; if(L.length!==1||!r.pide||nrm(L[0].des)!==nrm(r.pide)) return {e:'SIN COMPROBAR',falla:'La foto ha cambiado de línea después de revisarla.',mira:[],t:r.t}; }
+  return r;
+}
+// Las que no coinciden de una línea, hasta la última que salió bien: una foto nueva BIEN quita las de antes
+function exfMalas(l){ var o=[]; for(var i=0;i<l.length;i++){ var r=exfRev(l[i]); if(!r) continue; if(r.e==='BIEN') break; if(r.e==='NO COINCIDE'&&!r.vis) o.push(l[i]); } return o; }
+function exfPedMalas(p){
+  if(!exfVeRev()) return []; var fo=exfDe(p), o=[]; p.lin.forEach(function(l){ exfMalas(fo.filter(function(f){ return exfLineas(f,p).indexOf(l)>=0; })).forEach(function(f){ if(o.indexOf(f)<0) o.push(f); }); });
+  return o.concat(fo.filter(function(f){ var r=exfRev(f); return r&&r.e==='NO COINCIDE'&&!r.vis&&!exfLineas(f,p).length; }));
+}
+function exfRevPed(p){
+  if(!exfVeRev()) return ''; var fo=exfDe(p), M=exfPedMalas(p), h='', s=[];
+  M.forEach(function(f){ var L=exfLineas(f,p), ops=[]; p.caj.forEach(function(c){ if(c.op&&L.some(function(l){ return l.id===c.l; })&&ops.indexOf(c.op)<0) ops.push(c.op); });
+    h+='<div class="aviso" style="margin:8px 0 0;border-color:var(--bad)"><b style="color:var(--bad);font-size:17px">❌ La foto no coincide'+(L.length?' · '+esc(L.map(exfTxL).join(' y ')):'')+'</b><div style="margin-top:4px">'+esc(exfRev(f).falla)+'</div><div style="margin-top:4px">'+(ops.length?'Lo preparaba: <b>'+esc(ops.join(', '))+'</b>':f.q?'Foto de <b>'+esc(f.q)+'</b>':'')+'</div><div style="margin-top:6px">'+exfBoton([f],L.length===1?L[0].des:'Fotos del pedido '+p.num,'Ver la foto y revisarlo')+'</div></div>'; });
+  // Lo suave: solo en pedidos donde ya se usa el revisor, para no llenar de avisos los de antes
+  if(fo.some(function(f){ return f.r; })) p.lin.forEach(function(l){ var g=fo.filter(function(f){ return exfLineas(f,p).indexOf(l)>=0; }), r=g[0]&&exfRev(g[0]);
+    if(!g.length){ if(l.n) s.push('línea '+l.id+', pesada y sin foto'); } else if(!r) s.push('línea '+l.id+', foto sin comprobar'); else if(r.e==='FALTA VER'||r.e==='SIN COMPROBAR') s.push('línea '+l.id+', '+EXF_REV[r.e][0].toLowerCase()+(r.falla?' ('+r.falla.replace(/\.$/,'')+')':'')); });
+  return h+(s.length?'<div style="margin-top:8px;color:var(--warn)">Fotos por mirar: '+esc(s.join('; '))+'.</div>':'');
+}
+function exfRevPanel(v,f,b){
+  if(!exfVeRev()) return ''; var r=exfRev(f), k=r&&EXF_REV[r.e], g=EXF.img[f.id]||{}, d=r&&r.vis&&new Date(r.vis.t), en=!!revisorEnlace();
+  var h='<div style="padding:8px 18px;border-bottom:1px solid var(--line);max-height:34vh;overflow:auto"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1 1 300px;font-size:17px">'
+    +(v.rva?'<b>Revisando la foto… Puede tardar hasta un minuto.</b>':r?'<b style="color:var('+k[1]+')">'+k[0]+'</b>'+(r.falla?' · '+esc(r.falla):''):'La IA no ha revisado esta foto.')
+    +(d?'<div style="color:var(--ok);font-size:15px"><b>✓ Revisado por '+esc(r.vis.n||'—')+' el '+fDia(d).slice(0,5)+' a las '+fHora(d)+'</b>'+(r.vis.nota?' · '+esc(r.vis.nota):'')+'</div>':'')+'</div>'
+    +(r&&r.e==='NO COINCIDE'?(r.vis?b('rvq','Quitar el revisado','',v.va):'<input type="text" id="exf-n" maxlength="160" placeholder="Qué has hecho (si quieres)" value="'+esc(v.nota||'')+'" style="font:inherit;padding:7px 9px;border:1.5px solid var(--line);border-radius:7px;width:230px">'+b('rvs','Dar por revisado',' pri',v.va)):'')
+    +(en?b('rvy',r?'Revisar otra vez':'Revisar ahora','',v.va||!g.u):'')+b('rvc',en?'Cambiar el revisor':'Conectar el revisor','',v.va)+'</div>';
+  if(v.con) h+='<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">Pega el enlace del revisor. Solo una vez en este ordenador:<input type="text" id="exf-r" autocomplete="off" style="flex:1 1 260px;font:inherit;padding:7px 9px;border:1.5px solid var(--line);border-radius:7px">'+b('rvg','Guardar el enlace',' pri')+'</div>';
+  if(r&&r.mira&&r.mira.length) h+='<details'+(r.e==='NO COINCIDE'||r.e==='FALTA VER'?' open':'')+' style="margin-top:6px"><summary style="cursor:pointer">Qué ha mirado</summary><table style="border-collapse:collapse;margin-top:4px;font-size:15px"><tr style="color:var(--muted)"><td></td><td style="padding:2px 14px">En el queso</td><td style="padding:2px 14px">En la caja o el pedido</td><td></td></tr>'
+    +r.mira.map(function(m){ var c={'BIEN':'--ok','NO COINCIDE':'--bad','SIN CODIGO':'--muted'}[m.r]||'--warn'; return '<tr><td style="padding:2px 14px 2px 0"><b>'+esc(m.que)+'</b></td><td style="padding:2px 14px">'+esc(m.queso)+'</td><td style="padding:2px 14px">'+esc(m.caja)+'</td><td style="color:var('+c+')"><b>'+esc({'BIEN':'coincide','NO COINCIDE':'NO COINCIDE','FALTA VER':'no se ve','SIN CODIGO':'sin código'}[m.r]||m.r)+'</b></td></tr>'; }).join('')+'</table></details>';
+  return h+'</div>';
+}
+function exfPonRev(id,r){ EXF.l=EXF.l.map(function(x){ return x.id===id?Object.assign({},x,{r:r}):x; }); EXF.t=Date.now(); }
+function exfTocaRev(a,v,f,fin){
+  if(a==='rvc') v.con=!v.con;
+  else if(a==='rvg'){ var t=$('exf-r').value.replace(/\s+/g,''); if(!REVISOR_RE.test(t)) v.err='Ese enlace no es el del revisor.'; else { try{ localStorage.setItem('tq_revisor',t); v.con=false; v.ok='Revisor conectado en este ordenador.'; }catch(e){ v.err='No se ha podido guardar.'; } } }
+  else if(a==='rvs'||a==='rvq'){
+    v.va=true; exfPide({accion:'revisado',id:f.id,t:f.r.t,quien:String(CU.n||''),nota:(v.nota||'').trim(),quita:a==='rvq'}).then(function(j){ exfPonRev(f.id,j.rev); v.nota=''; })
+      .catch(function(e){ v.err='No se ha guardado'+(e.dicho?': '+e.message:'. Vuelve a intentarlo.'); }).then(fin);
+  } else {
+    var p=exfPedido(f), L=p?exfLineas(f,p):[], g=EXF.img[f.id]; if(!g||!g.u) return;
+    v.va=v.rva=true;
+    fetch(g.u).then(function(r){ return r.blob(); }).then(function(bl){ return revisorPide(bl,L.length===1?L[0].des:'',f.p+'-l'+f.l); }).then(function(x){ delete x.otra;
+      return exfPide({accion:'revision',id:f.id,rev:x}).then(function(j){ exfPonRev(f.id,j.rev); if(x.e==='SIN COMPROBAR') v.err=x.falla; }); })
+      .catch(function(e){ v.err='No se ha guardado la revisión'+(e.dicho?': '+e.message:'. Vuelve a intentarlo.'); }).then(function(){ v.rva=false; fin(); });
+  }
+}
+
 // ── La foto en grande ──
 function exfVentana(){ var w=$('exf-v'); if(!w){ w=document.createElement('div'); w.id='exf-v'; w.className='noprint'; w.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:300;background:#fff;border-top:5px solid var(--brand);display:flex;flex-direction:column'; w.onclick=exfToca; w.onchange=function(e){ if(e.target.id==='exf-s'){ exfApunta(); EXF.ver.err=''; exfPinta(); } }; document.body.appendChild(w); } return w; }
 function exfAbre(t){ EXF.ver={ids:t.getAttribute('data-foto').split(','), i:0, tit:t.getAttribute('data-ft'), err:''}; exfPinta(); }
@@ -9309,7 +9416,7 @@ function exfPinta(){
     +'Pedido <b>'+esc(f.p)+'</b>'+exfLin(f.l)+' · '+fDia(d)+' <b>'+fHora(d)+'</b>'+(f.q?' · '+esc(f.q):'')+'</div>'
     +(v.ids.length>1?b('ant','<span style="font-size:20px" aria-label="Foto anterior">◀</span>','',!v.i)+'<b style="font-size:18px">'+(v.i+1)+' de '+v.ids.length+'</b>'+b('sig','<span style="font-size:20px" aria-label="Foto siguiente">▶</span>','',v.i>=v.ids.length-1):'')
     +(g.u?b('menos','−')+b('mas','+')+b('ent','Ver entera','',!v.z):'')+b('cor','Cambiar de pedido o línea','',v.va)+(exfJefe()?b('quita','Quitar esta foto','',v.va):'')+b('x','Cerrar',' pri')+'</div>'
-    +(v.cor?exfPanel(v,f,b):'')
+    +(v.cor?exfPanel(v,f,b):v.seg?'':exfRevPanel(v,f,b))
     +(v.ok?'<div class="aviso" style="margin:8px 18px;color:var(--ok)"><b>'+esc(v.ok)+'</b></div>':'')
     +(v.seg?'<div class="aviso" style="margin:8px 18px;font-size:18px">'+(function(n,de){ return n?'Si la quitas, '+(n===1?'queda <b>1 foto más</b>':'quedan <b>'+n+' fotos más</b>')+de+'.':'<b style="color:var(--bad)">Ojo: es la única foto'+de+'.</b> Si la quitas, no queda ninguna.'; })(exfGrupo(f).length-1,f.l?' de esta línea':' sin línea en este pedido')+'<p style="margin:10px 0 0"><b>¿Quitar esta foto?</b> '+b('quitasi',v.va?'Quitando…':'Sí, quitarla',' pri',v.va)+' '+b('no','No, dejarla','',v.va)+'</p></div>':'')
     +(v.err?'<div class="aviso" style="margin:8px 18px;color:var(--bad)"><b>'+esc(v.err)+'</b></div>':'')
@@ -9391,7 +9498,7 @@ function exfMueve(t){
     },function(){ throw new Error('No ha habido respuesta y no se sabe si se ha cambiado. No se borra ninguna foto. Pulsa F5 para ver cómo ha quedado.'); });
   });
 }
-function exfApunta(){ var v=EXF.ver; if(v&&v.cor&&$('exf-s')) v.sel=$('exf-s').value; if(v&&v.cor&&$('exf-p')){ v.np=$('exf-p').value; v.nl=$('exf-l').value; } }   // lo que se está escribiendo no se pierde al repintar
+function exfApunta(){ var v=EXF.ver; if(v&&$('exf-n')) v.nota=$('exf-n').value; if(v&&v.cor&&$('exf-s')) v.sel=$('exf-s').value; if(v&&v.cor&&$('exf-p')){ v.np=$('exf-p').value; v.nl=$('exf-l').value; } }   // lo que se está escribiendo no se pierde al repintar
 function exfTrae(id){
   var ver=EXF.ver;
   exfPide({accion:'leer', id:id}).then(function(j){ var s=atob(j.b64), a=new Uint8Array(s.length); for(var i=0;i<s.length;i++) a[i]=s.charCodeAt(i);
@@ -9407,8 +9514,9 @@ function exfToca(e){
   if(v.va) return;   // guardando
   var fin=function(){ v.va=false; if(EXF.ver===v) exfPinta(); if(VISTA==='exped') exPinta(); };
   exfApunta();
-  var limpia=function(){ v.cor=v.seg=false; v.np=v.nl=v.sel=null; v.err=v.ok=''; };
-  if(a==='ant'||a==='sig'){ v.i+=a==='sig'?1:-1; v.z=null; limpia(); }
+  var limpia=function(){ v.cor=v.seg=false; v.np=v.nl=v.sel=null; v.err=v.ok=''; v.con=false; };
+  if(a==='ant'||a==='sig'){ v.i+=a==='sig'?1:-1; v.z=null; v.nota=''; limpia(); }
+  else if(/^rv/.test(a)){ v.err=v.ok=''; exfTocaRev(a,v,f,fin); }
   else if(a==='otra') delete EXF.img[f.id];
   else if(a==='cor'){ var c=!v.cor; limpia(); v.cor=c; }
   else if(a==='quita'){ var sg=!v.seg; limpia(); v.seg=sg; }

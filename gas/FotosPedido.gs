@@ -20,10 +20,12 @@
 //   probar                                      → { ok }
 //   mandar                                      → { ok }   manda a Irene el enlace de la oficina (API 55)
 //   subir    pedido, linea, cuando, id, operario, b64 → { ok, id }   repetible sin duplicar
-//   listar                                      → { ok, data:[{id, nombre, quien, bytes}] }
+//   listar                                      → { ok, data:[{id, nombre, quien, bytes, rev?}] }
 //   leer     id                                 → { ok, b64 }
 //   corregir id, pedido, linea                  → { ok, nombre }
 //   quitar   id, o los mismos datos con que se subió (pedido, linea, cuando, u) → { ok }   a la papelera de Drive (30 días)
+//   revision id, rev                            → { ok, rev }   lo que ha dicho la IA de esa foto (API 58)
+//   revisado id, t, quien, nota | quita         → { ok, rev }   alguien ha mirado un NO COINCIDE (API 58)
 // Si no: { ok:false, motivo, error }. Motivos: 'clave', 'espera', 'dato', 'error'.
 //
 // OJO: no volver a una versión anterior a la API 54 con el móvil v740 o posterior:
@@ -60,6 +62,8 @@ function _fotosResponder(p) {
   if (p.accion === 'leer')     { var f = _fotosFichero(p.id); return f ? { ok: true, b64: Utilities.base64Encode(f.getBlob().getBytes()) } : _fotosMal('dato', 'Esa foto ya no está.'); }
   if (p.accion === 'corregir') return _fotosCorregir(p);
   if (p.accion === 'quitar')   return _fotosQuitar(p);
+  if (p.accion === 'revision') return _fotosRevision(p);
+  if (p.accion === 'revisado') return _fotosRevisado(p);
   return _fotosMal('dato', 'Petición desconocida.');
 }
 
@@ -141,7 +145,7 @@ function _fotosSubir(p) {
   var ya = _fotosPorNombre(carpeta, nombre);
   if (ya.length) return { ok: true, id: ya[0].id };
   var f = DriveApp.getFolderById(carpeta).createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', nombre));
-  var quien = String(p.operario || '').trim().slice(0, 40);
+  var quien = String(p.operario || '').replace(/#/g, '').trim().slice(0, 40);
   if (quien) { try { f.setDescription(quien); } catch (e) {} }
   return { ok: true, id: f.getId() };
 }
@@ -168,7 +172,11 @@ function _fotosListar() {
       orderBy: 'createdTime desc', pageSize: 1000, pageToken: pag || undefined,
       fields: 'nextPageToken, files(id, name, description, size)'
     });
-    (r.files || []).forEach(function(f) { if (FOTOS_NOMBRE.test(f.name)) o.push({ id: f.id, nombre: f.name, quien: f.description || '', bytes: Number(f.size) || 0 }); });
+    (r.files || []).forEach(function(f) { if (FOTOS_NOMBRE.test(f.name)) {
+      var d = _fotosDesc(f.description), x = { id: f.id, nombre: f.name, quien: d.quien, bytes: Number(f.size) || 0 };
+      if (d.rev) x.rev = d.rev;
+      o.push(x);
+    } });
     pag = r.nextPageToken;
   } while (pag && o.length < 10000);
   return { ok: true, data: o };
@@ -181,4 +189,54 @@ function _fotosCorregir(p) {
   if (!nombre) return _fotosMal('dato', 'El número de pedido o el artículo no valen.');
   f.setName(nombre);
   return { ok: true, nombre: nombre };
+}
+
+// ── (API 58) Lo que ha dicho la IA de cada foto ──
+// La revisión la hace el Apps Script de Expediciones y la piden el móvil o la oficina; aquí solo se guarda, en la
+// descripción del fichero, detrás del nombre de quien hizo la foto: «<quién> #REV {…}». Así va siempre con SU foto,
+// aunque se cambie de línea. «de» es dónde estaba al revisarla: si ya no está ahí, la oficina la da por SIN COMPROBAR.
+var FOTOS_REV = '#REV ';
+var FOTOS_REV_ESTADOS = ['BIEN', 'NO COINCIDE', 'FALTA VER', 'SIN COMPROBAR'];
+
+function _fotosDesc(t) {
+  t = String(t || '');
+  var i = t.indexOf(FOTOS_REV), rev = null;
+  if (i >= 0) { try { rev = JSON.parse(t.slice(i + FOTOS_REV.length)); } catch (e) {} t = t.slice(0, i); }
+  return { quien: t.trim(), rev: rev };
+}
+
+// Cambia la revisión de una foto con candado, para que la IA y un «revisado» no se pisen.
+function _fotosCambiaRev(id, cambia) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return _fotosMal('espera', 'El servidor está ocupado. Inténtalo otra vez.');
+  try {
+    var f = _fotosFichero(id);
+    if (!f) return _fotosMal('dato', 'Esa foto ya no está.');
+    var d = _fotosDesc(f.getDescription()), n = cambia(d.rev);
+    if (n.error) return _fotosMal('dato', n.error);
+    if (n.rev !== d.rev) f.setDescription((d.quien + ' ' + FOTOS_REV + JSON.stringify(n.rev)).trim());
+    return { ok: true, rev: n.rev };
+  } finally { lock.releaseLock(); }
+}
+
+function _fotosRevision(p) {
+  var x = p.rev || {}, tx = function(v, n) { return String(v == null ? '' : v).slice(0, n); };
+  if (FOTOS_REV_ESTADOS.indexOf(x.e) < 0 || !(Number(x.t) > 0)) return _fotosMal('dato', 'La revisión no se entiende.');
+  var rev = { e: x.e, falla: tx(x.falla, 160), t: Number(x.t), de: tx(x.de, 60), pide: tx(x.pide, 80), nota: tx(x.nota, 200), ia: tx(x.ia, 20), usd: Number(x.usd) || 0,
+    mira: (Array.isArray(x.mira) ? x.mira : []).slice(0, 12).map(function(m) { m = m || {}; return { que: tx(m.que, 40), r: tx(m.r, 20), queso: tx(m.queso, 60), caja: tx(m.caja, 60) }; }) };
+  return _fotosCambiaRev(p.id, function(ya) {
+    if (ya && ya.t >= rev.t) return { rev: ya };                                        // repetida, o más vieja que la que hay
+    if (ya && rev.e === 'SIN COMPROBAR' && ya.e !== rev.e && ya.de === rev.de) return { rev: ya };   // un fallo no borra lo que ya se sabía
+    return { rev: rev };
+  });
+}
+
+function _fotosRevisado(p) {
+  return _fotosCambiaRev(p.id, function(ya) {
+    if (!ya || ya.t !== Number(p.t)) return { error: 'La revisión de esa foto ha cambiado. Vuelve a mirarla.' };
+    var n = JSON.parse(JSON.stringify(ya));
+    if (p.quita) delete n.vis;
+    else n.vis = { n: String(p.quien || '').slice(0, 40), t: Date.now(), nota: String(p.nota || '').slice(0, 160) };
+    return { rev: n };
+  });
 }
