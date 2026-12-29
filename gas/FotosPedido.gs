@@ -25,7 +25,7 @@
 //   corregir id, pedido, linea                  → { ok, nombre }
 //   quitar   id, o los mismos datos con que se subió (pedido, linea, cuando, u) → { ok }   a la papelera de Drive (30 días)
 //   revision id, rev                            → { ok, rev }   lo que ha dicho la IA de esa foto (API 58)
-//   revisado id, t, quien, nota | quita         → { ok, rev }   alguien de la oficina ha mirado la foto; t = 0 si la IA no la ha visto (API 58 y 60)
+//   revisado id, t, quien, nota | quita         → { ok, rev }   alguien de la oficina ha mirado la foto; t = 0 si la IA no la ha visto (API 58 y 61)
 // Si no: { ok:false, motivo, error }. Motivos: 'clave', 'espera', 'dato', 'error'.
 //
 // OJO: no volver a una versión anterior a la API 54 con el móvil v740 o posterior:
@@ -157,7 +157,7 @@ function _fotosPorNombre(carpeta, nombre) {
 // El móvil puede no saber el id de Drive (se subió, pero no le llegó la respuesta): entonces va por el nombre.
 // Si ya no está, también vale: se puede repetir sin peligro.
 function _fotosQuitar(p) {
-  // (API 60) Una que NO COINCIDÍA es parte del historial de la línea (Joaquín, 29/12): desde el móvil no se quita, solo desde su oficina.
+  // (API 61) Una que NO COINCIDÍA es parte del historial de la línea (Joaquín, 29/12): desde el móvil no se quita, solo desde su oficina.
   var tira = function(g) { var v = _fotosDesc(g.getDescription()).rev; if (p.jefe || !v || !(v.av || v.e === 'NO COINCIDE')) g.setTrashed(true); };
   var f = _fotosFichero(p.id);
   if (f) tira(f);
