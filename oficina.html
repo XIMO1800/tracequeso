@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v260';
+var VER = 'v261';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -1151,7 +1151,7 @@ function fichaGuardar(r, cs, btn){
     if(c.type==='fecha'){
       var d=r.__f; viejo=d?(isoDia(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())):'';
       if(nuevo===viejo) return;
-      var dn=new Date(nuevo); if(isNaN(dn)){ err='La fecha no es válida.'; return; }
+      var dn=new Date(nuevo); var _fm=_fechaMala(dn, [pidDe(r)]); if(_fm){ err=_fm; return; }
       set[c.k]=dn.getDate()+'/'+(dn.getMonth()+1)+'/'+dn.getFullYear()+', '+dn.getHours()+':'+pad(dn.getMinutes())+':00';
       return;
     }
@@ -3355,10 +3355,25 @@ function ppYaHecho(pid){
   ROWS.forEach(function(r){ if(secDe(r)===PP.sec && pidDe(r).split('*')[0].replace(/\s/g,'')===base) l.push(r); });
   return l;
 }
+// (v261) FECHAS IMPOSIBLES (29/12): una 2ª capa entró con el año 1926. Un año escrito con dos
+// cifras («26») el navegador lo entiende como 1926. Devuelve el motivo, o '' si la fecha vale:
+// ni futura, ni de antes de 2020, ni anterior al día en que se fabricó el palet.
+function _fechaMala(t, pids){
+  if(!t || isNaN(t.getTime())) return 'La fecha no es válida.';
+  if(t.getFullYear()<2020) return 'Revisa el año: sale '+t.getFullYear()+'. Escríbelo con las cuatro cifras ('+new Date().getFullYear()+').';
+  if(t.getTime()>Date.now()+5*60000) return 'La fecha no puede ser futura.';
+  var p2=function(n){ return ('0'+n).slice(-2); }, k=t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate()), mal='';
+  (pids||[]).forEach(function(p){
+    if(mal || String(p||'').indexOf('*')<0) return;
+    var f=fechaFabKey(p); if(f && k<f) mal='El palet '+String(p).split('*')[0]+' se fabricó el '+f.split('-').reverse().join('/')+': la fecha no puede ser anterior.';
+  });
+  return mal;
+}
 function ppTiempo(){
   var m=String(PP.fecha||'').match(/^(\d{4})-(\d{2})-(\d{2})$/), h=String(PP.hora||'').match(/^(\d{1,2}):(\d{2})/);
   if(!m||!h) return null;
-  return new Date(+m[1],+m[2]-1,+m[3],+h[1],+h[2],0);
+  var t=new Date(+m[1],+m[2]-1,+m[3],+h[1],+h[2],0); if(+m[1]<100) t.setFullYear(+m[1]);   // (v261) «26» no es 1926
+  return t;
 }
 function vistaPapel(){
   $('t-tit').textContent='Entrada registro';
@@ -3414,7 +3429,7 @@ function vistaPapel(){
       var err=$('pp-err'), t=ppTiempo();
       if(!PP.fecha){ err.textContent='Elige el día.'; return; }
       if(!PP.hora){ err.textContent='Elige la hora.'; return; }
-      if(t.getTime()>Date.now()){ err.textContent='La fecha no puede ser futura.'; return; }
+      var _fm=_fechaMala(t); if(_fm){ err.textContent=_fm; return; }
       if(!PP.op){ err.textContent='Elige el operario.'; return; }
       var o={sec:'ENVASADO', t:t.getTime(), op:PP.op, quien:String(CU&&CU.n||''), hoy:fDia(new Date()), ts:Date.now()};
       try{ sessionStorage.setItem('tq_ofi_entrada', JSON.stringify(o)); localStorage.setItem('tq_ofi_entrada', JSON.stringify(o)); }catch(_){}
@@ -3457,7 +3472,10 @@ function vistaPapel(){
   h+='<div id="pp-err" style="color:#a11;font-weight:700;margin:6px 0"></div>'
     +'<button class="btn pri" id="pp-guardar" style="font-size:17px;padding:10px 22px"'+(PP.guardando?' disabled':'')+'>'+(PP.guardando?'Guardando…':'Guardar '+(PP.pales.length||'')+' registro'+(PP.pales.length===1?'':'s'))+'</button>';
   $('cont').innerHTML='<div id="pp-root">'+h+'</div>';
-  $('pp-fecha').onchange=function(){ PP.fecha=this.value; vistaPapel(); };
+  // (v261) Al teclear el año (2, 20, 202…) no se repinta hasta que está entero: se perdía la casilla
+  // a medias. Si se deja en dos cifras, al salir se completa: 26 → 2026.
+  $('pp-fecha').onchange=function(){ PP.fecha=this.value; if(+this.value.slice(0,4)>=2020) vistaPapel(); };
+  $('pp-fecha').onblur=function(){ var a=+this.value.slice(0,4); if(a>=20 && a<100){ PP.fecha=this.value='20'+a+this.value.slice(4); setTimeout(vistaPapel,150); } };
   $('pp-hora').onchange=function(){ PP.hora=this.value; vistaPapel(); };
   $('pp-op').onchange=function(){ PP.op=this.value; };
   if($('pp-prod')) $('pp-prod').onchange=function(){ PP.prod=this.value; PP.lote=''; vistaPapel(); };
@@ -3488,7 +3506,7 @@ function ppGuardar(){
   var err=$('pp-err'), t=ppTiempo(), d=ppSecDef();
   if(!PP.fecha){ err.textContent='Elige el día.'; return; }
   if(!PP.hora){ err.textContent='Elige la hora.'; return; }
-  if(t.getTime()>Date.now()){ err.textContent='La fecha no puede ser futura.'; return; }
+  var _fm=_fechaMala(t, PP.pales.map(function(x){ return x.pid; })); if(_fm){ err.textContent=_fm; return; }
   if(!PP.op){ err.textContent='Elige el operario.'; return; }
   if(d.prod && !PP.prod){ err.textContent='Elige el producto.'; return; }
   if(d.prod && !PP.lote){ err.textContent='Elige el lote.'; return; }
@@ -3502,6 +3520,8 @@ function ppGuardar(){
     if(_l.length===1){ PP.pales.push({pid:_l[0], na:0}); if(d.id==='MOVIMIENTO' && !PP.orig) PP.orig=ppSalaEn(_l[0], t.getTime())||''; vistaPapel(); err=$('pp-err'); if(d.id==='MOVIMIENTO' && !PP.orig){ err.textContent='Elige de dónde viene.'; return; } }
     else { err.textContent=_q.length>=5?(_l.length?'Hay varios palets con '+_q+': pulsa «Buscar» y elige el bueno.':'No hay ningún palet con '+_q+'.'):'Añade al menos un palet (escribe el número y pulsa «Buscar»).'; return; }
   }
+  // Otra vez con el palet ya puesto: arriba podía estar escrito sin haber pulsado «Buscar».
+  _fm=_fechaMala(t, PP.pales.map(function(x){ return x.pid; })); if(_fm){ err.textContent=_fm; return; }
   if(d.id==='MOVIMIENTO'){
     if(!PP.orig){ err.textContent='Elige de dónde viene.'; return; }
     if(PP.orig===PP.dest){ err.textContent='«Viene de» y «Llevado a» son la misma sala.'; return; }
