@@ -10,5 +10,7 @@ lo sube con clasp y hace «Nueva versión» sobre la MISMA implementación
   Script a la rama `apps-script-actual`, para comparar.
 - OJO: clasp sustituye el proyecto ENTERO por esta carpeta. Un archivo que
   esté en el Apps Script y no aquí, se borra.
+- `Bascula.gs` (API 63): nombres de ACCESO EXPEDICIONES para las básculas, con una clave por báscula. No volver a una API
+  anterior a la 63 cuando ya pregunten: apuntaría filas en REGISTRO TOTAL.
 - `FotosPedido.gs` (API 54): fotos de los pedidos, con clave propia, y lo que dice la IA de cada una (API 58). No volver a
   una API anterior a la 54: el móvil v740 apuntaría filas en REGISTRO TOTAL.

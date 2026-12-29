@@ -181,6 +181,15 @@ Pedido por Joaquín el 28/12/2026: al hacer la primera caja, una foto con la eti
 - Los tres enlaces (báscula, fotos y revisor) llevan clave y son del aparato: los pone Joaquín entrando con su nombre y siguen al cambiar de persona. No los reparte el servidor mientras la lista de operarios con PIN esté abierta: cualquiera podría pedirlos con un PIN ajeno.
 - «Cambiar de persona» arriba a la derecha y, en la entrada, un botón por cada uno que ya haya entrado en ese móvil. La foto lleva el nombre de quien la hizo, aunque la envíe otro. El QR de la báscula todavía no dice quién lo leyó.
 
+### Nombres de los operarios para la báscula (API 63; 29/12/2026)
+
+La báscula pide sola los nombres con ACCESO EXPEDICIONES marcado, de cualquier rol (Joaquín, 29/12/2026: también Alberto, el encargado). Va directa a la API de TraceQueso, la misma dirección de las ventas parciales.
+
+- **Pregunta:** POST `{"_SHEET":"BASCULA","accion":"operarios","clave":"…"}`.
+- **Respuesta:** `{"ok":true,"data":["ALBERTO","RUBEN"],"apiVer":63}`, en el orden de la hoja y sin PIN ni rol. Si no: `{"ok":false,"motivo":"clave|error|dato","error":"…"}`.
+- **La báscula:** pregunta al abrirse y cada hora, por detrás, sin frenar el pesaje. Guarda la última lista buena y la usa si no hay respuesta, si viene `ok:false` o si llega vacía. Usa el nombre tal cual. Una baja no corta el pedido empezado.
+- **Claves:** una por báscula. Llegan al correo de Joaquín cuando él pulsa «Mandarme al correo las claves de las básculas» en su móvil (v758); nunca en el repositorio ni en los hilos.
+
 ### Revisión de la foto con IA (móvil v753, oficina v263, API 58; 29/12/2026)
 
 Pedida por Joaquín el 29/12/2026: que la IA avise de fallos de lote, consumo preferente, código de barras y tipo de queso. **Avisa, nunca bloquea.** En el móvil solo la ve él (`basculaPermitido()`). En la oficina (v264), los ordenadores con las fotos conectadas: Joaquín, Irene y Belén la ven y dan por revisado un NO COINCIDE escribiendo su nombre; se apunta también con qué código se entró, porque aún usan el de otra persona.
