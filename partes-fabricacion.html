@@ -1081,7 +1081,8 @@ input[type="email"] {
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0">
     <div style="background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:20px;font-size:0.7rem;font-weight:700;white-space:nowrap" id="hdr-fecha">—</div>
-    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.549</div>
+    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.550</div>
+    <div id="hdr-por-enviar" style="display:none;background:#fff3cd;color:#7a5200;padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;white-space:nowrap"></div>
   </div>
 </div>
 <div class="nav-tabs">
@@ -2946,9 +2947,18 @@ function _avisoRangosDO(p, accion){
     +'\n\nPuede ser correcto, pero revísalo.\n\n¿'+accion+' igualmente?');
 }
 
-function _cerrarParteActivoConfirmar(id){
-  if(_faltaCubaFisica(id)) return;
-  if(!confirm('¿Cerrar este parte? Pasará al historial.')) return;
+function _cerrarParteActivoConfirmar(id, yaDicho){
+  if(!yaDicho){
+    if(_faltaCubaFisica(id)) return;
+    if(!confirm('¿Cerrar este parte? Pasará al historial.')) return;
+  }
+  // (v2.6.550) Si la cuba se está terminando de abrir, lo tecleado aún no se recoge y el parte se
+  // cerraba sin las piezas. Se espera a que acabe (como mucho 4 s) y se cierra solo.
+  if(window._cargandoForm && CUBA_ACTIVA_ID===id){
+    if(!yaDicho) toast('Cerrando…');
+    setTimeout(function(){ if(CUBA_ACTIVA_ID===id) _cerrarParteActivoConfirmar(id, true); }, 200);
+    return;
+  }
   var p = PARTES.find(function(x){return x.id===id;});
   if(!p) return;
   // (v2.6.544) Recalcular las dosis antes de recogerlas: si alguna casilla se había
@@ -2993,14 +3003,15 @@ function _cerrarParteActivoConfirmar(id){
     var _hecho = false;
     var _una = function(){ if(_hecho) return; _hecho = true; _sigue(); };
     try{ cargarStockMaterial(_una); }catch(e){ _una(); }
-    setTimeout(_una, 20000);   // sin respuesta en 20 s, se sigue igual (avisando)
+    setTimeout(_una, 8000);   // (v2.6.550) sin respuesta en 8 s, se sigue con la cuenta de la tablet
     return;
   }
   _cerrarParteTrasLote(p, id);
 }
 function _cerrarParteTrasLote(p, id){
   var _esRevT = (p.version==='revisado' || String(p.id||'').indexOf('PR-')===0);   // (v2.6.544)
-  if(!_esRevT && !STOCK_FRESCO){
+  // (v2.6.550) Sin cobertura vale la cuenta que lleva la tablet, si no es de hace más de un día.
+  if(!_esRevT && !STOCK_FRESCO && !_cuentaStockVale()){
     if(!confirm('⚠️ NO SE HA PODIDO COMPROBAR EL STOCK\n\nNo ha llegado de Google (¿sin cobertura?), así que no se sabe si hay bastante de cada producto.\n\n¿Cerrar el parte de todos modos?')) return;
   }
   // Aviso si algún ingrediente deja el stock en negativo (no bloquea, solo avisa)
@@ -3012,17 +3023,15 @@ function _cerrarParteTrasLote(p, id){
   p.cerrado = true;
   if(p.reactivadoEnHoy) delete p.reactivadoEnHoy; // vuelve al historial en su fecha original
   persistir();
-  enviarParteSheets(p);
+  enviarParteSheets(p, {cierre:true});   // (v2.6.550) descuenta ya en la tablet y lo manda por detrás
   CUBA_ACTIVA_ID = null; var _b=document.getElementById("hdr-cuba-badge"); if(_b) _b.style.display="none";
   var panel = document.getElementById('panel-cuba-activa');
   if(panel) panel.innerHTML = '<div class="empty-state" style="padding:40px 20px"><div class="empty-state-icon">✓</div><div class="empty-state-text">Parte cerrado y enviado al historial</div></div>';
   renderPestanasCubas();
   toast('✓ Parte cerrado');
-  // Refrescar stock y lotes: al cerrar, Google ya ha descontado los consumos de este parte.
-  // Recargamos SOLO stock/recetas (NO las cubas), tras un margen para que el guardado llegue.
-  // Así las pestañas Stock y Lotes muestran las cantidades nuevas sin pulsar "Recargar".
+  // (v2.6.550) El stock ya está al día en la tablet; el de Google se vuelve a pedir solo
+  // cuando termina el envío (ver _procesarEnvios), no a los 2,5 s, que llegaba el viejo.
   setTimeout(function(){
-    try{ if(typeof cargarStockMaterial==='function') cargarStockMaterial(); }catch(e){}
     try{ if(typeof cargarRecetasSheets==='function') cargarRecetasSheets(); }catch(e){}
   }, 2500);
 }
@@ -3122,6 +3131,7 @@ function _avisoStockInsuficiente(p){
     var necesita = _consumoEnUnidadStockJS(ing.consumo_total, _uStk);
     if(necesita <= 0) return;
     var disp = _stockDisponibleDe(ing.nombre, ing.lote);
+    if(disp !== null) disp = _r6(disp + _consumoPropio(p.id, ing.nombre, ing.lote));   // (v2.6.550) lo suyo no cuenta como gastado
     if(disp === null){
       faltas.push('• '+ing.nombre+' (lote '+(ing.lote||'—')+'): sin stock registrado');
     } else if(necesita > disp + 0.0000001){
@@ -3145,6 +3155,7 @@ function _avisoStockInsuficiente(p){
         // una bombona habría durado 3.665 cubas.
         var _cLit = Math.round((_cSeg / 60 * _cCau * _factorCO2(p.fecha)) * 100) / 100;
         var _cDisp = _stockDisponibleDe('CO2', p.co2.lote);
+        if(_cDisp !== null) _cDisp = _r6(_cDisp + _consumoPropio(p.id, 'CO2', p.co2.lote));   // (v2.6.550)
         if(_cDisp === null){
           faltas.push('• CO2 (lote '+p.co2.lote+'): sin stock registrado');
         } else if(_cLit > _cDisp + 0.0000001){
@@ -3154,18 +3165,6 @@ function _avisoStockInsuficiente(p){
     }
   }catch(e){}
   if(!faltas.length) return '';
-  // (v2.6.391) NO AVISAR CON EL STOCK EN DUDA.
-  //
-  // EL FALLO QUE ARREGLA: al reactivar, el backend devuelve al stock lo que el
-  // parte había consumido, pero esa devolución tarda en volver. Si se cierra
-  // antes de que llegue, este aviso se calcula contra la foto ANTERIOR a la
-  // devolución y saltan cinco o seis referencias en rojo que en realidad están
-  // bien. El quesero acepta —porque sabe que hay de sobra— y el stock se va a
-  // negativo por partida doble.
-  //
-  // Con los datos a medias, callar es más seguro que avisar en falso: un aviso
-  // que se equivoca enseña a ignorarlo, y entonces no sirve el día que acierta.
-  if(typeof STOCK_EN_DUDA!=='undefined' && STOCK_EN_DUDA) return '';
   return '⚠️ STOCK INSUFICIENTE\n\n'+faltas.join('\n')+'\n\n¿Cerrar el parte de todos modos?\n(Se registrará igualmente y el stock quedará en negativo. Revisa si falta dar de alta alguna entrada.)';
 }
 
@@ -3551,9 +3550,8 @@ function eliminarCubaActiva(id){
   // salidas registradas, así que la devolución no afecta a nada).
   try{
     var payload = {_SHEET:'PARTES', _DELETE:true, ID:id, id:id, devolverStock:true};
-    fetch(API_URL,{method:'POST',body:JSON.stringify(payload)}).catch(function(){
-      SYNC_PENDIENTE.push({tipo:'parte',data:payload}); persistir();
-    });
+    _apuntarDevolucion(p||{id:id});
+    encolarEnvioParte(payload);
   }catch(e){}
   PARTES = PARTES.filter(function(p){return p.id!==id;});
   persistir();
@@ -6777,12 +6775,12 @@ function _cerrarBotellaCO2Anterior(loteNuevo){
          +(llenas?(' (se conservan '+llenas+' botella'+(llenas>1?'s':'')+' llena'+(llenas>1?'s':'')+')'):'')
   });
   try{
-    STOCK_REMOTO.stock.forEach(function(row){
+    // (v2.6.550) el ajuste se apunta en la cuenta base, para que no se pierda al rehacerla
+    BASE_STOCK.forEach(function(row){
       var n = normRowStock(row);
-      if((n.articulo.toUpperCase()==='CO2'||n.articulo==='CO₂') && n.lote.toUpperCase()===ant.toUpperCase()){
-        if(row['STOCK ACTUAL']!==undefined) row['STOCK ACTUAL'] = guardar; else row.stockActual = guardar;
-      }
+      if((n.articulo.toUpperCase()==='CO2'||n.articulo==='CO₂') && n.lote.toUpperCase()===ant.toUpperCase()) row['STOCK ACTUAL'] = _r6(_numHoja(row['STOCK ACTUAL']) - ajuste);
     });
+    guardarCacheStock(); _rehacerCuentaStock();
   }catch(e){}
   toast('✅ Lote '+ant+' ajustado: −'+fmt(ajuste)+' L');
 }
@@ -12058,24 +12056,15 @@ function guardarParteEditado(id){
     var txtR = ''; if(btnR){ txtR=btnR.innerHTML; btnR.innerHTML='⏳ Guardando...'; btnR.disabled=true; btnR.style.opacity='0.65'; }
     try {
       // Enviar la REVISADA (upsert por su PR-id) y el ORIGINAL (para que conste tiene_revision)
-      var payloadRev = Object.assign({}, rev, {_SHEET:'PARTES', _UPDATE:true, ID: rev.id});
-      fetch(API_URL, {method:'POST', body:JSON.stringify(payloadRev)})
-        .then(function(r){return r.json();})
-        .then(function(res){
-          if(res && res.ok){ toast('✅ Revisión guardada (original intacto)'); }
-          else { toast('⚠️ Guardado local; revisa Sheets','warn'); }
-          try{ var pO=Object.assign({}, orig, {_SHEET:'PARTES', _UPDATE:true, ID: orig.id}); fetch(API_URL,{method:'POST',body:JSON.stringify(pO)}); }catch(e){}
-          cerrarModal();
-          try{ renderPartes(); }catch(e){}
-          try{ renderCarrusel(); }catch(e){}
-        })
-        .catch(function(e){
-          toast('⚠️ Sin conexión: guardado local','warn');
-          SYNC_PENDIENTE.push({tipo:'parte',data:payloadRev}); persistir();
-          cerrarModal();
-          try{ renderPartes(); }catch(e){}
-          try{ renderCarrusel(); }catch(e){}
-        });
+      // (v2.6.550) por la cola: en orden, y si no hay red se manda solo después
+      enviarParteSheets(rev, {alPrimerIntento:function(ok){
+        if(ok) toast('✅ Revisión guardada (original intacto)');
+        else toast('Guardado en la tablet. Se enviará solo cuando haya cobertura','warn');
+        cerrarModal();
+        try{ renderPartes(); }catch(e){}
+        try{ renderCarrusel(); }catch(e){}
+      }});
+      enviarParteSheets(orig);
     } catch(err){
       if(btnR){ btnR.innerHTML=txtR||'💾 Guardar cambios'; btnR.disabled=false; btnR.style.opacity=''; }
       toast('⚠️ Error: '+(err.message||err),'warn');
@@ -12102,23 +12091,14 @@ function guardarParteEditado(id){
 
   // Enviar a Sheets (UPDATE)
   try {
-    var payload = Object.assign({}, p, {_SHEET:'PARTES', _UPDATE:true, ID: p.id});
-    fetch(API_URL, {method:'POST', body:JSON.stringify(payload)})
-      .then(function(r){return r.json();})
-      .then(function(res){
-        if(res && res.ok){ toast('✅ Parte actualizado en Sheets'); }
-        else { toast('⚠️ Guardado local; revisa Sheets','warn'); }
-        cerrarModal();
-        try{ renderPartes(); }catch(e){}
-        try{ renderCarrusel(); }catch(e){}
-      })
-      .catch(function(e){
-        console.error('Error guardando edición:', e);
-        toast('⚠️ Sin conexión: guardado local','warn');
-        cerrarModal();
-        try{ renderPartes(); }catch(e){}
-        try{ renderCarrusel(); }catch(e){}
-      });
+    // (v2.6.550) Va por la cola, en orden; si no hay red se queda apuntado y se manda solo.
+    enviarParteSheets(p, {alPrimerIntento:function(ok){
+      if(ok) toast('✅ Parte actualizado en Sheets');
+      else toast('Guardado en la tablet. Se enviará solo cuando haya cobertura','warn');
+      cerrarModal();
+      try{ renderPartes(); }catch(e){}
+      try{ renderCarrusel(); }catch(e){}
+    }});
   } catch(err){
     console.error('Error en guardarParteEditado:', err);
     restaurar();
@@ -12141,7 +12121,7 @@ function eliminarVistoBueno(id){
   if(esRevision){
     try{
       var payload = {_SHEET:'PARTES', _DELETE:true, ID:rev.id, id:rev.id};
-      fetch(API_URL,{method:'POST',body:JSON.stringify(payload)}).catch(function(){ SYNC_PENDIENTE.push({tipo:'parte',data:payload}); persistir(); });
+      encolarEnvioParte(payload);   // (v2.6.550)
     }catch(e){}
     PARTES = PARTES.filter(function(p){ return p.id!==rev.id; });
   }
@@ -12240,9 +12220,8 @@ function eliminarParte(id){
   // Borrar en Google Sheets (por ID). El Apps Script tiene la rama _DELETE en gestionarPartes.
   try{
     var payload = {_SHEET:'PARTES', _DELETE:true, ID:id, id:id, devolverStock:devolverStock};
-    fetch(API_URL,{method:'POST',body:JSON.stringify(payload)}).catch(function(){
-      SYNC_PENDIENTE.push({tipo:'parte',data:payload}); persistir();
-    });
+    if(devolverStock && !esRevision) _apuntarDevolucion(_pe||{id:id});
+    encolarEnvioParte(payload);
   }catch(e){}
   // Si borramos una revisión, localizar el original para reactivarlo si no quedan más revisiones
   var origId = esRevision ? (_pe.original_id||'') : '';
@@ -12294,8 +12273,9 @@ function abrirReceta(id){
   // Si aún no hemos cargado el stock de Sheets, lo cargamos antes de abrir el editor
   var stockVacio = !STOCK_REMOTO || !STOCK_REMOTO.stock || !STOCK_REMOTO.stock.length;
   if(stockVacio){
+    var _t0Rec = Date.now();
     fetch(API_URL+'?tipo=matAux').then(function(r){return r.json();}).then(function(d){
-      if(d && d.ok && d.data){ STOCK_REMOTO = d.data; try{ guardarCacheStock(d.data.stock); }catch(e){} }
+      if(d && d.ok && d.data) _ponerStock(d.data, _t0Rec);
       renderEditorReceta();
     }).catch(function(){
       renderEditorReceta();
@@ -13141,41 +13121,27 @@ function revisarPorCalidad(id){
   abrirFirma(p, 'calidad', function(){});
 }
 
-function enviarParteSheets(parte){
+function enviarParteSheets(parte, op){
   // Siempre como upsert: el Apps Script busca por ID y actualiza si existe,
   // o inserta si es nuevo. Así cerrar/firmar/revisar el MISMO parte no duplica filas.
+  op = op || {};
   var payload=Object.assign({},parte,{_SHEET:'PARTES', _UPDATE:true, ID: parte.id});
-  fetch(API_URL,{method:'POST',body:JSON.stringify(payload)}).catch(function(){SYNC_PENDIENTE.push({tipo:'parte',data:payload});persistir();});
+  try{ _apuntarConsumo(parte, op.cierre===true); }catch(e){ console.error('apuntarConsumo:',e); }
+  encolarEnvioParte(payload, op.alPrimerIntento);
 }
 
 // Reactivar (resucitar) un parte: sale del historial y vuelve a "en proceso".
 // Manda _REACTIVAR:true para que el backend DEVUELVA al stock lo que consumió este
 // parte (retira sus salidas) y reabra la fila. Cuando se cierre de nuevo, se volverá
 // a descontar con los datos que tenga en ese momento.
-// (v2.6.391) Mientras el stock devuelto por una reactivación no haya vuelto de
-// Google, la copia que hay en memoria es la de ANTES de la devolución.
-var STOCK_EN_DUDA = false;
 var STOCK_FRESCO = false;   // (v2.6.513) true cuando el stock ha llegado de Google en esta sesión
 
 function enviarReactivacionSheets(parte){
   if(parte && (parte.version==='revisado' || String(parte.id||'').indexOf('PR-')===0)){ enviarParteSheets(parte); return; }   // (v2.6.544) la versión de Calidad no devuelve stock
   var payload=Object.assign({},parte,{_SHEET:'PARTES', _UPDATE:true, _REACTIVAR:true, ID: parte.id});
-  STOCK_EN_DUDA = true;
-  // (v2.6.366) RECARGAR EL STOCK DESPUÉS DE REACTIVAR.
-  //
-  // EL FALLO QUE ARREGLA: el backend devuelve al stock todo lo que el parte había
-  // consumido —eso funcionaba bien—, pero la app se quedaba con la copia que tenía
-  // en memoria, de antes de la devolución. Así que enseñaba el lote todavía en
-  // negativo y, peor, calculaba con ese número el aviso de "stock insuficiente" al
-  // cerrar. Salía un aviso falso por un stock que ya se había devuelto.
-  //
-  // Se recarga cuando Google confirma. Si falla la red, la reactivación queda en la
-  // libreta y el stock se pondrá al día en la siguiente carga.
-  fetch(API_URL,{method:'POST',body:JSON.stringify(payload)})
-    .then(function(){ try{ cargarStockMaterial(function(){ STOCK_EN_DUDA = false; }); }
-                      catch(e){ STOCK_EN_DUDA = false; } })
-    .catch(function(){SYNC_PENDIENTE.push({tipo:'parte',data:payload});persistir();
-                      STOCK_EN_DUDA = false;});
+  // (v2.6.550) La tablet devuelve el stock YA en su cuenta; Google, cuando le llegue.
+  try{ _apuntarDevolucion(parte, true); }catch(e){ console.error('apuntarDevolucion:',e); }
+  encolarEnvioParte(payload);
 }
 
 function enviarRecetaSheets(receta,eliminar){
@@ -13236,8 +13202,8 @@ function reiniciarDatosLocales(){
   if(!confirm(msg)) return;
   try{
     // Conservar SOLO las cubas de hoy a medias; el resto se recarga de Google
-    PARTES = aMedias.slice();
-    if(typeof SYNC_PENDIENTE !== 'undefined') SYNC_PENDIENTE = [];
+    // (v2.6.550) y las cerradas que aún se están mandando: sin esto se perdería su envío
+    PARTES = aMedias.concat(PARTES.filter(function(p){ return p && p.cerrado && _partePorEnviar(p.id); }));
     // No tocar CUBA_ACTIVA_ID si la cuba activa sigue entre las conservadas
     if(CUBA_ACTIVA_ID && !PARTES.some(function(p){return p.id===CUBA_ACTIVA_ID;})) CUBA_ACTIVA_ID = null;
     persistir();
@@ -13271,8 +13237,9 @@ function limpiarTodoYRecargar(){
           + '¿Seguro que quieres continuar?';
   if(!confirm(msg)) return;
   try{
-    PARTES = [];                 // borrar TODO lo local (incluidas las cubas a medias)
-    if(typeof SYNC_PENDIENTE !== 'undefined') SYNC_PENDIENTE = [];
+    PARTES = PARTES.filter(function(p){ return p && p.cerrado && _partePorEnviar(p.id); });   // borrar TODO lo local (incluidas las cubas a medias)
+    // (v2.6.550) lo ya cerrado, reactivado o borrado se termina de mandar; lo demás se olvida
+    SYNC_PENDIENTE = (SYNC_PENDIENTE||[]).filter(_envioTocaStock);
     CUBA_ACTIVA_ID = null;
     var _b=document.getElementById("hdr-cuba-badge"); if(_b) _b.style.display="none";
     persistir();
@@ -13300,6 +13267,7 @@ function limpiarTodoYRecargar(){
 function cargarPartesSheets(fecha, alTerminar){
   var hoy=fecha||new Date().toISOString().slice(0,10);
   function _fin(){ if(typeof alTerminar==='function'){ try{ alTerminar(); }catch(e){} } }
+  var _t0P = Date.now();
   fetch(API_URL+'?tipo=partes&fecha='+hoy).then(function(r){return r.json();}).then(function(d){
     if(d.ok&&d.data&&d.data.length>0){
       var hoyISO = new Date().toISOString().slice(0,10);
@@ -13324,6 +13292,9 @@ function cargarPartesSheets(fecha, alTerminar){
           if((p._mod||0) > (_sh[k]||0)) _localGana[k]=true;
         });
       }catch(_){}
+      // (v2.6.550) Si de un parte queda algo por mandar (o acaba de salir), lo que trae Google es
+      // viejo: manda la tablet. Si no, uno recién cerrado volvía a salir abierto, o al revés.
+      Object.keys(idsSheets).forEach(function(k){ if(_partePorEnviar(k) || (ENVIO_HECHO[k]||0) >= _t0P) _localGana[k]=true; });
       // Quitar de PARTES los que también vienen de Sheets (se reemplazan por la versión de Sheets)
       PARTES=PARTES.filter(function(p){return !idsSheets[_nid(p.id)] || _localGana[_nid(p.id)];});
       d.data=d.data.filter(function(x){ return !_localGana[_nid(x['ID'])]; });
@@ -13420,12 +13391,217 @@ var STOCK_REMOTO = { stock: [], entradas: [], salidas: [] };
 // ══════════════════════════════════════════════════════════════════════════
 var CACHE_STOCK_KEY = 'tq_stock_cache';
 
-function guardarCacheStock(stockArr){
+// ══════════════════════════════════════════════════════════════════════════
+// (v2.6.550) LA TABLET LLEVA SU PROPIA CUENTA DEL STOCK (Joaquín, 29/12)
+// ──────────────────────────────────────────────────────────────────────────
+// EL FALLO: la tablet solo enseñaba lo último que le había llegado de Google. Al
+// cerrar una cuba, reactivarla y volver a cerrarla, comparaba con una foto de
+// cuando estaba cerrada y decía «stock insuficiente» habiéndose devuelto ya.
+//
+// AHORA: cerrar resta al momento, reactivar o borrar suma al momento, con o sin
+// cobertura, y el envío a Google va por detrás, en orden y de uno en uno.
+//   BASE_STOCK   = el stock tal cual vino de Google.
+//   BASE_SAL     = lo que cada parte tenía descontado en esa misma foto.
+//   LIBRO_STOCK  = por parte, qué tenía descontado la foto (antes) y qué debe
+//                  tener descontado de verdad (ahora).
+//   Lo que se ve = BASE_STOCK + antes − ahora.
+// Como se compara parte a parte, nunca se descuenta dos veces: si la foto de
+// Google ya trae el descuento, «antes» y «ahora» son iguales y no se mueve nada.
+// Cuando Google ya tiene el envío, el apunte se quita y manda Google.
+// ══════════════════════════════════════════════════════════════════════════
+var LIBRO_KEY = 'tq_stock_libro';
+var LIBRO_STOCK = {};
+var BASE_STOCK = [], BASE_SAL = null, BASE_T = 0, BASE_COMPLETA = false, BASE_PEDIDA = 0;
+try{ LIBRO_STOCK = JSON.parse(localStorage.getItem(LIBRO_KEY)||'{}') || {}; }catch(e){ LIBRO_STOCK = {}; }
+
+function _r6(n){ return Math.round((parseFloat(n)||0)*1e6)/1e6; }
+function _claveLote(a,l){ return String(a||'').trim().toUpperCase()+'|'+String(l||'').trim().toUpperCase(); }
+function _numHoja(v){ return typeof v==='number' ? v : (parseFloat(String(v==null?'':v).replace(',','.'))||0); }
+function _guardarLibro(){ try{ localStorage.setItem(LIBRO_KEY, JSON.stringify(LIBRO_STOCK)); }catch(e){} }
+
+// De las salidas de Google, lo descontado por cada parte: {idParte:{'ARTICULO|LOTE':cantidad}}
+function _salidasPorParte(salidas){
+  var out = {};
+  (salidas||[]).forEach(function(r){
+    var id = String(r['ID PARTE']||'').trim();
+    if(id.indexOf('P-')!==0) return;
+    var k = _claveLote(r['ARTICULO'], r['LOTE']);
+    var o = out[id] || (out[id] = {});
+    o[k] = _r6((o[k]||0) + _numHoja(r['CANTIDAD']));
+  });
+  return out;
+}
+
+function guardarCacheStock(){
   try{
-    if(!stockArr || !stockArr.length) return;
-    localStorage.setItem(CACHE_STOCK_KEY, JSON.stringify({ t: Date.now(), stock: stockArr }));
+    if(!BASE_STOCK || !BASE_STOCK.length) return;
+    // De las salidas solo se guardan las de los partes de los últimos 15 días (el ID lleva la hora)
+    var lim = Date.now()-15*864e5, sal = {};
+    Object.keys(BASE_SAL||{}).forEach(function(id){ if((parseInt(id.slice(2),10)||0) >= lim || LIBRO_STOCK[id]) sal[id] = BASE_SAL[id]; });
+    localStorage.setItem(CACHE_STOCK_KEY, JSON.stringify({ t: BASE_T, stock: BASE_STOCK, sal: sal }));
   }catch(e){ /* almacenamiento lleno: no es crítico, seguimos */ }
 }
+
+// ¿Sirve la cuenta de la tablet para avisar? Hay stock guardado y es de hace menos de un día.
+function _cuentaStockVale(){ return !!(BASE_STOCK && BASE_STOCK.length && Date.now()-BASE_T < 864e5); }
+
+// Lo que gasta un parte, por lote y en la unidad de la ficha. Las mismas cuentas que hace Google al cerrar.
+function _consumosDeParte(p){
+  var out = {};
+  function suma(a,l,c){ if(!c) return; var k=_claveLote(a,l); out[k]=_r6((out[k]||0)+c); }
+  var L = (p.auxiliares||[]).concat(p.fermentos||[]);
+  if(p.cuajo && p.cuajo.nombre) L = L.concat([p.cuajo]);
+  L = L.concat(p.cuajos_extra||[]);
+  L.forEach(function(ing){
+    if(!ing || !ing.nombre) return;
+    var k = _claveLote(ing.nombre, ing.lote), art = k.split('|')[0], u = '', uArt = '';
+    for(var i=0;i<BASE_STOCK.length;i++){
+      var r = BASE_STOCK[i];
+      if(_claveLote(r['ARTICULO'],r['LOTE'])===k){ u = r['UNIDAD']||''; break; }
+      if(!uArt && r['UNIDAD'] && String(r['ARTICULO']||'').trim().toUpperCase()===art) uArt = r['UNIDAD'];
+    }
+    suma(ing.nombre, ing.lote, _consumoEnUnidadStockJS(ing.consumo_total, u || uArt || ing.unidad_stock));
+  });
+  if(p.co2 && p.co2.aplicado!==false && p.co2.lote){
+    var seg = parseFloat(p.co2.tiempo_seg)||0, cau = parseFloat(p.co2.caudal_lh)||0;
+    if(seg>0 && cau>0) suma('CO2', p.co2.lote, Math.round(seg/60*cau*_factorCO2(p.fecha)*100)/100);
+  }
+  return out;
+}
+
+// Al cerrar (o volver a mandar un parte cerrado): esto es lo que debe quedar descontado.
+function _apuntarConsumo(p, esCierre){
+  var id = String((p&&p.id)||'');
+  if(id.indexOf('P-')!==0 || p.version==='revisado' || p.cerrado===false) return;   // la versión de Calidad y las cubas abiertas no descuentan
+  var ahora = _consumosDeParte(p);
+  if(!Object.keys(ahora).length) return;
+  var e = LIBRO_STOCK[id], antes = e ? e.antes : (BASE_SAL && BASE_SAL[id]);
+  if(!antes){ if(!esCierre) return; antes = {}; }   // sin saber qué tenía, solo se resta si es un cierre
+  LIBRO_STOCK[id] = {antes:antes, ahora:ahora};
+  _guardarLibro(); _rehacerCuentaStock(true);
+}
+// Al reactivar o borrar: no debe quedar nada descontado.
+function _apuntarDevolucion(p, estabaCerrado){
+  var id = String((p&&p.id)||'');
+  if(id.indexOf('P-')!==0) return;
+  var e = LIBRO_STOCK[id], antes = e ? e.antes : (BASE_SAL && BASE_SAL[id]);
+  if(!antes) antes = (!BASE_COMPLETA && (estabaCerrado || p.cerrado===true)) ? _consumosDeParte(p) : {};
+  LIBRO_STOCK[id] = {antes:antes, ahora:{}};
+  _guardarLibro(); _rehacerCuentaStock(true);
+}
+// Lo que este parte tiene ya restado en lo que se ve (al cerrarlo otra vez no cuenta como gastado)
+function _consumoPropio(id, art, lote){
+  var e = LIBRO_STOCK[id], o = e ? e.ahora : (BASE_SAL && BASE_SAL[id]);
+  return (o && o[_claveLote(art,lote)]) || 0;
+}
+
+function _rehacerCuentaStock(pintar){
+  var dif = {};
+  Object.keys(LIBRO_STOCK).forEach(function(id){
+    var e = LIBRO_STOCK[id]||{};
+    Object.keys(e.antes||{}).forEach(function(k){ dif[k] = (dif[k]||0) + e.antes[k]; });
+    Object.keys(e.ahora||{}).forEach(function(k){ dif[k] = (dif[k]||0) - e.ahora[k]; });
+  });
+  STOCK_REMOTO.stock = (BASE_STOCK||[]).map(function(r){
+    var k = _claveLote(r['ARTICULO'],r['LOTE']), d = _r6(dif[k]);
+    if(!d) return r;
+    delete dif[k];   // si el lote saliera en dos fichas, solo se toca la primera
+    var c = Object.assign({}, r);
+    c['STOCK ACTUAL'] = _r6(_numHoja(r['STOCK ACTUAL']) + d);
+    c['CONSUMO'] = _r6(_numHoja(r['CONSUMO']) - d);
+    return c;
+  });
+  if(pintar){ try{ renderStock(); }catch(e){} try{ renderLotes(); }catch(e){} }
+}
+
+// Llega una foto del stock de Google, pedida a la hora t0. Devuelve false si no se puede usar.
+function _ponerStock(data, t0){
+  if(!data || !data.stock) return false;
+  if(t0 < BASE_PEDIDA) return false;   // ya hay una pedida después
+  // Mientras Google está apuntando un parte, la foto puede salir a medias. No se usa: al
+  // acabar el envío se pide otra. Solo vale si no hay ninguna cuenta con la que seguir.
+  if((_envioStockVivo || _finEnvioStock >= t0) && BASE_STOCK.length) return false;
+  BASE_PEDIDA = t0; BASE_T = Date.now(); BASE_COMPLETA = true;
+  BASE_STOCK = data.stock; BASE_SAL = _salidasPorParte(data.salidas);
+  Object.keys(LIBRO_STOCK).forEach(function(id){
+    if(_partePorEnviar(id) || (ENVIO_HECHO[id]||0) >= t0) LIBRO_STOCK[id].antes = BASE_SAL[id] || {};
+    else delete LIBRO_STOCK[id];   // Google ya lo tiene: manda Google
+  });
+  _guardarLibro();
+  STOCK_REMOTO = data;
+  STOCK_FRESCO = true;   // (v2.6.513) traído de Google en esta sesión
+  guardarCacheStock();
+  _rehacerCuentaStock();
+  return true;
+}
+
+// ── ENVÍOS A GOOGLE, POR DETRÁS Y EN ORDEN ──
+// Antes cada envío salía por su cuenta: si «reactivar» llegaba después del segundo
+// cierre, Google se quedaba con el stock sin descontar. Ahora van de uno en uno y no
+// salen de la lista (que se guarda en la tablet) hasta que Google contesta que sí.
+var ENVIO_HECHO = {}, _envioVivo = null, _envioStockVivo = false, _finEnvioStock = 0, _relojEnvios = null;
+function _idEnvio(x){ var d = x && x.data; return (d && d._SHEET==='PARTES') ? String(d.ID||d.id||'').trim() : ''; }
+function _partePorEnviar(id){ id=String(id||'').trim(); return !!id && (SYNC_PENDIENTE||[]).some(function(x){ return _idEnvio(x)===id; }); }
+function _envioTocaStock(x){
+  var id = _idEnvio(x), d = x && x.data;
+  return !!id && id.indexOf('PR-')!==0 && !!(d._REACTIVAR || d._DELETE || d.cerrado!==false);
+}
+function encolarEnvioParte(payload, alPrimerIntento){
+  var x = {tipo:'parte', data:JSON.parse(JSON.stringify(payload)), desde:Date.now()};
+  if(alPrimerIntento) Object.defineProperty(x, 'cb', {value:alPrimerIntento, writable:true, enumerable:false});
+  SYNC_PENDIENTE.push(x);
+  persistir();
+  sincronizarPendientes();
+}
+function _pintarPorEnviar(){
+  var el = document.getElementById('hdr-por-enviar'); if(!el) return;
+  // Solo se dice si algo lleva más de un minuto sin poder salir
+  var n = (SYNC_PENDIENTE||[]).filter(function(x){ return !x.desde || Date.now()-x.desde > 60000; }).length;
+  el.style.display = n ? '' : 'none';
+  el.textContent = n ? ('Por enviar: '+n) : '';
+}
+function sincronizarPendientes(forzar){
+  _pintarPorEnviar();
+  if(_envioVivo || !SYNC_PENDIENTE || !SYNC_PENDIENTE.length) return;
+  var ahora = Date.now(), vistos = {}, x = null;
+  for(var i=0;i<SYNC_PENDIENTE.length && !x;i++){
+    var c = SYNC_PENDIENTE[i], id = _idEnvio(c);
+    if(id && vistos[id]) continue;             // primero, lo anterior del mismo parte
+    if(id) vistos[id] = true;
+    if(forzar || !(c.espera > ahora)) x = c;
+  }
+  if(!x) return;
+  var idx = _idEnvio(x), toca = _envioTocaStock(x), ctl = null, tope = null;
+  _envioVivo = x; if(toca) _envioStockVivo = true;
+  // Un parte se puede repetir sin miedo (Google lo busca por su ID), así que si no contesta se corta y se repite
+  if(idx && typeof AbortController!=='undefined'){ ctl = new AbortController(); tope = setTimeout(function(){ ctl.abort(); }, 150000); }
+  function acabar(ok){
+    if(tope) clearTimeout(tope);
+    _envioVivo = null; _envioStockVivo = false;
+    if(toca) _finEnvioStock = Date.now();
+    if(ok){
+      var k = SYNC_PENDIENTE.indexOf(x); if(k>=0) SYNC_PENDIENTE.splice(k,1);
+      if(idx) ENVIO_HECHO[idx] = Date.now();
+    } else {
+      x.fallos = (x.fallos||0)+1;
+      x.espera = Date.now() + Math.min(600000, 15000*Math.pow(2, x.fallos-1));
+    }
+    persistir();
+    if(x.cb){ var cb = x.cb; x.cb = null; try{ cb(ok); }catch(e){} }
+    if(ok && toca && !SYNC_PENDIENTE.some(_envioTocaStock)) setTimeout(function(){ try{ cargarStockMaterial(); }catch(e){} }, 50);
+    sincronizarPendientes();
+  }
+  var opc = {method:'POST', body:JSON.stringify(x.data)}; if(ctl) opc.signal = ctl.signal;
+  var pet; try{ pet = fetch(API_URL, opc); }catch(e){ pet = Promise.reject(e); }
+  pet.then(function(r){
+    if(!idx) return true;                      // avisos, recetas y entradas: como siempre, basta con que llegue
+    return r.json().then(function(d){ return !!(d && d.ok); });
+  }).then(acabar, function(){ acabar(false); });
+}
+try{
+  _relojEnvios = setInterval(function(){ sincronizarPendientes(); }, 15000);
+  window.addEventListener('online', function(){ sincronizarPendientes(true); });
+}catch(e){}
 
 function cargarCacheStock(){
   try{
@@ -13435,7 +13611,9 @@ function cargarCacheStock(){
     if(!d || !d.stock || !d.stock.length) return false;
     // Solo se usa si todavía no hay datos frescos del servidor
     if(STOCK_REMOTO && STOCK_REMOTO.stock && STOCK_REMOTO.stock.length) return false;
-    STOCK_REMOTO = { stock: d.stock, entradas: [], salidas: [] };
+    BASE_STOCK = d.stock; BASE_SAL = d.sal || null; BASE_T = d.t || 0; BASE_COMPLETA = false;
+    STOCK_REMOTO = { stock: [], entradas: [], salidas: [] };
+    _rehacerCuentaStock();
     try{ renderLotes(); }catch(e){}
     try{ poblarFermentosDesdeStock(); }catch(e){}
     try{
@@ -13456,11 +13634,10 @@ function cargarStockMaterial(alTerminar){
   // Primero, lo que haya guardado en la tablet: así los lotes están disponibles
   // desde el segundo cero, con o sin cobertura.
   try{ cargarCacheStock(); }catch(e){}
+  var _t0 = Date.now();
   fetch(API_URL+'?tipo=matAux').then(function(r){return r.json();}).then(function(d){
-    if(d && d.ok && d.data){
-      STOCK_REMOTO = d.data;
-      STOCK_FRESCO = true;   // (v2.6.513) traído de Google en esta sesión
-      try{ guardarCacheStock(d.data.stock); }catch(e){}
+    // (v2.6.550) si esta foto se pidió antes de un envío, o es más vieja que la que hay, no se usa
+    if(d && d.ok && d.data && _ponerStock(d.data, _t0)){
       try{ renderStock(); }catch(e){ console.error('renderStock:',e); }
       try{ renderLotes(); }catch(e){ console.error('renderLotes:',e); }
       try{ poblarFermentosDesdeStock(); }catch(e){ console.error('poblarFermentos:',e); }
@@ -13482,14 +13659,6 @@ function cargarStockMaterial(alTerminar){
     _fin();
   }).catch(function(e){ console.error('cargarStockMaterial:',e); _fin(); });
 }
-
-function sincronizarPendientes(){
-  if(!SYNC_PENDIENTE||!SYNC_PENDIENTE.length)return;
-  var pendiente=SYNC_PENDIENTE.shift();
-  fetch(API_URL,{method:'POST',body:JSON.stringify(pendiente.data)}).then(function(){persistir();sincronizarPendientes();}).catch(function(){SYNC_PENDIENTE.unshift(pendiente);});
-}
-
-
 
 function init(){
   // 1. Cargar datos del localStorage
