@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v261';
+var VER = 'v262';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -2988,12 +2988,14 @@ function tzPintar(lote, pales){
       +(noApt?'<div class="kpi aviso"><span>No aptas</span><b>'+fmtN(noApt)+'</b></div>':'')
     +'</div></div>';
   h+='<div class="tz-blq" id="tz-parte"><h3 class="pbt">🧀 Origen · parte de fabricación</h3><p class="sinv">'+(fk.length?'Buscando el parte del '+dmy(fk[0])+'…':'No se puede saber la fecha de fabricación de este lote.')+'</p></div>';
+  tvIdx(); if(ppEsCalidad()) ppCargarOps();   // (v262)
   // Un bloque por formato
   var porF={}; pales.forEach(function(p){ var k=clavePalet(p); (porF[k]=porF[k]||[]).push(p); });
   TZ.filas=[];
   Object.keys(porF).sort(ordenClave).forEach(function(k){
     var pk=porF[k], sk={}; pk.forEach(function(p){ sk[_pkS(p)]=1; });
     var fil=tzFilas(regs.filter(function(r){ return sk[_pkS(pidDe(r))]; }));
+    try{ tvCalcular(fil, pk); }catch(e){ console.error('tv',e); }   // (v262) palets sin registro
     var base=TZ.filas.length; TZ.filas=TZ.filas.concat(fil);
     var pz=0; pk.forEach(function(p){ if(!D.hijos[_pkS(p)]) pz+=parsearId(p).piezas||0; });
     h+='<div class="tz-blq"><h3 class="pbt">'+esc(k)+' <small class="cnt">'+pk.length+' palet'+(pk.length>1?'s':'')+(pz?' · '+fmtN(pz)+' piezas':'')+'</small></h3>'
@@ -3045,9 +3047,258 @@ function tzTabla(fil, base){
   fil.forEach(function(x,i){
     var np=Object.keys(x.pales).length;
     if(x.vol) h+='<tr data-f="'+(base+i)+'" class="tz-vol"><td>'+dmy(x.fk)+(x.fk2!==x.fk?' – '+dmy(x.fk2):'')+'</td><td>🔄 '+x.n+' volteo'+(x.n>1?'s':'')+'</td><td class="sinv">pincha para ver las fechas</td><td></td><td class="r">'+np+'</td></tr>';
-    else h+='<tr data-f="'+(base+i)+'"><td>'+dmy(x.fk)+'</td><td><b>'+esc(SEC_TXT[x.sec]||x.sec)+'</b></td><td>'+esc(x.prod)+(x.lp?' · lote <b class="mono">'+esc(x.lp)+'</b>':'')+(x.ex?(x.prod||x.lp?' · ':'')+esc(x.ex):'')+'</td><td class="r">'+fmtN(x.pz)+'</td><td class="r">'+np+'</td></tr>';
+    else h+='<tr data-f="'+(base+i)+'"><td>'+dmy(x.fk)+'</td><td><b>'+esc(SEC_TXT[x.sec]||x.sec)+'</b>'+tvMarca(x)+'</td><td>'+esc(x.prod)+(x.lp?' · lote <b class="mono">'+esc(x.lp)+'</b>':'')+(x.ex?(x.prod||x.lp?' · ':'')+esc(x.ex):'')+'</td><td class="r">'+fmtN(x.pz)+'</td><td class="r">'+np+'</td></tr>';
   });
   return h+'</tbody></table>';
+}
+// ═══════════════════════════════════════════════════════════════════════════
+// (v262) REGISTRAR DESDE LA TRAZABILIDAD EL PALET QUE SE OLVIDÓ (Joaquín, 29/12)
+// Lo mismo que en TraceQueso v749 (funciones _vf… de index.html), porque unas
+// trabajan allí y otras aquí: si se cambia una regla en un sitio, cambiarla en el
+// otro. La línea de la capa avisa «falta 1 palet»; al pincharla, debajo de los
+// registros sale el palet que falta y se registra con los datos del que sí está,
+// después de marcar que se ha comprobado en el papel. Vale para capas, pintura,
+// volteo y envasado; Movimiento y las cuñas en aceite siguen en Entrada registro.
+// ═══════════════════════════════════════════════════════════════════════════
+var TV={idx:null};
+function tvIdx(){ var m={}; ROWS.forEach(function(r){ var p=pidDe(r); if(p){ var k=ubKey(p); (m[k]=m[k]||[]).push(r); } }); TV.idx=m; }
+function tvSec(r){ var s=secDe(r); return /^1[ªA]?\s*CAPA/.test(s)?'1ª CAPA':(/^2[ªA]?\s*CAPA/.test(s)?'2ª CAPA':s); }
+function tvCierra(r){ var d=nrm(r['SALA DESTINO']); return (d==='DESDOBLADO'||d==='SELECCIONADO') && !/Nacido de/i.test(String(r['OBSERVACIONES']||'')); }
+// Registros del palet y, si nació de un desdoblamiento o selección, los de sus originales hasta ese día.
+function tvHist(pid){
+  var own=TV.idx[ubKey(pid)]||[], out=own.slice(), vis={}, pend=orig(own);
+  vis[ubKey(pid)]=1;
+  function orig(l){ var o=[]; l.forEach(function(r){ var m=String(r['OBSERVACIONES']||'').match(/Nacido de (?:desdoblamiento|selecci[oó]n) de\s+(.+?)\s*(?:\||$)/i); if(m) m[1].split('+').forEach(function(x){ if(x.trim()) o.push(ubKey(x)); }); }); return o; }
+  for(var n=0;n<5 && pend.length;n++){
+    var sig=[];
+    pend.forEach(function(k){
+      if(vis[k]) return; vis[k]=1;
+      var l=TV.idx[k]||[], fin=0; l.forEach(function(r){ if(tvCierra(r) && r.__t && (!fin||r.__t<fin)) fin=r.__t; });
+      l=l.filter(function(r){ return !tvCierra(r) && !(fin && r.__t>fin); });
+      out=out.concat(l); sig=sig.concat(orig(l));
+    });
+    pend=sig;
+  }
+  return out;
+}
+// Sala en la que estaba el palet en ese momento: manda lo que mueve el palet.
+function tvSalaEn(pid, t){
+  var fu='', tf=-1, cu='', tc=-1;
+  tvHist(pid).forEach(function(r){
+    if(!r.__t || r.__t>t) return;
+    var s=tvSec(r), d=ubNormSala(r['SALA DESTINO'])||(s==='VOLTEO'?ubNormSala(r['SALA VOLTEO']):'');
+    if(!d || d==='DESDOBLADO' || d==='SELECCIONADO') return;
+    if(r.__t>=tc){ tc=r.__t; cu=d; }
+    if((s==='MOVIMIENTO'||s==='VOLTEO'||s==='1ª CAPA'||!/^[1-8]\./.test(d)) && r.__t>=tf){ tf=r.__t; fu=d; }
+  });
+  return fu||cu;
+}
+// Un palet nacido después de ese día, ya desdoblado o ya vendido no es un olvido.
+function tvEstaba(pid, dia){
+  var nace='', cierra='';
+  (TV.idx[ubKey(pid)]||[]).forEach(function(r){
+    if(!r.__f) return; var k=isoDia(r.__f), d=nrm(r['SALA DESTINO']), s=secDe(r);
+    if(/Nacido de/i.test(String(r['OBSERVACIONES']||'')) || s==='PALET CUÑAS'){ if(!nace||k<nace) nace=k; return; }
+    if(tvCierra(r) || (s==='MOVIMIENTO' && d.indexOf('VENTA')>=0)){ if(!cierra||k<cierra) cierra=k; }
+  });
+  return !(nace && nace>dia) && !(cierra && cierra<dia);
+}
+function tvFaltan(pales, sec, dia, soloDia){
+  var vis={}, out=[];
+  pales.forEach(function(p){
+    var k=ubKey(p); if(vis[k]) return; vis[k]=1;
+    if(tvHist(p).some(function(r){ return tvSec(r)===sec && (!soloDia || (r.__f && isoDia(r.__f)===dia)); })) return;
+    if(tvEstaba(p, dia)) out.push(p);
+  });
+  return out;
+}
+// Las capas avisan solo en su última línea; pintura y envasado se ven al abrir cada línea.
+function tvCalcular(fil, pales){
+  if(!ppEsCalidad()) return;
+  var ult={};
+  function pon(x, s){ var p=tvFaltan(pales, s, x.fk, false); x.faltan=p.length?[{sec:s, k:x.fk, refs:x.regs, pales:p}]:[]; }
+  fil.forEach(function(x){
+    if(x.vol){
+      var d={}; x.regs.forEach(function(r){ var k=isoDia(r.__f); (d[k]=d[k]||[]).push(r); });
+      x.faltan=Object.keys(d).sort().map(function(k){ return {sec:'VOLTEO', k:k, refs:d[k], pales:tvFaltan(pales,'VOLTEO',k,true)}; }).filter(function(f){ return f.pales.length; });
+      return;
+    }
+    var s=tvSec(x.regs[0]); if(s==='1ª CAPA'||s==='2ª CAPA') ult[s]=x; else if(s==='PINTURA'||s==='ENVASADO') pon(x,s);
+  });
+  Object.keys(ult).forEach(function(s){ pon(ult[s], s); });
+}
+function tvMarca(x){
+  var f=!x.vol && x.faltan && x.faltan[0]; if(!f || (f.sec!=='1ª CAPA'&&f.sec!=='2ª CAPA')) return '';
+  return ' <span style="display:inline-block;background:#fbf1de;border:1px solid #c8780a;color:#8a5a00;border-radius:6px;padding:0 8px;font-size:13px;font-weight:700;white-space:nowrap">falta '+f.pales.length+' palet'+(f.pales.length>1?'s':'')+'</span>';
+}
+function tvBloque(x){
+  if(!ppEsCalidad() || !x.faltan || !x.faltan.length) return;
+  var b=document.createElement('div'); b.id='tv-blq';
+  b.style.cssText='border:1px solid #c8780a;border-radius:8px;padding:12px 14px;margin-top:14px';
+  b.innerHTML='<div style="font-weight:800;color:#8a5a00;font-size:16px;margin-bottom:4px">'+(x.vol?'Palets sin volteo registrado ese día':'Palets sin registro de '+({'1ª CAPA':'1ª capa','2ª CAPA':'2ª capa','PINTURA':'pintura','ENVASADO':'envasado'}[x.faltan[0].sec]))+'</div>'
+    +x.faltan.map(function(f,j){ return '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:5px 0">'+(x.vol?'<b>'+dmy(f.k)+'</b>':'')+'<span class="mono">'+f.pales.map(esc).join(' &nbsp;·&nbsp; ')+'</span><button class="btn pri" data-tv="'+j+'">Registrar</button></div><div data-tvf="'+j+'"></div>'; }).join('');
+  $('p-body').appendChild(b);
+  b.onclick=function(ev){ var t=ev.target.closest('[data-tv]'); if(!t) return; var j=+t.getAttribute('data-tv'), c=b.querySelector('[data-tvf="'+j+'"]'), abierto=!!c.innerHTML;
+    b.querySelectorAll('[data-tvf]').forEach(function(e){ e.innerHTML=''; }); if(!abierto) tvForm(x.faltan[j], c, 0); };
+}
+// Lo que un envasado comparte con el del palet de al lado (igual que _VF_ENV en index.html).
+var TV_ENV=[['MAQ.ENVASADO','Máquina'],['PROVEEDOR BOBINA FONDO','Proveedor fondo'],['REFERENCIA BOBINA FONDO','Lote fondo'],
+  ['PROVEEDOR BOBINA TAPA','Proveedor tapa'],['REFERENCIA BOBINA TAPA','Lote tapa'],['LOTE BOLSA FILM','Lote bolsa'],
+  ['¿SE PORCIONA EL QUESO?','Se porciona'],['CUÑAS POR QUESO','Cuñas por queso'],['¿SE ETIQUETA EL QUESO?','Se etiqueta'],
+  ['DESCRIPCION ETIQUETA','Etiqueta'],['LOTE ETIQUETAS','Lote etiquetas'],['CADUCIDAD ETIQUETADO','Caducidad'],
+  ['LOTE MANTECA','Lote manteca'],['LOTE ROMERO','Lote romero'],['LOTE FINAS HIERBAS','Lote finas hierbas'],['LOTE PIMIENTA','Lote pimienta'],
+  ['LOTE TRUFA','Lote trufa'],['CANTIDAD TRUFA','Trufa por unidad (g)'],['LOTE ACEITE','Lote aceite'],['CANTIDAD ACEITE (g)','Aceite por unidad (g)'],
+  ['CONFORME VACIO Y SELLADO','Vacío y sellado conforme'],['CONTROL MAT INICIO','Control material inicio'],['CONTROL MAT DURANTE','Control material durante'],
+  ['CONTROL MAT FINAL','Control material final'],['CURACION','Curación'],['CLIENTE','Cliente']];
+var TV_BOB=[['bf','REFERENCIA BOBINA FONDO','PROVEEDOR BOBINA FONDO','fondo'],['bt','REFERENCIA BOBINA TAPA','PROVEEDOR BOBINA TAPA','tapa']];
+function tvMostrarCunas(v){
+  if(v===null||v===undefined) return '';
+  var s=String(v).trim();
+  if(!s) return '';
+  if(s.charAt(0)==="'") s=s.substring(1);
+  var m=s.match(/^(\d{4})-(\d{2})-(\d{2})T/);
+  if(m){
+    var d=new Date(s);
+    // OJO al orden: "1/2" lo lee Sheets como 1 de FEBRERO (día 1, mes 2), así que
+    // al reconstruir la fracción el numerador es el DÍA y el denominador el MES.
+    // Al revés salía "2/1" en vez de "1/2".
+    if(!isNaN(d)) return d.getDate()+'/'+(d.getMonth()+1);
+  }
+  return s;
+}
+function tvPartes(v){ return String(v||'').split('/').map(function(x){ return x.trim(); }).filter(Boolean); }
+function tvValEnv(r, k){ return k==='CUÑAS POR QUESO'?tvMostrarCunas(r[k]):String(r[k]==null?'':r[k]).trim().replace(/^'/,''); }
+function tvSi(r, k){ return /^S/i.test(String(r[k]||'').trim()); }
+function tvInt(v){ return parseInt(String(v==null?'':v).replace(/\D/g,''),10)||0; }
+function tvPideCE(r, tipo){ return /^D\.?O/.test(String(tipo||'')) && tvSi(r,'¿SE ETIQUETA EL QUESO?') && !/EXPEDICIONES/i.test(String(r['PRIMERA CONTRAETIQUETA']||'')); }
+function tvQuedan(pid){ var n=parsearId(pid).piezas||0; (TV.idx[ubKey(pid)]||[]).forEach(function(r){ var s=secDe(r); if(s==='VENTA PARCIAL'||s==='A CUÑAS') n-=tvInt(r['Nº DE PIEZAS']); }); return Math.max(0,n); }
+function tvCunas(r, pz){ var a=tvInt(r['TOTAL UNIDADES (Cuñas)']), b=tvInt(r['Nº DE PIEZAS']), x=b?a*pz/b:0; return x===Math.round(x)?x:0; }
+function tvLotes(sec, prod, actual){
+  var m={};
+  ROWS.forEach(function(r){ if(tvSec(r)!==sec || nrm(r['PRODUCTO'])!==nrm(prod)) return;
+    String(r['LOTE PRODUCTO']||'').split('|').forEach(function(l){ l=l.trim(); if(l && !(m[l]>=r.__t)) m[l]=r.__t; }); });
+  var L=Object.keys(m).sort(function(a,b){ return m[b]-m[a]; }).slice(0,40); if(actual && L.indexOf(actual)<0) L.unshift(actual); return L;
+}
+function tvForm(f, caja, n){
+  var r=f.refs[n], env=f.sec==='ENVASADO', vol=f.sec==='VOLTEO', d=r.__f, op=String(r['OPERARIO']||'').trim(), prod=String(r['PRODUCTO']||'').trim(), lote=String(r['LOTE PRODUCTO']||'').trim();
+  var SI_P='¿SE PORCIONA EL QUESO?', SI_E='¿SE ETIQUETA EL QUESO?';
+  if(env && tvSi(r,SI_P) && String(r['LOTE ACEITE']||'').trim() && tvInt(r['TOTAL UNIDADES (Cuñas)'])){ caja.innerHTML='<p style="margin:6px 0">Las cuñas en aceite forman un palet nuevo. Regístralo en <b>Entrada registro → Envasado</b>.</p>'; return; }
+  if(env && !MAT.cargado && !MAT.cargando) cargarMat();   // para descontar aceite y trufa
+  var ops={}; (PP.ops||[]).forEach(function(o){ ops[String(o.n).trim()]=1; }); ROWS.forEach(function(x){ if(tvSec(x)===f.sec){ var o=String(x['OPERARIO']||'').trim(); if(o) ops[o]=1; } });
+  var IN='style="font-size:15px;padding:6px 8px;border:1.5px solid var(--line);border-radius:4px;max-width:100%"';
+  function lab(t,h){ return '<label style="display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:700;color:var(--muted)">'+t+h+'</label>'; }
+  function opt(v,s){ return '<option value="'+esc(v)+'"'+(s?' selected':'')+'>'+esc(v)+'</option>'; }
+  function nume(id,v,min){ return '<input type="number" min="'+(min||0)+'" id="tv-'+id+'" value="'+(v||'')+'" '+IN.replace('style="','style="width:110px;')+'>'; }
+  var h='<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><div style="margin-bottom:8px">Mismos datos que el palet '
+    +(f.refs.length>1?'<select id="tv-ref" class="mono" '+IN+'>'+f.refs.map(function(x,i){ return '<option value="'+i+'"'+(i===n?' selected':'')+'>'+esc(pidDe(x))+'</option>'; }).join('')+'</select>':'<b class="mono">'+esc(pidDe(r))+'</b>')+'. Cambia lo que en el papel sea distinto.</div>';
+  h+=f.pales.map(function(p,i){ return '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:5px"><label class="mono" style="cursor:pointer"><input type="'+(env?'radio':'checkbox')+'" name="tv-p" id="tv-p'+i+'"'+(f.pales.length===1?' checked':'')+' style="width:17px;height:17px;vertical-align:-3px;margin-right:7px">'+esc(p)+'</label>'
+    +(vol||f.sec==='2ª CAPA'?'':'<label style="font-size:13px;color:var(--muted)">Piezas no aptas <input type="number" min="0" id="tv-na'+i+'" value="0" style="width:64px;font-size:15px;padding:4px"></label>')+'</div>'; }).join('');
+  h+='<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:8px">'
+    +lab('Día','<input type="date" id="tv-dia" value="'+isoDia(d)+'" '+IN+'>')+lab('Hora','<input type="time" id="tv-hora" value="'+pad(d.getHours())+':'+pad(d.getMinutes())+'" '+IN+'>')
+    +lab('Operario','<select id="tv-op" '+IN+'><option value="">— Elige —</option>'+Object.keys(ops).sort().map(function(o){ return opt(o,o===op); }).join('')+'</select>');
+  if(!env && !vol) h+=lab('Lote de '+esc(prod||'producto'),'<select id="tv-lote" '+IN+'><option value="">— Elige —</option>'+tvLotes(f.sec,prod,lote).map(function(l){ return opt(l,l===lote); }).join('')+'</select>');
+  if(env){
+    var pz=tvQuedan(f.pales[0]), ne=tvInt(r['Nº DE ETIQUETAS']), por=tvSi(r,SI_P);
+    h+=lab('Piezas',nume('pz',pz,1));
+    if(por) h+=lab('Cuñas en total',nume('cun',tvCunas(r,pz),1));
+    if(tvSi(r,SI_E)) h+=lab('Nº de etiquetas',nume('etq',ne && ne===(tvInt(r['TOTAL UNIDADES (Cuñas)'])||tvInt(r['Nº DE PIEZAS']))?(por?tvCunas(r,pz):pz):''));
+    if(tvPideCE(r,parsearId(f.pales[0]).tipo)) h+=lab('Primera contraetiqueta','<input id="tv-ce1" placeholder="en blanco: pendiente" '+IN+'>')+lab('Última contraetiqueta','<input id="tv-ce2" placeholder="en blanco: pendiente" '+IN+'>');
+    TV_BOB.forEach(function(b){ var l=tvPartes(r[b[1]]); if(l.length>1) h+=lab('Lote bobina '+b[3]+' (hubo cambio)','<select id="tv-'+b[0]+'" '+IN+'><option value="">— Elige —</option>'+l.map(function(x,i){ return '<option value="'+i+'">'+esc(x)+'</option>'; }).join('')+'</select>'); });
+  }
+  h+=lab('Observaciones','<input id="tv-obs" placeholder="Por ejemplo: olvido del operario" '+IN.replace('style="','style="width:270px;')+'>')+'</div>';
+  if(env) h+='<div style="display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;background:#faf6ee;border-radius:6px;padding:8px 12px;margin-top:10px">'+TV_ENV.map(function(c){ var v=tvValEnv(r,c[0]); return v?'<span>'+c[1]+': <b>'+esc(v)+'</b></span>':''; }).join('')+'</div>';
+  h+='<label style="display:block;margin-top:12px;font-weight:700;cursor:pointer"><input type="checkbox" id="tv-papel" style="width:18px;height:18px;vertical-align:-3px;margin-right:8px">He comprobado en el papel que se hizo y que estos datos son los suyos</label>'
+    +'<div id="tv-err" style="color:#a11;font-weight:700;margin:8px 0"></div><button class="btn pri" id="tv-ok">Guardar registro</button> <button class="btn" id="tv-no">Cancelar</button></div>';
+  caja.innerHTML=h;
+  if($('tv-ref')) $('tv-ref').onchange=function(){ tvForm(f, caja, +this.value); };
+  $('tv-no').onclick=function(){ caja.innerHTML=''; };
+  $('tv-ok').onclick=function(){ tvGuardar(f, r, this); };
+}
+function tvGuardar(f, R, btn){
+  function v(id){ var e=$('tv-'+id); return e?String(e.value||'').trim():''; }
+  function mal(t){ $('tv-err').textContent=t; }
+  if(!ppEsCalidad()) return mal('Solo Calidad puede registrar desde aquí.');
+  var env=f.sec==='ENVASADO', extra={}, sel=[];
+  f.pales.forEach(function(p,i){ if($('tv-p'+i).checked) sel.push({pid:p, na:parseInt(v('na'+i),10)||0}); });
+  if(!sel.length) return mal('Marca el palet que quieres registrar.');
+  var md=v('dia').match(/^(\d{4})-(\d{2})-(\d{2})$/), mh=v('hora').match(/^(\d{1,2}):(\d{2})/);
+  if(!md) return mal('Elige el día.');
+  if(!mh) return mal('Elige la hora.');
+  var t=new Date(+md[1],+md[2]-1,+md[3],+mh[1],+mh[2],0); if(+md[1]<100) t.setFullYear(+md[1]);
+  var fm=_fechaMala(t, sel.map(function(x){ return x.pid; })); if(fm) return mal(fm);
+  if(!v('op')) return mal('Elige el operario.');
+  if($('tv-lote') && !v('lote')) return mal('Elige el lote del producto.');
+  if(env){
+    var pz=parseInt(v('pz'),10)||0, max=tvQuedan(sel[0].pid);
+    if(pz<1) return mal('Pon las piezas.');
+    if(max && pz>max) return mal('Ese palet tiene '+max+' piezas.');
+    TV_ENV.forEach(function(c){ extra[c[0]]=tvValEnv(R,c[0]); });
+    if(/^\d{1,2}\/\d{1,2}$/.test(extra['CUÑAS POR QUESO'])) extra['CUÑAS POR QUESO']="'"+extra['CUÑAS POR QUESO'];   // si no, Sheets lo guarda como fecha
+    extra['Nº DE PIEZAS']=pz; extra['Nº PIEZAS NO APTAS']=String(sel[0].na);
+    if($('tv-cun')){ if(!(parseInt(v('cun'),10)>0)) return mal('Pon el total de cuñas.'); extra['TOTAL UNIDADES (Cuñas)']=v('cun'); }
+    if($('tv-etq')){ if(v('etq')==='') return mal('Pon el número de etiquetas.'); extra['Nº DE ETIQUETAS']=v('etq'); }
+    if($('tv-ce1')){ if(!!v('ce1')!==!!v('ce2')) return mal('Pon las dos contraetiquetas, o deja las dos en blanco.'); extra['PRIMERA CONTRAETIQUETA']=v('ce1')||'PENDIENTE'; extra['ULTIMA CONTRAETIQUETA']=v('ce2')||'PENDIENTE'; }
+    else if(/EXPEDICIONES/i.test(String(R['PRIMERA CONTRAETIQUETA']||''))) extra['PRIMERA CONTRAETIQUETA']=extra['ULTIMA CONTRAETIQUETA']='EN EXPEDICIONES';
+    var falta='';
+    TV_BOB.forEach(function(b){ if(!$('tv-'+b[0])) return; if(v(b[0])===''){ falta=falta||'Elige el lote de la bobina de '+b[3]+'.'; return; }
+      var n=+v(b[0]), pr=tvPartes(R[b[2]]); extra[b[1]]=tvPartes(R[b[1]])[n]; if(pr.length>1) extra[b[2]]=pr[n]||pr[0]; });
+    if(falta) return mal(falta);
+    if((extra['LOTE ACEITE']||extra['LOTE TRUFA']) && !MAT.cargado){ if(!MAT.cargando) cargarMat(); return mal('Aún se está cargando el material auxiliar, y hace falta para descontar el aceite o la trufa. Espera unos segundos y vuelve a pulsar.'); }
+  }
+  if(!$('tv-papel').checked) return mal('Marca que lo has comprobado en el papel.');
+  tvIdx();   // por si mientras tanto ha llegado el registro de otro aparato
+  var fTxt=t.getDate()+'/'+(t.getMonth()+1)+'/'+t.getFullYear()+', '+t.getHours()+':'+pad(t.getMinutes())+':00', marca='[ENTRADA REGISTRO OFICINA por '+String(CU.n||'')+' el '+fDia(new Date())+']', regs=[], pega='';
+  f.ids=f.ids||{};   // el mismo ID si hay que repetir el envío: el servidor no lo duplica
+  sel.forEach(function(x,i){
+    if(pega) return; var corto=x.pid.split('*')[0];
+    if(!tvFaltan([x.pid], f.sec, isoDia(t), f.sec==='VOLTEO').length){ pega='El palet '+corto+' ya tiene ese registro, o ese día no estaba en la fábrica.'; return; }
+    var inf=parsearId(x.pid), sala=tvSalaEn(x.pid, t.getTime());
+    if(!sala && f.sec!=='1ª CAPA'){ pega='No se sabe en qué sala estaba el palet '+corto+' ese día. Revisa el día y la hora.'; return; }
+    var r={'ID':f.ids[x.pid]||(f.ids[x.pid]='ID-'+(Date.now()+i)+'-'+Math.random().toString(36).substring(2,7)), 'ID_DISPOSITIVO':'OFICINA', 'ID PALET':x.pid, 'SECCIÓN':f.sec, 'OPERARIO':v('op'), 'FECHA':fTxt,
+      'LOTE QUESO':inf.lote||x.pid.substring(0,7), 'TIPO DE QUESO':inf.tipo, 'VARIEDAD':inf.variedad, 'FORMATO/PESO':inf.fmt, 'Nº DE PIEZAS':inf.piezas||'', 'SALA ORIGEN':sala, 'SALA DESTINO':sala, 'OBSERVACIONES':(v('obs')?v('obs')+' ':'')+marca};
+    if(f.sec==='VOLTEO') r['SALA VOLTEO']=sala;
+    else if(env) Object.keys(extra).forEach(function(k){ r[k]=extra[k]; });
+    else { r['PRODUCTO']=String(R['PRODUCTO']||'').trim()||(f.sec==='PINTURA'?'':'INMERSIÓN'); r['LOTE PRODUCTO']=v('lote'); }
+    if(f.sec==='1ª CAPA'){ r['SALA ORIGEN']=sala||'1.SALADERO'; r['SALA DESTINO']=String(R['SALA DESTINO']||'').trim()||'2.GOLPE FRIO'; }
+    if(f.sec==='1ª CAPA'||f.sec==='PINTURA') r['Nº PIEZAS NO APTAS']=String(x.na);
+    regs.push(r);
+  });
+  if(pega) return mal(pega);
+  mal(''); btn.disabled=true; btn.textContent='Guardando…';
+  var hechos=[], malos=0, cad=Promise.resolve();
+  regs.forEach(function(r){ cad=cad.then(function(){ return tvEnviar(r).then(function(){ hechos.push(r); ROWS.push(r); prep([r]); if(env) tvDescontar(r); }, function(){ malos++; }); }); });
+  cad.then(function(){
+    if(hechos.length){ _invC=null; try{ guardarCopia(); }catch(e){} }
+    var esta=$('tz-res') && TZ.pales && TZ.pales.indexOf(regs[0]['ID PALET'])>=0, abierto=!$('panel').hidden && $('tv-ok')===btn;
+    if(malos){
+      var tx=(hechos.length?'Guardados '+hechos.length+' de '+regs.length+'. ':'')+'No se ha podido guardar en Google. Comprueba internet y vuelve a pulsar Guardar.';
+      if(hechos.length && esta) tzPintar(TZ.lote, TZ.pales);
+      if(abierto){ mal(tx); btn.disabled=false; btn.textContent='Guardar registro'; } else alert(tx);
+      return;
+    }
+    if(!esta) return;
+    tzPintar(TZ.lote, TZ.pales);
+    if(!abierto) return;
+    var x=TZ.filas.filter(function(y){ return y.regs.indexOf(hechos[0])>=0; })[0]; if(!x) return;
+    tzAccion(x);
+    $('p-body').insertAdjacentHTML('afterbegin','<div class="aviso" style="background:#eef5ea;border-color:#3a6a2a;color:#2c5220"><b>✓ '+(hechos.length===1?'Registro guardado':hechos.length+' registros guardados')+'.</b></div>');
+  });
+}
+function tvEnviar(o, n){
+  return fetch(API_URL,{method:'POST', body:JSON.stringify(o)}).then(function(r){ return r.json(); }).then(function(j){ if(!j || j.ok!==true) throw new Error('no'); return j; })
+    .catch(function(e){ if((n||0)>=2) throw e; return new Promise(function(s){ setTimeout(s,1500); }).then(function(){ return tvEnviar(o,(n||0)+1); }); });
+}
+// Aceite y trufa: por cuña si se porciona, si no por queso, como al envasar en el móvil.
+function tvDescontar(r){
+  var u=tvSi(r,'¿SE PORCIONA EL QUESO?')?tvInt(r['TOTAL UNIDADES (Cuñas)']):tvInt(r['Nº DE PIEZAS']), L=[];
+  [['ACEITE','LOTE ACEITE','CANTIDAD ACEITE (g)'],['TRUFA','LOTE TRUFA','CANTIDAD TRUFA']].forEach(function(d){
+    var lote=String(r[d[1]]||'').trim(), c=parseFloat(String(r[d[2]]||'0').replace(',','.')); if(!lote || !(c>0) || !u) return;
+    var s=(MAT.stock||[]).filter(function(x){ var a=nrm(x.ARTICULO); return String(x.LOTE||'').trim()===lote && (a===d[0]||a.indexOf(d[0]+' ')===0); })[0]||{};
+    L.push({categoria:String(s.CATEGORIA||'').trim()||'CONDIMENTOS', articulo:String(s.ARTICULO||'').trim()||d[0], proveedor:String(s.PROVEEDOR||'').trim(), lote:lote, cantidad:Math.round(c*u*100)/100, unidad:'g'});
+  });
+  if(!L.length) return;
+  tvEnviar({'_SHEET':'SALIDAS_ENVASADO', idEnvasado:r['ID'], operario:r['OPERARIO'], fecha:r['FECHA'], materiales:L})
+    .catch(function(){ alert('El envasado está guardado, pero no se ha podido descontar del stock: '+L.map(function(m){ return m.cantidad+' g de '+m.articulo+' (lote '+m.lote+')'; }).join(' y ')+'. Avisa a Joaquín.'); });
 }
 // Registros de una acción (una línea de la tabla), uno por palet.
 function tzAccion(x){
@@ -3064,6 +3315,7 @@ function tzAccion(x){
   });
   $('p-body').innerHTML='<p style="font-size:13px;color:var(--muted);margin:4px 0 8px">Pincha una línea para ver el registro completo.</p>'+h+'</tbody></table>';
   $('p-body').querySelector('tbody').onclick=function(ev){ var tr=ev.target.closest('tr'); if(tr) abrirFicha(regs[+tr.getAttribute('data-r')]); };
+  try{ tvBloque(x); }catch(e){ console.error('tv',e); }   // (v262)
   $('panel').hidden=false; $('velo').hidden=false;
 }
 // Bloque del parte de fabricación de origen.
