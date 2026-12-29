@@ -1081,7 +1081,7 @@ input[type="email"] {
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0">
     <div style="background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:20px;font-size:0.7rem;font-weight:700;white-space:nowrap" id="hdr-fecha">—</div>
-    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.550</div>
+    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.551</div>
     <div id="hdr-por-enviar" style="display:none;background:#fff3cd;color:#7a5200;padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;white-space:nowrap"></div>
   </div>
 </div>
@@ -13240,6 +13240,7 @@ function limpiarTodoYRecargar(){
     PARTES = PARTES.filter(function(p){ return p && p.cerrado && _partePorEnviar(p.id); });   // borrar TODO lo local (incluidas las cubas a medias)
     // (v2.6.550) lo ya cerrado, reactivado o borrado se termina de mandar; lo demás se olvida
     SYNC_PENDIENTE = (SYNC_PENDIENTE||[]).filter(_envioTocaStock);
+    localStorage.removeItem('tq_piezas_mias'); PIEZAS_DISTINTAS = {}; _pintarPiezasDistintas();
     CUBA_ACTIVA_ID = null;
     var _b=document.getElementById("hdr-cuba-badge"); if(_b) _b.style.display="none";
     persistir();
@@ -13295,6 +13296,7 @@ function cargarPartesSheets(fecha, alTerminar){
       // (v2.6.550) Si de un parte queda algo por mandar (o acaba de salir), lo que trae Google es
       // viejo: manda la tablet. Si no, uno recién cerrado volvía a salir abierto, o al revés.
       Object.keys(idsSheets).forEach(function(k){ if(_partePorEnviar(k) || (ENVIO_HECHO[k]||0) >= _t0P) _localGana[k]=true; });
+      try{ _compararPiezas(d.data, _localGana); }catch(e){ console.error('compararPiezas:',e); }
       // Quitar de PARTES los que también vienen de Sheets (se reemplazan por la versión de Sheets)
       PARTES=PARTES.filter(function(p){return !idsSheets[_nid(p.id)] || _localGana[_nid(p.id)];});
       d.data=d.data.filter(function(x){ return !_localGana[_nid(x['ID'])]; });
@@ -13549,6 +13551,7 @@ function _envioTocaStock(x){
 function encolarEnvioParte(payload, alPrimerIntento){
   var x = {tipo:'parte', data:JSON.parse(JSON.stringify(payload)), desde:Date.now()};
   if(alPrimerIntento) Object.defineProperty(x, 'cb', {value:alPrimerIntento, writable:true, enumerable:false});
+  _anotarPiezas(payload);
   SYNC_PENDIENTE.push(x);
   persistir();
   sincronizarPendientes();
@@ -13559,6 +13562,79 @@ function _pintarPorEnviar(){
   var n = (SYNC_PENDIENTE||[]).filter(function(x){ return !x.desde || Date.now()-x.desde > 60000; }).length;
   el.style.display = n ? '' : 'none';
   el.textContent = n ? ('Por enviar: '+n) : '';
+}
+// (v2.6.551) LO GUARDADO AQUÍ Y LO DE GOOGLE TIENEN QUE COINCIDIR (Joaquín, 29/12). La cuba 5 tenía
+// 218 piezas en la tablet y 0 en Google, y nadie avisaba. Se apuntan las piezas con las que ESTE
+// aparato cerró cada parte; si Google trae otras, se sigue viendo lo de aquí y se pregunta.
+var PIEZAS_DISTINTAS = {};
+function _piezasMias(){ try{ return JSON.parse(localStorage.getItem('tq_piezas_mias')||'{}') || {}; }catch(e){ return {}; } }
+function _guardarPiezasMias(m){
+  var ks = Object.keys(m).sort(function(a,b){ return m[b].t-m[a].t; }).slice(0,40), o = {};
+  ks.forEach(function(k){ o[k]=m[k]; });
+  try{ localStorage.setItem('tq_piezas_mias', JSON.stringify(o)); }catch(e){}
+}
+function _firmaPiezas(z){
+  return ['3kg','2kg','1kg','05kg','barra','gigante'].map(function(k){ return [k, parseFloat(z && z[k])||0]; })
+    .filter(function(x){ return x[1]; }).map(function(x){ return x[1]+' de '+x[0].replace('05kg','1/2 kg').replace(/^(\d)kg$/,'$1 kg'); }).join(' + ') || '0';
+}
+function _anotarPiezas(d){
+  var id = String((d && (d.ID||d.id))||'').trim(); if(!id) return;
+  var m = _piezasMias();
+  if(d._DELETE || d._REACTIVAR || !d.cerrado) delete m[id]; else m[id] = {z:_firmaPiezas(d.piezas), t:Date.now()};
+  _guardarPiezasMias(m);
+  if(PIEZAS_DISTINTAS[id]){ delete PIEZAS_DISTINTAS[id]; _pintarPiezasDistintas(); }
+}
+function _compararPiezas(filas, localGana){
+  var m = _piezasMias();
+  filas.forEach(function(q){
+    var id = String(q['ID']||'').trim(), mia = m[id]; if(!mia || localGana[id]) return;
+    var g; try{ g = JSON.parse(q['JSON']||''); }catch(e){ return; }
+    var p = PARTES.find(function(x){ return String(x.id).trim()===id; });
+    if(!g || g.cerrado===false || !p || !p.cerrado) return;
+    var zg = _firmaPiezas(g.piezas);
+    if(zg===mia.z || _firmaPiezas(p.piezas)!==mia.z){ delete PIEZAS_DISTINTAS[id]; return; }
+    PIEZAS_DISTINTAS[id] = {cuba:p.cuba, fecha:p.fecha, aqui:mia.z, google:zg};
+    localGana[id] = true;
+  });
+  _pintarPiezasDistintas();
+}
+function _pintarPiezasDistintas(){
+  var e = document.getElementById('aviso-piezas'), id = Object.keys(PIEZAS_DISTINTAS)[0];
+  if(!id){ if(e) e.remove(); return; }
+  if(!e){ e = document.createElement('div'); e.id = 'aviso-piezas'; document.body.appendChild(e); }
+  e.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9997;background:#fff3cd;color:#5a3c00;border-top:3px solid #7a1f1f;padding:12px 16px;text-align:center;font-size:1rem';
+  var x = PIEZAS_DISTINTAS[id], b = 'margin:8px 6px 0;padding:12px 16px;border-radius:8px;font-size:1rem;font-weight:700;border:1px solid #7a1f1f;';
+  e.innerHTML = '<div></div><button style="'+b+'background:#7a1f1f;color:#fff"></button><button style="'+b+'background:#fff;color:#7a1f1f"></button>';
+  e.children[0].textContent = 'Cuba '+(x.cuba||'?')+' del '+formatearFecha(String(x.fecha||'').slice(0,10))+': las piezas no coinciden. Aquí: '+x.aqui+'. En Google: '+x.google+'.';
+  e.children[1].textContent = 'Mandar las de aquí ('+x.aqui+')';
+  e.children[2].textContent = 'Dejar las de Google ('+x.google+')';
+  e.children[1].onclick = function(){ _resolverPiezas(id, true); };
+  e.children[2].onclick = function(){ _resolverPiezas(id, false); };
+}
+function _resolverPiezas(id, lasDeAqui){
+  var x = PIEZAS_DISTINTAS[id], p = PARTES.find(function(q){ return String(q.id).trim()===id; });
+  delete PIEZAS_DISTINTAS[id];
+  if(lasDeAqui && p) enviarParteSheets(p);
+  else { var m = _piezasMias(); delete m[id]; _guardarPiezasMias(m); cargarPartesSheets(String((x&&x.fecha)||'').slice(0,10)); }
+  _pintarPiezasDistintas();
+}
+// ¿Tiene ya Google este parte, y cerrado? Si no contesta, da error y se prueba más tarde.
+function _googleLoTieneCerrado(id, fecha){
+  return fetch(API_URL+'?tipo=partes&fecha='+encodeURIComponent(String(fecha||'').slice(0,10))).then(function(r){ return r.json(); }).then(function(d){
+    if(!d || !d.ok) throw new Error('sin respuesta');
+    return (d.data||[]).some(function(q){
+      if(String(q['ID']||'').trim()!==id) return false;
+      try{ return JSON.parse(q['JSON']||'{}').cerrado!==false; }catch(e){ return true; }
+    });
+  });
+}
+// No se tira: se guarda aparte en el aparato (los 20 últimos) por si hubiera que mirarlo.
+function _apartarEnvio(x){
+  try{
+    var l = JSON.parse(localStorage.getItem('tq_envios_apartados')||'[]');
+    l.push({hora:Date.now(), data:x.data});
+    localStorage.setItem('tq_envios_apartados', JSON.stringify(l.slice(-20)));
+  }catch(e){}
 }
 function sincronizarPendientes(forzar){
   _pintarPorEnviar();
@@ -13571,7 +13647,7 @@ function sincronizarPendientes(forzar){
     if(forzar || !(c.espera > ahora)) x = c;
   }
   if(!x) return;
-  var idx = _idEnvio(x), toca = _envioTocaStock(x), ctl = null, tope = null;
+  var idx = _idEnvio(x), toca = _envioTocaStock(x), ctl = null, tope = null, apartado = false;
   _envioVivo = x; if(toca) _envioStockVivo = true;
   // Un parte se puede repetir sin miedo (Google lo busca por su ID), así que si no contesta se corta y se repite
   if(idx && typeof AbortController!=='undefined'){ ctl = new AbortController(); tope = setTimeout(function(){ ctl.abort(); }, 150000); }
@@ -13581,7 +13657,7 @@ function sincronizarPendientes(forzar){
     if(toca) _finEnvioStock = Date.now();
     if(ok){
       var k = SYNC_PENDIENTE.indexOf(x); if(k>=0) SYNC_PENDIENTE.splice(k,1);
-      if(idx) ENVIO_HECHO[idx] = Date.now();
+      if(idx && !apartado) ENVIO_HECHO[idx] = Date.now();
     } else {
       x.fallos = (x.fallos||0)+1;
       x.espera = Date.now() + Math.min(600000, 15000*Math.pow(2, x.fallos-1));
@@ -13592,7 +13668,16 @@ function sincronizarPendientes(forzar){
     sincronizarPendientes();
   }
   var opc = {method:'POST', body:JSON.stringify(x.data)}; if(ctl) opc.signal = ctl.signal;
-  var pet; try{ pet = fetch(API_URL, opc); }catch(e){ pet = Promise.reject(e); }
+  // (v2.6.551) Lo que quedó pillado con una versión anterior no lleva hora. Si Google ya tiene ese
+  // parte cerrado, no se manda: el 29/12 uno viejo, con 0 piezas, machacó las 218 buenas.
+  var pet;
+  if(idx && !x.desde && !x.data._DELETE){
+    pet = _googleLoTieneCerrado(idx, x.data.fecha).then(function(si){
+      if(!si) return fetch(API_URL, opc);
+      _apartarEnvio(x); toca = false; apartado = true;
+      return {json:function(){ return Promise.resolve({ok:true}); }};
+    });
+  } else { try{ pet = fetch(API_URL, opc); }catch(e){ pet = Promise.reject(e); } }
   pet.then(function(r){
     if(!idx) return true;                      // avisos, recetas y entradas: como siempre, basta con que llegue
     return r.json().then(function(d){ return !!(d && d.ok); });
