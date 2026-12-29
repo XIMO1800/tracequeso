@@ -19,7 +19,7 @@
 //   pedir                                       → manda la clave por correo (sin clave)
 //   probar                                      → { ok }
 //   mandar                                      → { ok }   manda a Irene el enlace de la oficina (API 55)
-//   subir    pedido, linea, cuando, id, operario, b64 → { ok, id }   repetible sin duplicar
+//   subir    pedido, linea, cuando, id, operario, b64, revisa → { ok, id }   repetible sin duplicar; revisa: el móvil va a pedir la revisión (API 62)
 //   listar                                      → { ok, data:[{id, nombre, quien, bytes, rev?}] }
 //   leer     id                                 → { ok, b64 }
 //   corregir id, pedido, linea                  → { ok, nombre }
@@ -146,7 +146,9 @@ function _fotosSubir(p) {
   if (ya.length) return { ok: true, id: ya[0].id };
   var f = DriveApp.getFolderById(carpeta).createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', nombre));
   var quien = String(p.operario || '').replace(/#/g, '').trim().slice(0, 40);
-  if (quien) { try { f.setDescription(quien); } catch (e) {} }
+  // (API 62) Si el móvil va a pedir la revisión, consta desde ya que falta: el resultado puede tardar en llegar o no llegar nunca.
+  var falta = p.revisa ? FOTOS_REV + JSON.stringify({ e: 'PENDIENTE', falla: '', t: 1, de: String(p.pedido).trim() + '-l' + String(p.linea || '').trim(), pide: '', mira: [] }) : '';
+  if (quien || falta) { try { f.setDescription((quien + ' ' + falta).trim()); } catch (e) {} }
   return { ok: true, id: f.getId() };
 }
 
@@ -227,6 +229,7 @@ function _fotosRevision(p) {
   var rev = { e: x.e, falla: tx(x.falla, 160), t: Number(x.t), de: tx(x.de, 60), pide: tx(x.pide, 80), nota: tx(x.nota, 200), ia: tx(x.ia, 20), usd: Number(x.usd) || 0, av: Number(x.av) || 0,
     mira: (Array.isArray(x.mira) ? x.mira : []).slice(0, 12).map(function(m) { m = m || {}; return { que: tx(m.que, 40), r: tx(m.r, 20), queso: tx(m.queso, 60), caja: tx(m.caja, 60) }; }) };
   return _fotosCambiaRev(p.id, function(ya) {
+    if (ya && ya.e === 'PENDIENTE') { if (ya.vis && rev.e === 'BIEN') rev.vis = ya.vis; return { rev: rev }; }   // todavía no había nada
     if (ya && ya.t >= rev.t) return { rev: ya };                                        // repetida, o más vieja que la que hay
     if (ya && rev.e === 'SIN COMPROBAR' && ya.e !== rev.e && ya.de === rev.de) return { rev: ya };   // un fallo no borra lo que ya se sabía
     if (ya && ya.de === rev.de) {

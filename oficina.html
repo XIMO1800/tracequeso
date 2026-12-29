@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v265';
+var VER = 'v266';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8929,7 +8929,7 @@ function exBul(n, ped, g, sd){
 function exSale(p){ return p.est==='terminado'||p.est==='anulado'||p.est==='fuera'; }
 function exAvisoPeso(p){ return !!(p.raros&&p.raros.length) || p.lin.some(function(l){ return l.rara; }); }
 function exCuadra(p){
-  if(EX.est==='rev'){ if(!p.porRev) return false; } else if(EX.est==='raro'){ if(!exAvisoPeso(p)) return false; } else if(EX.est && p.est!==EX.est) return false;
+  if(EX.est==='rev'){ if(!p.porRev&&!exfPorMirar(p)) return false; } else if(EX.est==='raro'){ if(!exAvisoPeso(p)) return false; } else if(EX.est && p.est!==EX.est) return false;
   var q=nrm(EX.q); if(!q) return true;
   return nrm([p.num,p.cod,p.nom,p.ref].concat(p.lin.map(function(l){ return l.art+' '+l.des; }),p.caj.map(function(c){ return c.lo+' '+c.la; })).join(' ')).indexOf(q)>=0;
 }
@@ -9015,7 +9015,7 @@ function exPinta(){
   EX.P.forEach(function(p){ if(p.est==='anulado') return; p.caj.forEach(function(c){ if(c.h&&isoDia(c.h)===hoy){ bu++; kg+=c.kg; } }); });
   $('ex-k').innerHTML='<div class="kpis mini">'+[['Pendientes',n('pendiente')],['Preparándose',n('preparando')],['Terminados hoy',n('terminado')],['Bultos pesados hoy',fmtN(bu)],['Kilos pesados hoy',exKg(kg)]].map(function(k){ return '<div class="kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b></div>'; }).join('')+'</div>';
   $('ex-k').className=EX.tab==='pen'?'noprint':'';
-  if($('ex-r')){ var pr=EX.P.filter(function(p){ return p.porRev&&(EX.tab==='hoy'||exSale(p)&&exEnFechas(exDia(p))); }).length; $('ex-r').textContent='Por revisar ('+pr+')'; $('ex-r').className='btn'+(EX.est==='rev'?' pri':''); }
+  if($('ex-r')){ var pr=EX.P.filter(function(p){ return (p.porRev||exfPorMirar(p))&&(EX.tab==='hoy'||exSale(p)&&exEnFechas(exDia(p))); }).length; $('ex-r').textContent='Por revisar ('+pr+')'; $('ex-r').className='btn'+(EX.est==='rev'?' pri':''); }
   // Se repinta cada minuto: no quitar el cursor a quien escribe la nota
   var a=document.activeElement, no=a&&a.id==='ex-nota'?[a.getAttribute('data-n'),a.selectionStart,a.selectionEnd]:null;
   exSitio(); if(EX.tab==='art'||EX.tab==='cli') exPintaSuma(); else exPintaPedidos();
@@ -9055,7 +9055,7 @@ function exPintaPedidos(y,cab){
   if(!p){ EX.max=false; p=l.filter(function(x){ return x.est==='preparando'; })[0]||l[0]; }
   if(!EX.sel) EX.sel=p.k;   // el que se abre solo se queda, aunque luego empiecen otro
   var F=l.map(function(x){ if(suma(x)){ t[0]+=x.nb; t[4]+=x.ng; t[5]+=x.ns; t[1]+=x.ped; t[2]+=x.pal.length; t[3]+=x.kg; }
-    return exFila(C,['<div class="exNu"><span'+(exfDe(x).length?' title="Tiene fotos">📷':'>')+'</span><b'+(exfPedMalas(x).length?' style="color:var(--bad)" title="Una foto no coincide">❌ ':'>')+esc(x.num)+'</b></div>'].concat(his?[fDia(exDia(x))]:[],['<span class="exNo">'+esc(x.nom||x.cod)+'</span>',exBul(x.nb,x.ped,x.ng,x.ns),x.pal.length||'',x.caj.length?exKg(x.kg):'',exEst(x)]),' data-exp="'+esc(x.k)+'"'+(x===p?' class="sel"':'')); });
+    return exFila(C,['<div class="exNu"><span'+(exfDe(x).length?' title="Tiene fotos">📷':'>')+'</span><b'+(exfPedMalas(x).length?' style="color:var(--bad)" title="Una foto no coincide">❌ ':exfPedPend(x).length?' title="Falta el resultado de la IA de una foto">👀 ':'>')+esc(x.num)+'</b></div>'].concat(his?[fDia(exDia(x))]:[],['<span class="exNo">'+esc(x.nom||x.cod)+'</span>',exBul(x.nb,x.ped,x.ng,x.ns),x.pal.length||'',x.caj.length?exKg(x.kg):'',exEst(x)]),' data-exp="'+esc(x.k)+'"'+(x===p?' class="sel"':'')); });
   // Se repinta cada minuto: cada columna de la pantalla completa se queda por donde iba
   var de=$('ex-der'), va=p.k+'#'+EX.lin, S=EX.max&&de&&de.getAttribute('data-k')===p.k?['.exAB','.exA','.exB'].map(function(q){ var e=de.querySelector(q); return e&&(q!=='.exB'||de.getAttribute('data-v')===va)?[q,e.scrollTop]:null; }):[];
   $('ex-c').innerHTML='<div id="ex-dos"'+(EX.tab==='pen'?' class="solo"':'')+'><div id="ex-izq" class="exS">'+(EX.tab==='pen'?'<h3 class="ex-papel">Pedidos pendientes · '+fDia(new Date())+' '+fHora(new Date())+'</h3>':'')+(cab||'')+exTabla(C,F,['Total'].concat(his?['']:[],[(function(x){ return '<div class="exTo" title="'+esc(x)+'">'+esc(x)+'</div>'; })(l.length+' pedido'+(l.length>1?'s':'')+(t[4]?' · +'+fmtN(t[4])+' granel':'')+(t[5]?' · +'+fmtN(t[5])+' antiguos':'')+(l.every(suma)?'':' (sin sumar los anulados ni los que salieron de gestión)')),exBul(t[0],t[1],0,0),t[2],exKg(t[3]),'']))+'</div><div id="ex-der"'+(EX.max?' class="max"':'')+' data-k="'+esc(p.k)+'" data-v="'+esc(va)+'">'+exDetalle(p)+'</div></div>';
@@ -9357,10 +9357,14 @@ function revisorLee(j,pide){
 // Pedir la revisión a la IA cuesta dinero: solo Joaquín
 function exfVeRev(){ return !!exfClave(); }
 function exfYo(){ try{ return localStorage.getItem('tq_exf_yo')||''; }catch(e){ return ''; } }
-var EXF_REV={'BIEN':['Todo coincide','--ok'],'NO COINCIDE':['NO COINCIDE','--bad'],'FALTA VER':['Falta ver','--warn'],'SIN COMPROBAR':['Sin comprobar','--warn']};
+var EXF_REV={'BIEN':['Todo coincide','--ok'],'NO COINCIDE':['NO COINCIDE','--bad'],'FALTA VER':['Falta ver','--warn'],'SIN COMPROBAR':['Sin comprobar','--warn'],'PENDIENTE':['Falta el resultado','--warn']};
+// (v266) Un resultado que no ha llegado no es lo mismo que una foto que nadie ha mirado: el 29/12 se dijo «no la ha mirado» de un NO COINCIDE que seguía en el móvil
+var EXF_NOHAY='No consta lo que dijo la IA: o no ha mirado esta foto, o el resultado no ha llegado.', EXF_REVINI=+new Date(2026,11,29,20,30);
+function exfPend(f){ var r=exfRev(f); return !!r&&r.e==='PENDIENTE'&&!r.vis&&Date.now()-f.t>10*60000; }
 // Si la foto ha cambiado de sitio después de revisarla, solo vale si el queso que se pide es el mismo
 function exfRev(f){
   var r=f.r, de=f.p+'-l'+f.l, vis=r&&r.vis&&(!r.vis.de||r.vis.de===de)?r.vis:null; if(!r||!EXF_REV[r.e]||!exfVeRev()) return null;
+  if(r.e==='PENDIENTE') return Object.assign({},r,{vis:vis,falla:Date.now()-f.t>10*60000?'El móvil no lo ha mandado. Llegará solo al abrir TraceQueso en ese móvil.':'Suele tardar menos de un minuto.'});
   if(r.de!==de){ var p=exfPedido(f), L=p?exfLineas(f,p):[]; if(L.length!==1||!r.pide||nrm(L[0].des)!==nrm(r.pide)) return {e:'SIN COMPROBAR',falla:'La foto ha cambiado de línea después de revisarla.',mira:[],t:r.t,vis:vis,mov:true}; }
   return r.vis&&!vis?Object.assign({},r,{vis:null}):r;
 }
@@ -9370,6 +9374,8 @@ function exfPedMalas(p){
   if(!exfVeRev()) return []; var fo=exfDe(p), o=[]; p.lin.forEach(function(l){ exfMalas(fo.filter(function(f){ return exfLineas(f,p).indexOf(l)>=0; })).forEach(function(f){ if(o.indexOf(f)<0) o.push(f); }); });
   return o.concat(fo.filter(function(f){ var r=exfRev(f); return r&&r.e==='NO COINCIDE'&&!r.vis&&!exfLineas(f,p).length; }));
 }
+function exfPedPend(p){ return exfVeRev()?exfDe(p).filter(function(f){ return exfPend(f)&&exfGrupo(f)[0]===f; }):[]; }   // de cada línea, solo la última foto
+function exfPorMirar(p){ return exfPedMalas(p).length||exfPedPend(p).length; }
 function exfNf(n){ return n===1?'1 caja':fmtN(n)+' cajas'; }
 // (v265) Qué se pesó después del aviso (Joaquín, 29/12: «¿han seguido o se han parado?»). Sale de la hora de las cajas, que pone la báscula, y la
 // del aviso, que pone el móvil: por si los relojes no van iguales, el primer minuto se cuenta aparte. No dice más de lo que se sabe
@@ -9401,10 +9407,10 @@ function exfRevPed(p){
 }
 // En cada línea: lo que ha dicho la IA de su última foto y si alguien la ha mirado. Sin fotos revisadas en el pedido no se dice nada
 function exfLinTx(p,l,g){
-  if(!exfVeRev()||!exfDe(p).some(function(f){ return f.r; })) return '';
+  if(!exfVeRev()||!exfDe(p).some(function(f){ return f.r||f.t>EXF_REVINI; })) return '';
   var pon=function(t,c){ return '<div style="font-size:14px;margin-top:3px;color:var('+c+')">'+t+'</div>'; };
   if(!g.length) return l.n?pon('Pesada y sin foto','--warn'):'';
-  var r=exfRev(g[0]), k=r&&EXF_REV[r.e], h=r?pon(({'BIEN':'✅','NO COINCIDE':'❌'}[r.e]||'👀')+' IA: '+k[0].toLowerCase()+(r.falla?'. '+esc(r.falla):''),k[1]):pon('👀 Foto sin comprobar','--warn');
+  var r=exfRev(g[0]), k=r&&EXF_REV[r.e], h=r?pon(({'BIEN':'✅','NO COINCIDE':'❌'}[r.e]||'👀')+' IA: '+k[0].toLowerCase()+(r.falla?'. '+esc(r.falla):''),k[1]):pon('👀 Sin resultado de la IA','--warn');
   if(r&&r.vis) h+=pon('<b>'+exfVisTx(r)+'</b>','--ok');
   g.slice(1).forEach(function(f){ var y=exfRev(f); if(y&&y.e==='NO COINCIDE') h+=pon('Antes, otra foto no coincidía ('+esc(y.falla)+'). '+esc(exfTras(f,p)),'--muted'); });
   return h;
@@ -9413,7 +9419,7 @@ function exfLinTx(p,l,g){
 function exfRevPanel(v,f,b){
   if(!exfVeRev()) return ''; var r=exfRev(f), k=r&&EXF_REV[r.e], g=EXF.img[f.id]||{}, en=!!revisorEnlace(), p=exfPedido(f), tr=exfTras(f,p), ti=function(t){ return '<h3 style="margin:18px 0 6px;font-size:15px">'+t+'</h3>'; }, inp='style="display:block;width:100%;box-sizing:border-box;margin-bottom:8px;font:inherit;padding:8px 10px;border:1.5px solid var(--line);border-radius:7px"';
   var h='<div id="exf-inf" style="flex:0 0 350px;max-width:45%;box-sizing:border-box;overflow:auto;padding:0 18px 18px;border-left:1px solid var(--line);font-size:16px">'+ti('Lo que dice la IA')
-    +(v.rva?'<b>Revisando la foto… Puede tardar hasta un minuto.</b>':r?'<b style="font-size:19px;color:var('+k[1]+')">'+k[0]+'</b>'+(r.falla?'<div>'+esc(r.falla)+'</div>':'')+(r.prim?'<div style="color:var(--muted)">La primera vez dijo: '+esc((EXF_REV[r.prim.e]||[r.prim.e])[0].toLowerCase()+(r.prim.falla?', '+r.prim.falla:''))+'</div>':''):'La IA no ha mirado esta foto.');
+    +(v.rva?'<b>Revisando la foto… Puede tardar hasta un minuto.</b>':r?'<b style="font-size:19px;color:var('+k[1]+')">'+k[0]+'</b>'+(r.falla?'<div>'+esc(r.falla)+'</div>':'')+(r.prim?'<div style="color:var(--muted)">La primera vez dijo: '+esc((EXF_REV[r.prim.e]||[r.prim.e])[0].toLowerCase()+(r.prim.falla?', '+r.prim.falla:''))+'</div>':''):EXF_NOHAY);
   if(r&&r.mira) h+=r.mira.map(function(m){ var c={'BIEN':'--ok','NO COINCIDE':'--bad','SIN CODIGO':'--muted'}[m.r]||'--warn';
     return '<div style="border-top:1px solid var(--line);padding:6px 0;margin-top:'+(m===r.mira[0]?8:0)+'px"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(m.que)+'</b><b style="color:var('+c+');text-align:right">'+esc({'BIEN':'coincide','NO COINCIDE':'NO COINCIDE','FALTA VER':'no se ve','SIN CODIGO':'sin código'}[m.r]||m.r)+'</b></div>'
       +(m.queso||m.caja?'<div style="font-size:15px;overflow-wrap:anywhere">Queso: '+esc(/^\d{4}-\d\d-\d\d$/.test(m.queso)?dmy(m.queso):m.queso||'—')+'<br>'+(/pedido/i.test(m.que)?'Pedido: ':'Caja: ')+esc(/^\d{4}-\d\d-\d\d$/.test(m.caja)?dmy(m.caja):m.caja||'—')+'</div>':'')+'</div>'; }).join('');
@@ -9421,10 +9427,10 @@ function exfRevPanel(v,f,b){
   // Historial de la línea, de la primera foto a la última (Joaquín, 29/12): el fallo, y que luego se hizo bien. Manda la última
   var gr=p&&exfLineas(f,p).length?exfGrupo(f).slice().reverse():[];
   if(gr.length>1) h+=ti('Historial de la línea')+gr.map(function(g,i){ var y=exfRev(g), q=y&&EXF_REV[y.e], d=new Date(g.t);
-    return '<div style="border-left:4px solid var('+(q?q[1]:'--line')+');padding:2px 0 2px 10px;margin-bottom:8px"><b>Foto '+(i+1)+'</b> · '+fDia(d).slice(0,5)+' '+fHora(d)+(g.q?' · '+esc(g.q):'')+(g===f?' · <b>esta</b>':'')+'<br><span style="color:var('+(q?q[1]:'--muted')+')">'+(q?q[0]+(y.falla?'. '+esc(y.falla):''):'La IA no la ha mirado')+'</span>'+(y&&y.vis&&y.vis.mal?' (la IA se equivocó)':'')+'</div>'; }).join('');
+    return '<div style="border-left:4px solid var('+(q?q[1]:'--line')+');padding:2px 0 2px 10px;margin-bottom:8px"><b>Foto '+(i+1)+'</b> · '+fDia(d).slice(0,5)+' '+fHora(d)+(g.q?' · '+esc(g.q):'')+(g===f?' · <b>esta</b>':'')+'<br><span style="color:var('+(q?q[1]:'--muted')+')">'+(q?q[0]+(y.falla?'. '+esc(y.falla):''):'No consta lo que dijo la IA')+'</span>'+(y&&y.vis&&y.vis.mal?' (la IA se equivocó)':'')+'</div>'; }).join('');
   h+=ti('Revisión de la oficina')+(r&&r.vis?'<b style="color:var(--ok)">'+exfVisTx(r)+'</b>'+(r.vis.nota?'<div>'+esc(r.vis.nota)+'</div>':'')+'<div style="margin-top:8px">'+b('rvq','Quitar el revisado','',v.va)+'</div>'
-    :'<input type="text" id="exf-yo" maxlength="25" autocomplete="off" placeholder="Tu nombre" value="'+esc(v.yo==null?exfYo():v.yo)+'" '+inp+'><input type="text" id="exf-n" maxlength="160" autocomplete="off" placeholder="Qué has visto o hecho (si quieres)" value="'+esc(v.nota||'')+'" '+inp+'>'+(r&&r.t?'<label style="display:block;margin-bottom:8px;cursor:pointer"><input type="checkbox" id="exf-mal"'+(v.mal?' checked':'')+'> La IA se equivocó</label>':'')+b('rvs','Dar por revisado',' pri',v.va));
-  if(exfJefe()){ h+='<div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap">'+(en?b('rvy',r&&r.t?'Que la IA la mire otra vez':'Que la mire la IA','',v.va||!g.u):'')+b('rvc',en?'Cambiar el revisor':'Conectar el revisor','',v.va)+'</div>';
+    :'<input type="text" id="exf-yo" maxlength="25" autocomplete="off" placeholder="Tu nombre" value="'+esc(v.yo==null?exfYo():v.yo)+'" '+inp+'><input type="text" id="exf-n" maxlength="160" autocomplete="off" placeholder="Qué has visto o hecho (si quieres)" value="'+esc(v.nota||'')+'" '+inp+'>'+(r&&r.t>1?'<label style="display:block;margin-bottom:8px;cursor:pointer"><input type="checkbox" id="exf-mal"'+(v.mal?' checked':'')+'> La IA se equivocó</label>':'')+b('rvs','Dar por revisado',' pri',v.va));
+  if(exfJefe()){ h+='<div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap">'+(en?b('rvy',r&&r.t>1?'Que la IA la mire otra vez':'Que la mire la IA','',v.va||!g.u):'')+b('rvc',en?'Cambiar el revisor':'Conectar el revisor','',v.va)+'</div>';
     if(v.con) h+='<div style="margin-top:8px">Pega el enlace del revisor. Solo una vez en este ordenador:<input type="text" id="exf-r" autocomplete="off" '+inp+'>'+b('rvg','Guardar el enlace',' pri')+'</div>'; }
   return h+'</div>';
 }
