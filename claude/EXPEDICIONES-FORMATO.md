@@ -83,6 +83,7 @@ para_oficina\
 - `caja_id`: el `id` de la caja en los avisos de peso; `null` en los de lote o palet. Si esa caja ya no está en `cajas`, la oficina no enseña el aviso.
 - `operario`: opcional, quien pulsó seguir (ver abajo).
 - La `hora`, la `linea`, el `caja_id`, el `tipo` y el `texto` de un aviso ya escrito no deben cambiar al reescribir el fichero: la oficina lo tomaría por uno nuevo y volvería a pedir la revisión. Añadir o cambiar `operario`, `lote` o `como` no afecta.
+- **`tipo: "foto"`** (báscula v199, propuesto por Expediciones el 29/12/2026; la oficina lo lee desde la v267): alguien pulsó ENTERADO en la banda roja de una foto que no coincide. Lleva además `foto` (`FOTO-<id>`, el id del nombre del fichero de la foto) y `hora_foto`; `hora` es cuándo se pulsó. `caja_id` va a `null` y hay uno por foto. No es un aviso saltado: sale en el recuadro rojo de su foto («Visto en la báscula a las…») y no marca «Por revisar» por su cuenta. Si no llega, la oficina no dice que no lo vieran.
 - Lista vacía: no siguió adelante con ninguno. Sin el campo: no se sabe, y así se dice en la ficha.
 
 **`operario`** (propuesto por Expediciones el 27/12/2026; opcional, texto; la oficina lo lee desde la v218, probado solo con nombres inventados): en cada caja, quien estaba puesto al pesarla; en cada aviso, quien siguió adelante, que puede ser otro.

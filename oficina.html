@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v266';
+var VER = 'v267';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -8676,7 +8676,7 @@ function exValida(j, tipo){
   if(!Array.isArray(j.lineas) || !Array.isArray(j.cajas)) throw new Error('faltan las líneas o las cajas');
   return j;
 }
-function exNuevo(p, estado){ return {num:exTx(p.numero), cod:exTx(p.cliente), nom:exTx(p.nombre), ref:exTx(p.referencia), obs:exTx(p.observaciones), est:estado, ini:exFec(p.inicio), fin:exFec(p.fin), esc:null, bas:{}, lin:[], pal:[], caj:[], avi:[], avs:{}}; }
+function exNuevo(p, estado){ return {num:exTx(p.numero), cod:exTx(p.cliente), nom:exTx(p.nombre), ref:exTx(p.referencia), obs:exTx(p.observaciones), est:estado, ini:exFec(p.inicio), fin:exFec(p.fin), esc:null, bas:{}, lin:[], pal:[], caj:[], avi:[], vfo:[], avs:{}}; }
 function exLinea(p, l){
   var id=exTx(l.linea), x=p.lin.filter(function(z){ return z.id===id; })[0];
   if(!x){ x={id:id, art:exTx(l.articulo), des:exTx(l.descripcion), ped:exNum(l.cajas), pzs:exNum(l.piezas), n:0, kg:0, bas:{}}; p.lin.push(x); }
@@ -8770,7 +8770,10 @@ function exMonta(){
       p.caj.push({b:b, id:id, op:c.operario===undefined?null:exTx(c.operario), l:exTx(c.linea), p:exTx(c.palet)||'?', kg:exNum(c.kilos), ke:c.kilos_etiqueta==null||c.kilos_etiqueta===''?null:exNum(c.kilos_etiqueta), pz:c.piezas==null||c.piezas===''?null:exNum(c.piezas), lo:exTx(c.lote), la:exTx(c.lote_agrupado), env:exTx(c.envasado), con:exTx(c.consumo), h:exFec(c.hora), cer:!!cer[exTx(c.palet)]}); });
     // (v216) Avisos que el operario vio en la báscula y siguió adelante. Sin el campo no se sabe; si la caja se borró, ya no cuenta
     p.avs[b]=Array.isArray(d.avisos)?1:0;
-    exLista(d.avisos).forEach(function(a){ if(!a||typeof a!=='object') return; var id=exTx(a.caja_id), c=id?p.caj.filter(function(x){ return x.b===b&&x.id===id; })[0]:null; if(id&&!c) return;
+    exLista(d.avisos).forEach(function(a){ if(!a||typeof a!=='object') return;
+      // (v267) Báscula v199: ENTERADO en la banda roja de la foto. No es un aviso que se saltara: va con su foto y no pide revisión por su cuenta
+      if(exTx(a.tipo)==='foto'){ p.vfo.push({f:exTx(a.foto).replace(/^FOTO-/,''), h:exFec(a.hora), op:exTx(a.operario), tx:exTx(a.texto)}); return; }
+      var id=exTx(a.caja_id), c=id?p.caj.filter(function(x){ return x.b===b&&x.id===id; })[0]:null; if(id&&!c) return;
       p.avi.push({b:b, c:c, op:exTx(a.operario), s:['a',b,exTx(a.hora),exTx(a.linea),id,exTx(a.tipo),exTx(a.texto)].join('|'), h:exFec(a.hora), l:exTx(a.linea), lo:exTx(a.lote), tx:exTx(a.texto)||'Aviso de '+(exTx(a.tipo)||'la báscula'), q:({qr:'leído con QR',tecleado:'lote tecleado'})[exTx(a.como)]||''}); });
   });
   // (v259) Empezado de prueba y con todas las cajas borradas: no se está preparando, sigue pendiente (Joaquín, 28/12). Si además gestión lo ha quitado, se va, como cualquier pendiente
@@ -9097,7 +9100,7 @@ function exAvisos(p){
     +'<button class="btn noprint" style="margin-top:8px" data-norev="'+esc(p.k)+'"'+dis+'>Quitar la revisión</button></div>';
   if(!bs.length) return h;
   var no=bs.filter(function(b){ return !p.avs[b]; });
-  return h+(!p.avi.length&&!no.length?g+'El operario no siguió adelante con ningún aviso de la báscula.</div>':'')
+  return h+(!p.avi.length&&!no.length&&!p.vfo.length&&!(exfVeRev()&&exfDe(p).some(function(f){ return f.r&&(f.r.av||f.r.e==='NO COINCIDE'); }))?g+'El operario no siguió adelante con ningún aviso de la báscula.</div>':'')
     +(no.length?g+'Avisos que el operario se saltó'+(p.dos?' en la '+esc(no.map(exBas).join(' y la ')):'')+': no se sabe, la báscula no los apuntaba.</div>':'');
 }
 // (v220) Siempre las dos columnas y en este orden: agrupado (el de la etiqueta) y real. Sin agrupar, el de la etiqueta es el real
@@ -9398,12 +9401,17 @@ function exfTras(f,p){
   if(otras) h+=' En otras líneas del pedido se pesaron después '+exfNf(otras)+'.';
   return h+(p.esc?' Último dato de la báscula: '+hm(p.esc)+'.':'');
 }
+// (v267) Quién pulsó ENTERADO en la báscula y cuándo. Si no ha llegado no se dice nada: puede que lo vieran y no conste
+function exfVisto(f,p){
+  var a=(p&&p.vfo||[]).filter(function(x){ return x.f&&x.f===f.u&&x.h; }).sort(function(x,y){ return x.h-y.h; })[0]; if(!a) return '';
+  var r=exfRev(f); return 'Visto en la báscula'+(isoDia(a.h)===isoDia(new Date(f.t))?'':' el '+fDia(a.h).slice(0,5))+' a las '+fHora(a.h)+(a.op?' por '+a.op:'')+(a.tx&&(!r||r.e==='PENDIENTE')?'. Allí ponía: '+a.tx:'')+'.';
+}
 function exfVisTx(r){ var d=new Date(r.vis.t); return '✓ Revisado por '+esc(r.vis.n||'—')+' el '+fDia(d).slice(0,5)+' a las '+fHora(d)+(r.vis.mal?'. La IA se equivocó':''); }
 // En la ficha del pedido, arriba, lo que no coincide y está sin mirar
 function exfRevPed(p){
   if(!exfVeRev()) return '';
-  return exfPedMalas(p).map(function(f){ var L=exfLineas(f,p), ops=[], tr=exfTras(f,p); p.caj.forEach(function(c){ if(c.op&&L.some(function(l){ return l.id===c.l; })&&ops.indexOf(c.op)<0) ops.push(c.op); });
-    return '<div class="aviso" style="margin:8px 0 0;border-color:var(--bad)"><b style="color:var(--bad);font-size:17px">❌ La foto no coincide'+(L.length?' · '+esc(L.map(exfTxL).join(' y ')):'')+'</b><div style="margin-top:4px">'+esc(exfRev(f).falla)+'</div>'+(tr?'<div style="margin-top:4px">'+esc(tr)+'</div>':'')+'<div style="margin-top:4px">'+(ops.length?'Lo preparaba: <b>'+esc(ops.join(', '))+'</b>':f.q?'Foto de <b>'+esc(f.q)+'</b>':'')+'</div><div style="margin-top:6px">'+exfBoton([f],L.length===1?L[0].des:'Fotos del pedido '+p.num,'Ver la foto y revisarlo')+'</div></div>'; }).join('');
+  return exfPedMalas(p).map(function(f){ var L=exfLineas(f,p), ops=[], tr=exfTras(f,p), vb=exfVisto(f,p); p.caj.forEach(function(c){ if(c.op&&L.some(function(l){ return l.id===c.l; })&&ops.indexOf(c.op)<0) ops.push(c.op); });
+    return '<div class="aviso" style="margin:8px 0 0;border-color:var(--bad)"><b style="color:var(--bad);font-size:17px">❌ La foto no coincide'+(L.length?' · '+esc(L.map(exfTxL).join(' y ')):'')+'</b><div style="margin-top:4px">'+esc(exfRev(f).falla)+'</div>'+(vb?'<div style="margin-top:4px"><b>'+esc(vb)+'</b></div>':'')+(tr?'<div style="margin-top:4px">'+esc(tr)+'</div>':'')+'<div style="margin-top:4px">'+(ops.length?'Lo preparaba: <b>'+esc(ops.join(', '))+'</b>':f.q?'Foto de <b>'+esc(f.q)+'</b>':'')+'</div><div style="margin-top:6px">'+exfBoton([f],L.length===1?L[0].des:'Fotos del pedido '+p.num,'Ver la foto y revisarlo')+'</div></div>'; }).join('');
 }
 // En cada línea: lo que ha dicho la IA de su última foto y si alguien la ha mirado. Sin fotos revisadas en el pedido no se dice nada
 function exfLinTx(p,l,g){
@@ -9411,8 +9419,9 @@ function exfLinTx(p,l,g){
   var pon=function(t,c){ return '<div style="font-size:14px;margin-top:3px;color:var('+c+')">'+t+'</div>'; };
   if(!g.length) return l.n?pon('Pesada y sin foto','--warn'):'';
   var r=exfRev(g[0]), k=r&&EXF_REV[r.e], h=r?pon(({'BIEN':'✅','NO COINCIDE':'❌'}[r.e]||'👀')+' IA: '+k[0].toLowerCase()+(r.falla?'. '+esc(r.falla):''),k[1]):pon('👀 Sin resultado de la IA','--warn');
+  if((!r||r.e==='PENDIENTE')&&exfVisto(g[0],p)) h+=pon(esc(exfVisto(g[0],p)),'--bad');
   if(r&&r.vis) h+=pon('<b>'+exfVisTx(r)+'</b>','--ok');
-  g.slice(1).forEach(function(f){ var y=exfRev(f); if(y&&y.e==='NO COINCIDE') h+=pon('Antes, otra foto no coincidía ('+esc(y.falla)+'). '+esc(exfTras(f,p)),'--muted'); });
+  g.slice(1).forEach(function(f){ var y=exfRev(f); if(y&&y.e==='NO COINCIDE') h+=pon('Antes, otra foto no coincidía ('+esc(y.falla)+'). '+esc((exfVisto(f,p)+' '+exfTras(f,p)).trim()),'--muted'); });
   return h;
 }
 // Al lado de la foto: el informe entero de la IA, qué se pesó después y la revisión de la oficina
@@ -9423,7 +9432,7 @@ function exfRevPanel(v,f,b){
   if(r&&r.mira) h+=r.mira.map(function(m){ var c={'BIEN':'--ok','NO COINCIDE':'--bad','SIN CODIGO':'--muted'}[m.r]||'--warn';
     return '<div style="border-top:1px solid var(--line);padding:6px 0;margin-top:'+(m===r.mira[0]?8:0)+'px"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(m.que)+'</b><b style="color:var('+c+');text-align:right">'+esc({'BIEN':'coincide','NO COINCIDE':'NO COINCIDE','FALTA VER':'no se ve','SIN CODIGO':'sin código'}[m.r]||m.r)+'</b></div>'
       +(m.queso||m.caja?'<div style="font-size:15px;overflow-wrap:anywhere">Queso: '+esc(/^\d{4}-\d\d-\d\d$/.test(m.queso)?dmy(m.queso):m.queso||'—')+'<br>'+(/pedido/i.test(m.que)?'Pedido: ':'Caja: ')+esc(/^\d{4}-\d\d-\d\d$/.test(m.caja)?dmy(m.caja):m.caja||'—')+'</div>':'')+'</div>'; }).join('');
-  if(tr) h+=ti('Qué se hizo después')+'<div>'+esc(tr)+'</div>';
+  var vb=exfVisto(f,p); if(tr||vb) h+=ti('Qué se hizo después')+(vb?'<div><b>'+esc(vb)+'</b></div>':'')+(tr?'<div>'+esc(tr)+'</div>':'');
   // Historial de la línea, de la primera foto a la última (Joaquín, 29/12): el fallo, y que luego se hizo bien. Manda la última
   var gr=p&&exfLineas(f,p).length?exfGrupo(f).slice().reverse():[];
   if(gr.length>1) h+=ti('Historial de la línea')+gr.map(function(g,i){ var y=exfRev(g), q=y&&EXF_REV[y.e], d=new Date(g.t);
