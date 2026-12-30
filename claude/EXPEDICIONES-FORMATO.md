@@ -188,7 +188,7 @@ La báscula pide sola los nombres con ACCESO EXPEDICIONES marcado, de cualquier 
 - **Pregunta:** POST `{"_SHEET":"BASCULA","accion":"operarios","clave":"…"}`.
 - **Respuesta:** `{"ok":true,"data":["ALBERTO","RUBEN"],"apiVer":63}`, en el orden de la hoja y sin PIN ni rol. Si no: `{"ok":false,"motivo":"clave|error|dato","error":"…"}`.
 - **La báscula:** pregunta al abrirse y cada hora, por detrás, sin frenar el pesaje. Guarda la última lista buena y la usa si no hay respuesta, si viene `ok:false` o si llega vacía. Usa el nombre tal cual. Una baja no corta el pedido empezado.
-- **Claves:** una por báscula. Llegan al correo de Joaquín cuando él pulsa «Mandarme al correo las claves de las básculas» en su móvil (v758); nunca en el repositorio ni en los hilos.
+- **Claves:** una por báscula. Llegan al correo de Joaquín (el de la columna CORREO CLAVES de LISTADO OPERARIOS, en su fila; API 64) cuando él pulsa «Mandarme al correo las claves de las básculas» en su móvil (v758); nunca en el repositorio ni en los hilos.
 
 ### Revisión de la foto con IA (móvil v753, oficina v263, API 58; 29/12/2026)
 
