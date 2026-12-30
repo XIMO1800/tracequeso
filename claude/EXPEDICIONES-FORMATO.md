@@ -179,7 +179,7 @@ Pedido por Joaquín el 28/12/2026: al hacer la primera caja, una foto con la eti
 - Joaquín y quien tenga marcada **ACCESO EXPEDICIONES** en LISTADO OPERARIOS (casilla al final; la crea sola la API). Es para los dos operarios de pedidos; Irene y Belén, solo escritorio.
 - Quien solo tenga esa casilla entra directo a esa pantalla y no ve nada más (`soloExpediciones()`). Con otros permisos o de Calidad/Admin, conserva su menú y le sale además el botón. Sin casilla, como siempre.
 - Los tres enlaces (báscula, fotos y revisor) llevan clave y son del aparato: los pone Joaquín entrando con su nombre y siguen al cambiar de persona. No los reparte el servidor mientras la lista de operarios con PIN esté abierta: cualquiera podría pedirlos con un PIN ajeno.
-- «Cambiar de persona» arriba a la derecha y, en la entrada, un botón por cada uno que ya haya entrado en ese móvil. La foto lleva el nombre de quien la hizo, aunque la envíe otro. El QR de la báscula todavía no dice quién lo leyó.
+- «Cambiar de persona» arriba a la derecha; se entra por la lista «¿Quién eres?», como los demás (Joaquín, 30/12/2026: sin botones con sus nombres en la entrada). La foto lleva el nombre de quien la hizo, aunque la envíe otro. El QR de la báscula todavía no dice quién lo leyó.
 
 ### Nombres de los operarios para la báscula (API 63; 29/12/2026)
 
