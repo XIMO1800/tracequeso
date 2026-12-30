@@ -188,7 +188,14 @@ La báscula pide sola los nombres con ACCESO EXPEDICIONES marcado, de cualquier 
 - **Pregunta:** POST `{"_SHEET":"BASCULA","accion":"operarios","clave":"…"}`.
 - **Respuesta:** `{"ok":true,"data":["ALBERTO","RUBEN"],"apiVer":63}`, en el orden de la hoja y sin PIN ni rol. Si no: `{"ok":false,"motivo":"clave|error|dato","error":"…"}`.
 - **La báscula:** pregunta al abrirse y cada hora, por detrás, sin frenar el pesaje. Guarda la última lista buena y la usa si no hay respuesta, si viene `ok:false` o si llega vacía. Usa el nombre tal cual. Una baja no corta el pedido empezado.
-- **Claves:** una por báscula. Llegan al correo de Joaquín (el de la columna CORREO CLAVES de LISTADO OPERARIOS, en su fila; API 64) cuando él pulsa «Mandarme al correo las claves de las básculas» en su móvil (v758); nunca en el repositorio ni en los hilos.
+- **Conectar una báscula** (API 65, móvil v761; propuesto por Expediciones, 30/12/2026). Sustituye al correo con las claves:
+  1. La báscula inventa una clave (32 caracteres al azar o más; recomendado, 32 bytes en hexadecimal), la guarda en su disco y manda POST `{"_SHEET":"BASCULA","accion":"alta","mesa":"1","huella":"<SHA-256 de la clave, 64 cifras hexadecimales>"}`. `mesa`: «1» es la NUEVA y «2» la ANTIGUA. La huella se calcula sobre el texto de la clave tal como se manda después.
+  2. Recibe `{"ok":true,"numero":"482915","minutos":10}` y enseña el número. Repetirla con la misma clave da el mismo número y alarga los 10 minutos.
+  3. Joaquín, con su nombre: «Expediciones: QR y fotos», abajo del todo, «Conectar una báscula», número, y sí.
+  4. Mientras, la báscula pregunta `operarios` cada 10 segundos, como mucho 10 minutos. `ok:true` es CONECTADA; `motivo:"clave"` es que falta el sí. Esos intentos no bloquean nada.
+  - Al conectar vale la clave nueva y la anterior de esa báscula deja de valer. Hasta el sí sigue valiendo la de antes: la báscula no debe borrarla hasta ver `ok:true` con la nueva.
+  - El sí pide la llave de Joaquín y la clave de las fotos de su móvil, porque su PIN ha estado a la vista. Le llega un correo cada vez (dirección en la columna CORREO CLAVES de LISTADO OPERARIOS).
+  - Mientras no se cambien los PIN (paso 4), esta clave solo sirve para leer nombres, no para escribir.
 
 ### Revisión de la foto con IA (móvil v753, oficina v263, API 58; 29/12/2026)
 
