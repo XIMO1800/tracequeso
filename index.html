@@ -11404,12 +11404,14 @@ function renderPlanMenu(){
   }
   // (v420) Si se está trabajando con una copia recortada, los días y los palets
   // salen cortos. Mejor decirlo que dejar que se tomen decisiones con ellos.
-  var _avisoParcial = window._DATOS_PARCIALES
+  // (v761) Solo si faltan en lo que se está usando AHORA: con todo ya descargado, que la copia
+  // guardada sea recortada no cambia las cuentas, y el aviso se quedaba puesto sin motivo.
+  var _avisoParcial = (window._DATOS_PARCIALES && !window._MEMORIA_COMPLETA)
     ? '<div style="background:rgba(200,120,10,0.12);border:2px solid var(--gold);border-radius:12px;padding:11px 13px;margin-bottom:10px;">'
       + '<div style="font-family:\'Karla\',sans-serif;font-weight:800;font-size:0.9rem;color:var(--gold);">⚠️ Datos incompletos en este móvil</div>'
       + '<div style="font-size:0.8rem;color:var(--text2);margin-top:3px;line-height:1.35;">'
-      + 'La copia guardada se quedó a medias por falta de memoria. Los días y los palets pueden salir cortos. '
-      + 'Pulsa 🔄 con cobertura y vuelve a mirar.</div></div>'
+      + 'Faltan registros por descargar. Los días y los palets pueden salir cortos. '
+      + 'Pulsa 🔄 con cobertura: el aviso se quita solo cuando esté todo.</div></div>'
     : '';
   document.getElementById('plan-menu-content').innerHTML=
     _avisoParcial
@@ -12737,7 +12739,7 @@ function _bdAbrir(){
     var rq;
     try{ rq = indexedDB.open('tracequeso', 1); }catch(e){ rej(e); return; }
     rq.onupgradeneeded = function(){ try{ rq.result.createObjectStore('kv'); }catch(e){} };
-    rq.onsuccess = function(){ _bdDB = rq.result; res(_bdDB); };
+    rq.onsuccess = function(){ _bdDB = rq.result; try{ _bdDB.onclose = function(){ _bdDB = null; }; }catch(e){} res(_bdDB); };
     rq.onerror = function(){ rej(rq.error || new Error('no se pudo abrir')); };
     rq.onblocked = function(){ rej(new Error('bloqueada por otra pestaña')); };
   });
@@ -12891,6 +12893,7 @@ function _bdCargarDatos(forzar){
   _bdLeer(['base','meta']).then(function(v){
     window._bdCargando = false;
     window._bdLeida = true;
+    window._bdIntentos = 0;
     window._bdMeta = v.meta || null;
     if(v.base){
       rawRows = _desempaquetarFilas(v.base);
@@ -12909,10 +12912,21 @@ function _bdCargarDatos(forzar){
     _bdSincronizar(forzar || !v.base, !forzar);
   }).catch(function(e){
     window._bdCargando = false;
+    // (v761) UN FALLO SUELTO YA NO DEJA LA APP CON LA COPIA RECORTADA (Joaquín, 30/12: salió
+    // «Datos incompletos» y se quitó al salir y entrar). Se reintenta dos veces antes de rendirse.
+    try{ if(_bdDB) _bdDB.close(); }catch(_){}
+    _bdDB = null;
+    window._bdIntentos = (window._bdIntentos||0) + 1;
+    if(window._bdIntentos < 3){
+      _bdLog('la base no se ha abierto ('+(e&&e.message)+'): reintento '+window._bdIntentos);
+      setTimeout(function(){ if(_modoBD() && !window._bdCargada) _bdCargarDatos(forzar); }, window._bdIntentos*700);
+      return;
+    }
+    window._bdIntentos = 0;
     window._bdRota = true;
     _bdLog('IndexedDB NO DISPONIBLE ('+(e&&e.message)+'). Se usa el modo de siempre.');
     try{ toast('No se puede usar la base del móvil. Se sigue con el modo normal.','warn'); }catch(_){}
-    cargarDatos(forzar);
+    cargarDatos(forzar, true);
   });
 }
 
@@ -13057,7 +13071,9 @@ function _bdCambios(forzado){
 }
 
 // ═══════ CARGA DATOS ═══════
-function cargarDatos(forzar){
+function cargarDatos(forzar, _sinBase){
+  // (v761) Si la base falló antes, el botón 🔄 la vuelve a probar (antes había que salir y entrar).
+  if(forzar===true && !_sinBase && window._bdRota){ window._bdRota=false; window._bdIntentos=0; window._bdLeida=false; }
   if(_modoBD()){ _bdCargarDatos(forzar); return; }   // (v442)
   // ENVIAR PRIMERO lo que haya pendiente en la libreta local (registros guardados
   // sin cobertura). Antes este boton solo DESCARGABA de Google y los registros
@@ -14121,7 +14137,7 @@ function _avisoSinDatos(){
       +'No es que el palet no exista: es que la app no tiene nada con qué buscarlo. '
       +'Vuelve a inicio, busca cobertura y pulsa <strong>Actualizar</strong>.</div>';
   }
-  if(window._DATOS_PARCIALES){
+  if(window._DATOS_PARCIALES && !window._MEMORIA_COMPLETA){   // (v761)
     return '<div style="background:#fdf6e8;border:2px solid #c8780a;border-radius:10px;'
       +'padding:12px 14px;margin-top:10px;color:#8a5a00;font-size:0.9rem;line-height:1.5;">'
       +'<strong>⚠️ Los datos del móvil están incompletos</strong> ('+n+' palets). '
