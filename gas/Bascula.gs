@@ -42,6 +42,20 @@ function _basculaResponder(p) {
   return _basculaMal('dato', 'Petición desconocida.');
 }
 
+// (API 64) Joaquín no tiene en el móvil el correo de quesoselhidalgo. La dirección a la que van las claves está en la
+// hoja LISTADO OPERARIOS, que es privada: columna CORREO CLAVES, en la fila de JOAQUIN. No se escribe aquí (este
+// archivo es público), no sale en ninguna respuesta y no se puede cambiar desde fuera. Si falta, al de siempre.
+function _basculaCorreo() {
+  try {
+    var d = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_OPERARIOS).getDataRange().getValues();
+    var cab = d[0].map(_normTxt), n = cab.indexOf('NOMBRE'), c = cab.indexOf('CORREO CLAVES');
+    var f = n < 0 || c < 0 ? null : d.slice(1).filter(function(r) { return _normTxt(r[n]) === 'JOAQUIN'; })[0];
+    var correo = f ? String(f[c] || '').trim() : '';
+    if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/i.test(correo)) return correo;
+  } catch (e) {}
+  return CORREO_AVISO_TIERNOS;
+}
+
 // Lo puede pedir cualquiera, pero solo le llega a Joaquín, y como mucho cada 5 minutos.
 function _basculaMandarClaves() {
   var lock = LockService.getScriptLock();
@@ -57,7 +71,7 @@ function _basculaMandarClaves() {
     });
     props.setProperty('BASCULA_CORREO', String(ahora));
   } finally { lock.releaseLock(); }
-  MailApp.sendEmail(CORREO_AVISO_TIERNOS, 'TraceQueso: claves de las básculas para los nombres',
+  MailApp.sendEmail(_basculaCorreo(), 'TraceQueso: claves de las básculas para los nombres',
     'Con esto cada báscula coge sola los nombres marcados en ACCESO EXPEDICIONES.\n\n'
     + 'Báscula NUEVA:\n' + claves[0] + '\n\n'
     + 'Báscula ANTIGUA:\n' + claves[1] + '\n\n'
