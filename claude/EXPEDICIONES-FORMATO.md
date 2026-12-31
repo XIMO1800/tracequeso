@@ -197,6 +197,17 @@ La báscula pide sola los nombres con ACCESO EXPEDICIONES marcado, de cualquier 
   - El sí pide la llave de Joaquín y la clave de las fotos de su móvil, porque su PIN ha estado a la vista. Le llega un correo cada vez (dirección en la columna CORREO CLAVES de LISTADO OPERARIOS).
   - Mientras no se cambien los PIN (paso 4), esta clave solo sirve para leer nombres, no para escribir.
 
+### ¿Este palet ya ha salido? (API 67; 31/12/2026)
+
+La báscula lo pregunta al leer un QR. Solo lee.
+
+- **Pregunta:** POST `{"_SHEET":"BASCULA","accion":"palet","clave":"…","id":"126173213108*TOSTADO"}`. `id` es el texto del QR; dan igual los espacios de relleno y lo que vaya detrás de «!».
+- **Respuesta:** `{"ok":true,"data":{"existe":true,"piezas":108,"quedan":0,"fuera":true,"motivo":"VENTA","salidas":[{"id","fecha","operario","seccion","destino","piezas","pedido"}]},"ms":0,"apiVer":67}`. `ms` es lo que tarda el servidor por dentro, sin contar la red.
+- `fuera` manda. `motivo`: `VENTA`, `DESDOBLADO`, `SELECCIONADO`, `EN CUÑAS` o vacío. `EN CUÑAS` es que sus quesos pasaron a un palet de cuñas (sección `A CUÑAS`), que sí descuenta. Un `ENVASADO` en cuñas no descuenta ni sale en la lista.
+- **No sumar las piezas de `salidas`:** la venta entera del final repite las que quedaban y el `CIERRE-…` va con 0. Una venta de un palet que luego volvió a una sala sigue en la lista con `fuera:false`.
+- `piezas` y `quedan` son `null` si el código no dice las piezas o el palet no está en la hoja (`existe:false`). `existe:false` no es error; que no se pueda leer la hoja sí (`ok:false`).
+- `pedido` vacío es lo normal en una venta entera: el móvil no lo pregunta. Una salida recién apuntada puede tardar en verse, y más sin cobertura. Si no hay respuesta, la báscula deja seguir.
+
 ### Revisión de la foto con IA (móvil v753, oficina v263, API 58; 29/12/2026)
 
 Pedida por Joaquín el 29/12/2026: que la IA avise de fallos de lote, consumo preferente, código de barras y tipo de queso. **Avisa, nunca bloquea.** En el móvil solo la ve él (`basculaPermitido()`). En la oficina (v264), los ordenadores con las fotos conectadas: Joaquín, Irene y Belén la ven y dan por revisado un NO COINCIDE escribiendo su nombre; se apunta también con qué código se entró, porque aún usan el de otra persona.

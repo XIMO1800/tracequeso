@@ -25,6 +25,7 @@
 //   mirar       llave, fotos, numero              → { ok, mesa }
 //   conectar    llave, fotos, numero, mesa        → { ok, mesa }
 //   operarios   clave                             → { ok, data:[nombre] }     en el orden de la hoja
+//   palet       clave, id (texto del QR)          → { ok, ms, data:{ existe, piezas, quedan, fuera, motivo, salidas } }   (API 67)
 // Si no: { ok:false, motivo, error }. Motivos: 'clave', 'numero', 'permiso', 'espera', 'dato', 'error'.
 //
 // OJO: antes de la API 63 el servidor no conoce 'BASCULA' y apuntaría una fila en
@@ -53,7 +54,90 @@ function _basculaResponder(p) {
     if (!l.length) return _basculaMal('error', 'No se ha podido leer la lista de operarios.');
     return { ok: true, data: l.filter(function(u) { return u.expediciones; }).map(function(u) { return u.n; }) };
   }
+  if (p.accion === 'palet') return _basculaPalet(p);
   return _basculaMal('dato', 'Petición desconocida.');
+}
+
+// ── ¿ESTE PALET YA HA SALIDO?  (31/12/2026, API 67) ──
+// Pedido por Expediciones: avisar al leer el QR de un palet vendido o sin quesos. SOLO LEE, sin candado.
+//   fuera    el último registro que mueve el palet lo saca, o ya no quedan piezas.
+//   motivo   'VENTA', 'DESDOBLADO', 'SELECCIONADO', 'EN CUÑAS' o ''.
+//   quedan   0 si está fuera; si no, las del código menos VENTA PARCIAL y A CUÑAS (pasar quesos a un palet
+//            de cuñas). Un ENVASADO en cuñas no descuenta. null si el código no dice las piezas.
+//   salidas  todas, por fecha, también las ventas enteras de un palet que luego volvió. Sus piezas NO se suman:
+//            la venta entera del final repite las que quedaban, y el CIERRE- va sin piezas.
+// Si la hoja no se puede leer contesta ok:false, nunca existe:false.
+var BASCULA_SEGUIDAS = 200;   // filas del palet a menos de esta distancia se leen de una vez
+
+function _basculaPalet(p) {
+  var t0 = Date.now(), id = String(p.id || '').trim().toUpperCase(), clave = _cierreClave(id);
+  if (!/^\d{11,}(\*|$)/.test(clave)) return _basculaMal('dato', 'Falta el código del palet.');
+  var sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_NAME), regs = null;
+  // Sin candado, una fila borrada a mitad corre las demás: si lo leído no es de este palet, se repite.
+  for (var i = 0; i < 3 && !regs; i++) regs = _basculaFilasPalet(sheet, clave);
+  if (!regs) return _basculaMal('error', 'La hoja está cambiando. Inténtalo otra vez.');
+  return { ok: true, data: _basculaEstadoPalet(regs), ms: Date.now() - t0 };
+}
+
+function _basculaFilasPalet(sheet, clave) {
+  var cab = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0], cPal = cab.indexOf('ID PALET'), ult = sheet.getLastRow();
+  if (cPal < 0) throw new Error('Falta la columna ID PALET');
+  if (ult < 2) throw new Error('Hoja vacía');
+  var es = function(v) { return _cierreClave(String(v || '').trim().toUpperCase()) === clave; };
+  var tramos = [], col = sheet.getRange(2, cPal + 1, ult - 1, 1).getValues();
+  col.forEach(function(c, i) {
+    if (!c[0] || !es(c[0])) return;
+    var t = tramos[tramos.length - 1], f = i + 2;
+    if (t && f - t.filas[t.filas.length - 1] <= BASCULA_SEGUIDAS) t.filas.push(f); else tramos.push({ filas: [f] });
+  });
+  var regs = [], bien = true;
+  tramos.forEach(function(t) {
+    var ini = t.filas[0], v = sheet.getRange(ini, 1, t.filas[t.filas.length - 1] - ini + 1, cab.length).getValues();
+    t.filas.forEach(function(f) { if (es(v[f - ini][cPal])) regs.push(_filaAObj(cab, v[f - ini])); else bien = false; });
+  });
+  return bien ? regs : null;
+}
+
+function _basculaMotivo(sala) {
+  var m = String(sala || '').toUpperCase().match(/VENTA|DESDOBLADO|SELECCIONADO|EN CUÑAS/);
+  return m ? m[0] : '';
+}
+
+function _basculaEstadoPalet(regs) {
+  if (!regs.length) return { existe: false, piezas: null, quedan: null, fuera: false, motivo: '', salidas: [] };
+  var total = 0, gastadas = 0, ultMov = null, ultSal = null, salidas = [];
+  regs.forEach(function(o, i) {
+    var sec = String(o['SECCIÓN'] || '').trim().toUpperCase(), parte = CIERRE_SECCIONES.hasOwnProperty(sec);
+    // «Nacido de…» es un palet hijo aunque su sala diga DESDOBLADO (v468 del móvil).
+    var saca = _cierreFuera(o['SALA DESTINO']) && !/Nacido de/i.test(String(o['OBSERVACIONES'] || ''));
+    var r = { o: o, i: i, t: _ubicFechaReg(o['FECHA']), sec: sec, n: parseInt(o['Nº DE PIEZAS'], 10) || 0, saca: saca };
+    var mueve = saca || ((sec === 'MOVIMIENTO' || sec === 'VOLTEO' || /^1.?\s*CAPA/.test(sec)) && String(o['SALA DESTINO'] || o['SALA VOLTEO'] || '').trim());
+    total = total || _cierrePiezasDeId(o['ID PALET']);
+    if (parte) { gastadas += r.n; if (!ultSal || r.t >= ultSal.t) ultSal = r; }
+    if (mueve && (!ultMov || r.t >= ultMov.t)) ultMov = r;
+    if (parte || saca) salidas.push(r);
+  });
+  var movido = !!(ultMov && ultMov.saca), acabado = total > 0 && gastadas >= total;
+  salidas.sort(function(a, b) { return a.t - b.t || a.i - b.i; });
+  return {
+    existe: true,
+    piezas: total || null,
+    quedan: movido || acabado ? 0 : (total ? total - gastadas : null),
+    fuera: movido || acabado,
+    motivo: movido ? _basculaMotivo(ultMov.o['SALA DESTINO']) : acabado ? (ultSal.sec === 'A CUÑAS' ? 'EN CUÑAS' : 'VENTA') : '',
+    salidas: salidas.map(function(r) {
+      var o = r.o, txt = function(c) { return String(o[c] == null ? '' : o[c]).replace(/^'/, '').trim(); };
+      return { id: txt('ID'), fecha: _basculaFecha(o['FECHA']), operario: txt('OPERARIO'), seccion: r.sec, destino: txt('SALA DESTINO'), piezas: r.n, pedido: txt('PEDIDO') };
+    })
+  };
+}
+
+// 'DD/MM/AAAA HH:MM:SS', hora de España; '' si la fecha no se entiende.
+function _basculaFecha(v) {
+  var m = String(_fechaAppSheet(v)).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\D+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (!m) return '';
+  var d = function(x) { return ('0' + (x || 0)).slice(-2); };
+  return d(m[1]) + '/' + d(m[2]) + '/' + m[3] + ' ' + d(m[4]) + ':' + m[5] + ':' + d(m[6]);
 }
 
 function _basculaClaveVale(clave) {
