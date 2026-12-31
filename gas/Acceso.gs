@@ -6,7 +6,7 @@
 // nombre y PIN, y el servidor contesta si vale, los permisos de ESA persona y
 // una llave para ese aparato. Ninguna respuesta de este archivo lleva un PIN.
 //
-// «tipo=operarios» sigue igual hasta que todos los aparatos usen esto.
+// «tipo=operarios» está cerrada desde la API 66 (ver ACCESO_LISTA_ABIERTA).
 //
 // POST { _SHEET:'ACCESO', accion, ... }
 //   entrar   nombre, pin, aparato → { ok, usuario, llave }
@@ -25,6 +25,8 @@
 // OJO: no volver a una versión anterior a la API 53 cuando los móviles ya usen
 // esto. El servidor viejo no conoce 'ACCESO' y apuntaría una fila en REGISTRO TOTAL.
 // ══════════════════════════════════════════════════════════════════════════
+// (API 66) INTERRUPTOR de la lista antigua con los PIN. Para volver a abrirla: true.
+var ACCESO_LISTA_ABIERTA = false;
 var ACCESO_FALLOS       = 5;    // fallos seguidos antes de hacer esperar
 var ACCESO_ESPERA_MIN   = 15;
 var ACCESO_FALLOS_DIA   = 30;   // a partir de aquí la espera es de una hora y se avisa a Joaquín

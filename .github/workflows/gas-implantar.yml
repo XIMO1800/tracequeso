@@ -36,4 +36,8 @@ jobs:
           npx -y @google/clasp@2.4.2 push --force
           MOTIVO="${{ github.event.inputs.motivo }}"; [ -n "$MOTIVO" ] || MOTIVO="$(git log -1 --pretty=%s | cut -c1-90)"
           npx -y @google/clasp@2.4.2 deploy -i "$DEP" -d "$MOTIVO · $(date -u +%F)"
+          # La dirección antigua (se quedó en la versión 67 y entregaba los PIN) sigue a la actual.
+          # Para dejarla como estaba: clasp deploy -i <antigua> -V 67
+          ANT=$(node -p "require('../gas/clasp-id.json').deploymentIdAntiguo || ''")
+          [ -z "$ANT" ] || npx -y @google/clasp@2.4.2 deploy -i "$ANT" -d "Dirección antigua · igual que la actual · $(date -u +%F)"
           npx -y @google/clasp@2.4.2 deployments
