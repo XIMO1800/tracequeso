@@ -79,11 +79,12 @@ para_oficina\
   "lote": "1261751", "texto": "PESO: 3,100 kg, lo normal es de 5,518 a 6,882", "palet_curacion": "" } ]
 ```
 
-- `tipo`: `queso`, `formato`, `curacion`, `variedad` o `peso`. `como`: `qr`, `tecleado` o `pesado`.
+- `tipo`: `queso`, `formato`, `curacion`, `variedad`, `peso` o `vendido`. `como`: `qr`, `tecleado` o `pesado`.
 - `caja_id`: el `id` de la caja en los avisos de peso; `null` en los de lote o palet. Si esa caja ya no está en `cajas`, la oficina no enseña el aviso.
 - `operario`: opcional, quien pulsó seguir (ver abajo).
 - La `hora`, la `linea`, el `caja_id`, el `tipo` y el `texto` de un aviso ya escrito no deben cambiar al reescribir el fichero: la oficina lo tomaría por uno nuevo y volvería a pedir la revisión. Añadir o cambiar `operario`, `lote` o `como` no afecta.
 - **`tipo: "foto"`** (báscula v199, propuesto por Expediciones el 29/12/2026; la oficina lo lee desde la v267): alguien pulsó ENTERADO en la banda roja de una foto que no coincide. Lleva además `foto` (`FOTO-<id>`, el id del nombre del fichero de la foto) y `hora_foto`; `hora` es cuándo se pulsó. `caja_id` va a `null` y hay uno por foto. No es un aviso saltado: sale en el recuadro rojo de su foto («Visto en la báscula a las…») y no marca «Por revisar» por su cuenta. Si no llega, la oficina no dice que no lo vieran.
+- **`tipo: "vendido"`** (forma definitiva según Expediciones, 31/12/2026; aún sin poner en las básculas): se leyó un palet que ya no tiene quesos y el operario pulsó SEGUIR CON ESTE PALET. Si coge otro, no se escribe. `caja_id` va a `null`, `como` es siempre `qr` (al teclear el lote no sale) y `palet_curacion` lleva el código completo. Ejemplo de `texto`, inventado: «PALET YA VENDIDO, NO QUEDAN QUESOS: 126000000001*EJEMPLO  ·  salió 31/12/2026 12:58  ·  NOMBRE 1  ·  sin pedido apuntado» (o «pedido 90014»). En lugar de VENDIDO puede poner DESDOBLADO, SELECCIONADO o HECHO CUÑAS, con el mismo `tipo`. No lleva las piezas que quedan. La oficina (v267, probado con datos inventados) lo enseña como los demás y pide revisión; `palet_curacion` no se enseña aparte, por eso el código va en el texto.
 - Lista vacía: no siguió adelante con ninguno. Sin el campo: no se sabe, y así se dice en la ficha.
 
 **`operario`** (propuesto por Expediciones el 27/12/2026; opcional, texto; la oficina lo lee desde la v218, probado solo con nombres inventados): en cada caja, quien estaba puesto al pesarla; en cada aviso, quien siguió adelante, que puede ser otro.
