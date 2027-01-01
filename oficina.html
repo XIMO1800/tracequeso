@@ -384,7 +384,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
     <div class="sbot">
       <div class="est" id="s-est">Cargando datos…</div>
       <button class="navb" id="b-act">⟳ Actualizar datos</button>
-      <a class="navb" href="./">← TraceQueso (móvil)</a>
+      <a class="navb" id="b-movil" href="./">← TraceQueso (móvil)</a>
     </div>
   </nav>
   <div id="main">
@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v269';
+var VER = 'v270';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -474,10 +474,13 @@ var PERMITIDOS = ['JOAQUIN'];   // pueden mirar y GUARDAR
 // (v23) Calidad (Sonia, María Ángeles… cualquiera con rol CALIDAD o ADMIN)
 // entra para ir viéndolo y proponer mejoras, pero de momento SOLO MIRA:
 // la salida a mano y el cambio de mínimos quedan bloqueados para ellos.
-function puedeEntrar(){ var n=CU?String(CU.n||'').toUpperCase():''; return PERMITIDOS.indexOf(n)>=0 || rolTiene(CU&&CU.rol,'CALIDAD') || rolTiene(CU&&CU.rol,'ADMIN'); }
+function puedeEntrar(){ var n=CU?String(CU.n||'').toUpperCase():''; return PERMITIDOS.indexOf(n)>=0 || rolTiene(CU&&CU.rol,'CALIDAD') || rolTiene(CU&&CU.rol,'ADMIN') || esAdministracion(); }
+// (v270) Rol ADMINISTRACION (Joaquín, 01/01/2027: Araceli y Belén): ve Administración y Comercial. Mete los pesos,
+// pero no corrige registros, partes ni material: eso sigue siendo de Calidad.
+function esAdministracion(){ var r=CU&&CU.rol; return (rolTiene(r,'ADMINISTRACION')||rolTiene(r,'ADMINISTRACIÓN')) && !rolTiene(r,'CALIDAD') && !rolTiene(r,'ADMIN') && !esJoaquin(); }
 // (v28) Joaquín (31/10): Calidad también guarda ya desde la oficina.
-function puedeGuardar(){ return puedeEntrar(); }
-function soloMirar(){ if(puedeGuardar()) return false; alert('De momento la versión de oficina es solo para mirar: esto no se guarda.\n\nPara hacerlo de verdad, sigue usando TraceQueso. Apunta lo que eches en falta o lo que mejorarías y se lo dices a Joaquín.'); return true; }
+function puedeGuardar(){ return puedeEntrar() && !esAdministracion(); }
+function soloMirar(){ if(puedeGuardar()) return false; if(esAdministracion()){ alert('Esto solo lo puede cambiar Calidad.'); return true; } alert('De momento la versión de oficina es solo para mirar: esto no se guarda.\n\nPara hacerlo de verdad, sigue usando TraceQueso. Apunta lo que eches en falta o lo que mejorarías y se lo dices a Joaquín.'); return true; }
 
 var SLBL={'1.SALADERO':'Saladero','2.GOLPE FRIO':'Golpe Frío','3.SECADERO 1':'Secadero 1','4.SECADERO 2':'Secadero 2','5.SECADERO 3':'Secadero 3','6.CAMARA FRIO':'Cámara Frío','7.CAMARA MADURACION':'C. Maduración','8.FABRICA VIEJA':'Fábrica Vieja','9.VENTA':'Venta'};
 var ORDEN_SEC=['1ª CAPA','VOLTEO','2ª CAPA','MOVIMIENTO','PINTURA','ENVASADO','VENTA PARCIAL','SELECCIÓN','DESDOBLAMIENTO'];
@@ -816,7 +819,7 @@ function vistaInicio(){
   ORDEN_SEC.forEach(function(s){ if(porSec[s]) h+='<div class="kpi"><span>'+esc(s)+'</span><b>'+fmtN(porSec[s])+'</b></div>'; });
   h+='<div class="kpi"><span>Registros en total</span><b>'+fmtN(ROWS.length)+'</b></div></div>';
   // (v164) Si a algún desdoblamiento, selección o palet de cuñas del último mes le falta algo, se avisa aquí
-  try{ var _gdm=gdRevisar(30).length; if(_gdm) h='<div class="aviso" onclick="GD.mal=true;GD.tipo=\'\';GD.op=\'\';GD.q=\'\';ir(\'gdes\')" style="cursor:pointer;font-size:1.05rem">⚠️ <b>'+_gdm+' desdoblamiento'+(_gdm>1?'s':'')+' para revisar.</b> Pulsa aquí para verlo'+(_gdm>1?'s':'')+'.</div>'+h; }catch(e){ console.error('gdes', e); }
+  try{ var _gdm=veVista('gdes')?gdRevisar(30).length:0; if(_gdm) h='<div class="aviso" onclick="GD.mal=true;GD.tipo=\'\';GD.op=\'\';GD.q=\'\';ir(\'gdes\')" style="cursor:pointer;font-size:1.05rem">⚠️ <b>'+_gdm+' desdoblamiento'+(_gdm>1?'s':'')+' para revisar.</b> Pulsa aquí para verlo'+(_gdm>1?'s':'')+'.</div>'+h; }catch(e){ console.error('gdes', e); }
   try{ h=lilAvisoInicio()+h; }catch(e){ console.error('lil', e); }   // (v167)
   h+='<div class="bloques">';
   MENU.forEach(function(g){
@@ -9863,7 +9866,7 @@ function vistaHojaPesos(){
 }
 // De uno en uno, como la ficha. Lo que falle se queda escrito en su casilla para repetirlo.
 function hpGuardar(l){
-  if(HP.guardando || !l.length || soloMirar()) return;
+  if(HP.guardando || !l.length || !puedeEntrar()) return;
   var malos=l.filter(function(r){ return hpCuenta(r,{}).mal; });
   if(malos.length){ HP.msg='Revisa los pesos marcados en rojo antes de guardar.'; vistaHojaPesos(); return; }
   HP.guardando=true; HP.msg=''; vistaHojaPesos();
@@ -9902,7 +9905,9 @@ function hpGuardar(l){
   }
   $('app').hidden=false;
   $('t-who').textContent=nombre;
-  $('s-ver').textContent=VER+(puedeGuardar()?' · en pruebas':' · en pruebas · solo mirar');
+  $('s-ver').textContent=VER+(puedeGuardar()||esAdministracion()?' · en pruebas':' · en pruebas · solo mirar');
+  if(esAdministracion()){ $('b-movil').textContent='Cambiar de persona'; $('b-movil').onclick=function(){
+    try{ localStorage.removeItem('tq_sesion'); }catch(_){} try{ sessionStorage.removeItem('tq_of_u'); sessionStorage.removeItem('tqof_pinrec'); }catch(_){} }; }   // (v270) su móvil es esta pantalla
   try{ var v=localStorage.getItem('tqof_vista'); if(v==='traz') v='trazq'; if(v==='tarjcu') v='gdes'; if(['registros','mat','traz','trazq','trazinv','pale','revision','ubic','partes','papel','stock','plan','cerrados','cambios','corlote','herr','auditstk','fallos','gdes','lil','hpesos'].indexOf(v)>=0 || (v==='exped'&&exPermitido())) VISTA=veVista(v)?v:'inicio'; }catch(e){}
   pintarMenu();
   lilArranca();   // (v167)
