@@ -89,7 +89,7 @@ Es el formato de hoy, con `PEDIDO` incluido. No mandar datos reales hasta haberl
 | `SALA ORIGEN` y `SALA DESTINO` | Las dos iguales: la sala donde está el palet. Si no se sabe, vacías |
 | `PEDIDO` | Número de pedido, como texto |
 
-- **Identificarse (API 68):** cada envío de la báscula lleva su propia clave en `_BASCULA`, la misma con la que pide los nombres (`clave` en `BASCULA`). Con ella solo puede apuntar, corregir y borrar ventas parciales, sueltas o en `LOTE`. De momento sin clave también entra; cuando se exija, contestará `{"ok":false,"puerta":1,"motivo":"identificar"}` y el envío debe quedarse en la cola. Detalle en `gas/Puerta.gs`.
+- **Identificarse (API 68):** cada envío de la báscula lleva su propia clave en `_BASCULA`, la misma con la que pide los nombres (`clave` en `BASCULA`). Con ella solo puede apuntar, corregir y borrar ventas parciales, sueltas o en `LOTE`, y mandar el correo de pedido terminado (`AVISO_PEDIDO`, desde la API 69). De momento sin clave también entra; cuando se exija, contestará `{"ok":false,"puerta":1,"motivo":"identificar"}` y el envío debe quedarse en la cola. Detalle en `gas/Puerta.gs`.
 - **Repetidos:** si llega un `ID` que ya está en la hoja, no se apunta otra vez y contesta `ok:true, duplicado:true`. La báscula lo da por enviado.
 - **Varias a la vez:** acción `_SHEET:'LOTE'` con la lista en `registros`, 50 como mucho. Contesta una a una; solo se quitan de la cola las que vuelven con `ok:true`.
 - **Corregir:** mismo `ID` con `_UPDATE:true` y los campos que cambian.
