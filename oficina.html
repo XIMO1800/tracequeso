@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v270';
+var VER = 'v271';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -3422,6 +3422,8 @@ function verPale(pid){
     var s=secDe(r), det=s==='MOVIMIENTO'?(sl(r['SALA ORIGEN'])+' → '+sl(r['SALA DESTINO'])):[r['PRODUCTO'],r['LOTE PRODUCTO']?('lote '+r['LOTE PRODUCTO']):'',sl(r['SALA DESTINO'])].filter(Boolean).join(' · ');
     if(pedDe(r)) det+=(det?' · ':'')+'pedido '+pedDe(r);   // (v202)
     if(esCierreCero(r)) det+=' · palet cerrado a cero';   // (v203)
+    var _pb=hpNum(r['PESO PALET']), _pm=_pb?calcPesoMedio(_pb,hpPiezas(r),parsearId(pidDe(r)).fmtD):null;   // (v271) su peso, también aquí
+    if(_pb) det+=(det?' · ':'')+'peso '+hpDec(_pb,1)+' kg'+(_pm?' (medio '+hpDec(_pm,3)+' kg)':'');
     h+='<tr data-r="'+k+'"><td>'+fDia(r.__f)+'</td><td><b>'+esc((SEC_TXT[s]||s).replace(/^\S+\s/,''))+'</b></td><td style="white-space:normal">'+esc(det)+'</td><td class="r">'+(esPalCun(pidDe(r))?pzU(pidDe(r),piezasDe(r)):piezasDe(r))+'</td><td>'+esc(r['OPERARIO'])+'</td></tr>';
   });
   $('p-body').innerHTML='<div id="pv-ubic"></div>'+(regs.length?'<p style="font-size:13px;color:var(--muted);margin:4px 0 8px">'+regs.length+' registros. Pincha uno para verlo entero.</p>'+h+'</tbody></table>':'<p class="sinv">Este palet no tiene registros en este ordenador.</p>');
@@ -9800,20 +9802,20 @@ function vistaHojaPesos(){
   l.forEach(function(r){ var i=parsearId(pidDe(r)), k=[i.tipo,i.variedad,i.fmt].filter(function(x){ return x&&x!=='—'; }).join(' · '); if(!por[k]){ por[k]={k:k, tipo:i.tipo, l:[]}; grupos.push(por[k]); } por[k].l.push(r); });
   var agr=l.some(function(r){ return parsearId(pidDe(r)).loteCorto; });
   var ant=ks.filter(function(k){ return k<HP.dia; }).pop(), sig=ks.filter(function(k){ return k>HP.dia; })[0];
-  var h='<style>#hp table{table-layout:fixed;max-width:1120px}#hp th,#hp td{text-align:center;vertical-align:middle;cursor:default}#hp tbody tr:hover td{background:#fff}#hp .g td{background:#fbf6ec!important;text-align:left;font-family:var(--display);font-size:21px;font-weight:700;border-top:2px solid var(--line)}'
+  var h='<style>#hp table{table-layout:fixed;max-width:1240px}#hp th,#hp td{text-align:center;vertical-align:middle;cursor:default}#hp tbody tr:hover td{background:#fff}#hp .g td{background:#fbf6ec!important;text-align:left;font-family:var(--display);font-size:21px;font-weight:700;border-top:2px solid var(--line)}'
     +'#hp .t td{background:var(--surface2)!important;font-weight:700}#hp input[data-hp]{width:112px;text-align:center;font-size:18px;font-weight:700;padding:5px 6px;border:1.5px solid var(--line);border-radius:6px}#hp input.fal{border-color:var(--gold);background:var(--gold-soft)}#hp input.cam{border-color:var(--brand);background:var(--brand-soft)}'
-    +'#hp .av{font-size:13px;color:var(--bad);white-space:normal;line-height:1.2}</style><div id="hp">';
+    +'#hp .hp-id{font-family:var(--mono);font-size:16px;font-weight:600;color:var(--brand);white-space:pre}#hp .av{font-size:13px;color:var(--bad);white-space:normal;line-height:1.2}</style><div id="hp">';
   h+='<div class="filt"><button class="btn" id="hp-ant"'+(ant?'':' disabled')+'>← Anterior</button><label>Día de fabricación<input type="date" id="hp-dia" max="'+hoy+'" value="'+HP.dia+'"></label><button class="btn" id="hp-sig"'+(sig?'':' disabled')+'>Siguiente →</button>'
     +'<span style="flex:1"></span><button class="btn" id="hp-no">Deshacer</button><button class="btn pri" id="hp-ok"></button></div><div id="hp-msg"></div><div class="kpis mini" id="hp-k"></div>';
   if(!l.length) h+='<div class="vacio">No hay palets registrados de ese día. Salen aquí en cuanto se registran al sacarlos de la salmuera.</div>';
   else {
-    var nc=agr?9:8;
-    h+='<div class="tbl-wrap" style="max-height:none;max-width:1122px"><table><thead><tr><th>Palet</th>'+(agr?'<th>Agrupado</th>':'')+'<th>Lote</th><th>Bandejas</th><th>Quesos</th><th style="width:150px">Peso (kg)</th><th>Neto (kg)</th><th>Peso medio</th><th style="width:180px"></th></tr></thead><tbody>';
+    var nc=agr?10:9;
+    h+='<div class="tbl-wrap" style="max-height:none;max-width:1242px"><table><thead><tr><th style="width:70px">Palet</th><th style="width:170px">ID palet</th>'+(agr?'<th>Agrupado</th>':'')+'<th>Lote</th><th>Bandejas</th><th>Quesos</th><th style="width:150px">Peso (kg)</th><th>Neto (kg)</th><th>Peso medio</th><th style="width:180px"></th></tr></thead><tbody>';
     grupos.forEach(function(g,gi){
       h+='<tr class="g"><td colspan="'+nc+'" style="color:'+(UB_COLOR[g.tipo]||'var(--brand)')+'">'+esc(g.k)+'</td></tr>';
       g.l.forEach(function(r){ var i=parsearId(pidDe(r)), o=hpCuenta(r,hab);
-        h+='<tr data-f="'+esc(r['ID'])+'"><td><b>'+i.nPale+'</b></td>'+(agr?'<td>'+esc(i.loteCorto)+'</td>':'')+'<td class="mono">'+esc(i.lote)+'</td><td>'+o.bd+'</td><td>'+o.pz+'</td><td><input data-hp="'+esc(r['ID'])+'" inputmode="decimal" autocomplete="off" aria-label="Peso del palet '+i.nPale+' de '+esc(g.k)+'" value="'+esc(hpTxt(r))+'"></td><td data-c="n"></td><td data-c="m"></td><td class="av" data-c="a"></td></tr>'; });
-      h+='<tr class="t" data-g="'+gi+'"><td colspan="'+(agr?4:3)+'">Total</td><td>'+g.l.reduce(function(s,r){ return s+hpPiezas(r); },0)+'</td><td data-c="b"></td><td data-c="n"></td><td data-c="m"></td><td class="av" data-c="a"></td></tr>';
+        h+='<tr data-f="'+esc(r['ID'])+'"><td><b>'+i.nPale+'</b></td><td><a href="#" class="hp-id" data-pid="'+esc(pidDe(r))+'" title="Ver el historial de este palet">'+esc(pidDe(r).split('*')[0].trim())+'</a></td>'+(agr?'<td>'+esc(i.loteCorto)+'</td>':'')+'<td class="mono">'+esc(i.lote)+'</td><td>'+o.bd+'</td><td>'+o.pz+'</td><td><input data-hp="'+esc(r['ID'])+'" inputmode="decimal" autocomplete="off" aria-label="Peso del palet '+i.nPale+' de '+esc(g.k)+'" value="'+esc(hpTxt(r))+'"></td><td data-c="n"></td><td data-c="m"></td><td class="av" data-c="a"></td></tr>'; });
+      h+='<tr class="t" data-g="'+gi+'"><td colspan="'+(agr?5:4)+'">Total</td><td>'+g.l.reduce(function(s,r){ return s+hpPiezas(r); },0)+'</td><td data-c="b"></td><td data-c="n"></td><td data-c="m"></td><td class="av" data-c="a"></td></tr>';
     });
     h+='</tbody></table></div>';
   }
@@ -9856,6 +9858,7 @@ function vistaHojaPesos(){
     delete HP.ed[id]; if(v!==hpTxt(r)) HP.ed[id]=v;
     HP.msg=''; cuentas();
   };
+  $('hp').onclick=function(ev){ var a=ev.target.closest('[data-pid]'); if(a){ ev.preventDefault(); verPale(a.getAttribute('data-pid')); } };
   $('hp').onkeydown=function(ev){
     if(!ev.target.getAttribute('data-hp') || ['Enter','ArrowDown','ArrowUp'].indexOf(ev.key)<0) return;
     ev.preventDefault(); var t=[].slice.call($('hp').querySelectorAll('[data-hp]')), n=t[t.indexOf(ev.target)+(ev.key==='ArrowUp'?-1:1)];
