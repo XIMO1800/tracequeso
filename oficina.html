@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v267';
+var VER = 'v268';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -420,6 +420,56 @@ function ordF(a, b){ a=String(a==null?'':a); b=String(b==null?'':b); var r=a.loc
 function ordN(a, b){ var r=(a||0)-(b||0); return ORDEN_ANTIGUO_PRIMERO ? r : -r; }
 // La MISMA dirección del servidor que usa index.html.
 var API_URL = 'https://script.google.com/macros/s/AKfycbyWzMyyvghmWCBYCgCcmA9q7ftFM1ZJPAbrpyQpyCsrMwvN-57yWKSyOjFUUJAOnZMV/exec';
+
+// ── IDENTIFICARSE ANTE EL SERVIDOR (gas/Puerta.gs, API 68) ──
+// Todo lo que va a API_URL lleva las llaves de este aparato (tq_acc, las da el servidor al
+// comprobar el PIN). Primero la de quien está dentro; con una buena basta. Un «no sé quién
+// eres» se convierte aquí en fallo de envío, como si no hubiera red: lo pendiente se queda.
+// El mismo bloque está en index.html, oficina.html y partes-fabricacion.html.
+function _puLlaves(){
+  var F={}, yo=''; try{ F=JSON.parse(localStorage.getItem('tq_acc')||sessionStorage.getItem('tq_acc')||'null')||{}; }catch(e){}
+  try{ yo=String(CU.n||'').trim().toUpperCase(); }catch(e){}
+  return Object.keys(F).sort(function(a,b){ return (b===yo)-(a===yo); }).map(function(k){ return F[k]&&F[k].llave; }).filter(Boolean).slice(0,5);
+}
+function _puUrl(u){ var l=_puLlaves(); return l.length ? u+(u.indexOf('?')<0?'?':'&')+'llaves='+encodeURIComponent(l.slice(0,3).join(',')) : u; }
+(function(){
+  var red=window.fetch; if(!red) return;
+  var avisado=0;
+  function pedir(u,o){
+    if(!o || String(o.method||'').toUpperCase()!=='POST') return red.call(window,_puUrl(u),o);
+    var p={}; for(var k in o) p[k]=o[k];
+    if(p.mode==='no-cors'){ delete p.mode; delete p.headers; }   // para poder leer si lo ha guardado
+    var l=_puLlaves();
+    if(l.length && typeof p.body==='string' && p.body.charAt(0)==='{' && p.body.length>2) p.body='{"_LLAVES":'+JSON.stringify(l)+','+p.body.slice(1);
+    return red.call(window,u,p);
+  }
+  // Solo el principio de la respuesta: la descarga completa pesa mucho para leerla dos veces.
+  function rechazo(r){
+    try{
+      if(!r.body || !r.body.getReader) return r.clone().text().then(mirar, nada);
+      var l=r.clone().body.getReader();
+      return l.read().then(function(x){ try{ l.cancel().catch(nada); }catch(e){} return x.value ? mirar(new TextDecoder().decode(x.value.subarray(0,200))) : ''; }, nada);
+    }catch(e){ return Promise.resolve(''); }
+  }
+  function nada(){ return ''; }
+  function mirar(t){ var m=/^\s*\{"ok":false,"puerta":1,"motivo":"(\w+)"/.exec(t); return m?m[1]:''; }
+  window.fetch=function(u,o){
+    if(typeof u!=='string' || u.indexOf(API_URL)!==0 || (o && typeof o.body==='string' && o.body.indexOf('"_SHEET":"ACCESO"')>=0)) return red.apply(window,arguments);
+    var antes=_puLlaves().join();
+    return pedir(u,o).then(function(r){ return rechazo(r).then(function(m){
+      if(!m) return r;
+      if(m!=='identificar') throw new Error('servidor ocupado');
+      return Promise.resolve(typeof _accRevisar==='function' ? _accRevisar() : null).catch(nada).then(function(){
+        if(_puLlaves().join()!==antes) return pedir(u,o).then(function(r2){ return rechazo(r2).then(function(m2){ if(m2) return noEs(o); return r2; }); });
+        return noEs(o);
+      });
+    }); });
+  };
+  function noEs(o){
+    if(o && o.method==='POST' && Date.now()-avisado>60000){ avisado=Date.now(); try{ toast('No se ha enviado: sal de TraceQueso y vuelve a entrar con tu PIN','err'); }catch(e){} }
+    throw new Error('hay que volver a entrar en TraceQueso con el PIN');
+  }
+})();
 var PERMITIDOS = ['JOAQUIN'];   // pueden mirar y GUARDAR
 // (v23) Calidad (Sonia, María Ángeles… cualquiera con rol CALIDAD o ADMIN)
 // entra para ir viéndolo y proponer mejoras, pero de momento SOLO MIRA:
@@ -488,7 +538,7 @@ function jsonp(url, ms){
     var t=setTimeout(function(){ if(hecho)return; fin(); rej(new Error('sin respuesta')); }, ms);
     window[cb]=function(j){ if(hecho)return; clearTimeout(t); fin(); res(j); };
     sc.onerror=function(){ if(hecho)return; clearTimeout(t); fin(); rej(new Error('no se pudo conectar')); };
-    sc.src=url+(url.indexOf('?')>=0?'&':'?')+'callback='+cb+'&t='+Date.now();
+    sc.src=_puUrl(url+(url.indexOf('?')>=0?'&':'?')+'callback='+cb+'&t='+Date.now());
     document.head.appendChild(sc);
   });
 }
