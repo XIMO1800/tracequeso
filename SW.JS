@@ -39,7 +39,7 @@ const CACHE = 'tracequeso-app';   // FIJO. No poner la versión aquí nunca más
 //
 // Así que: index nuevo → subir TAMBIÉN este archivo con la versión cambiada.
 // ═══════════════════════════════════════════════════════════════════════════
-const VERSION = 'v763';
+const VERSION = 'v764';
 const ASSETS = ['/tracequeso/', '/tracequeso/index.html'];
 
 // INSTALACIÓN: cachear archivos esenciales
@@ -119,7 +119,7 @@ function _swEnviarLibreta(){
         function siguiente(){
           if (i >= regs.length) return Promise.resolve();
           var reg = regs[i];
-          return fetch(api, {method:'POST', body: JSON.stringify(reg)})
+          return fetch(api, {method:'POST', body: JSON.stringify(Object.assign({_LLAVES: copia.llaves || []}, reg))})
             .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
             .then(function(txt){
               var j = JSON.parse(txt);

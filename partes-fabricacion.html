@@ -1081,7 +1081,7 @@ input[type="email"] {
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0">
     <div style="background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:20px;font-size:0.7rem;font-weight:700;white-space:nowrap" id="hdr-fecha">—</div>
-    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.551</div>
+    <div style="background:rgba(255,255,255,0.15);padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;color:rgba(255,255,255,0.8)">v2.6.552</div>
     <div id="hdr-por-enviar" style="display:none;background:#fff3cd;color:#7a5200;padding:2px 7px;border-radius:20px;font-size:0.62rem;font-weight:700;white-space:nowrap"></div>
   </div>
 </div>
@@ -1684,6 +1684,56 @@ function anadirVariedadCustom(tipo, nombre){
 var FORMATOS = ['3 KG','2 KG','1 KG','1/2 KG','BARRA','GIGANTE','SUPERMINIS'];
 
 var API_URL = 'https://script.google.com/macros/s/AKfycbyWzMyyvghmWCBYCgCcmA9q7ftFM1ZJPAbrpyQpyCsrMwvN-57yWKSyOjFUUJAOnZMV/exec';
+
+// ── IDENTIFICARSE ANTE EL SERVIDOR (gas/Puerta.gs, API 68) ──
+// Todo lo que va a API_URL lleva las llaves de este aparato (tq_acc, las da el servidor al
+// comprobar el PIN). Primero la de quien está dentro; con una buena basta. Un «no sé quién
+// eres» se convierte aquí en fallo de envío, como si no hubiera red: lo pendiente se queda.
+// El mismo bloque está en index.html, oficina.html y partes-fabricacion.html.
+function _puLlaves(){
+  var F={}, yo=''; try{ F=JSON.parse(localStorage.getItem('tq_acc')||sessionStorage.getItem('tq_acc')||'null')||{}; }catch(e){}
+  try{ yo=String(_usuarioLogin().n||'').trim().toUpperCase(); }catch(e){}
+  return Object.keys(F).sort(function(a,b){ return (b===yo)-(a===yo); }).map(function(k){ return F[k]&&F[k].llave; }).filter(Boolean).slice(0,5);
+}
+function _puUrl(u){ var l=_puLlaves(); return l.length ? u+(u.indexOf('?')<0?'?':'&')+'llaves='+encodeURIComponent(l.slice(0,3).join(',')) : u; }
+(function(){
+  var red=window.fetch; if(!red) return;
+  var avisado=0;
+  function pedir(u,o){
+    if(!o || String(o.method||'').toUpperCase()!=='POST') return red.call(window,_puUrl(u),o);
+    var p={}; for(var k in o) p[k]=o[k];
+    if(p.mode==='no-cors'){ delete p.mode; delete p.headers; }   // para poder leer si lo ha guardado
+    var l=_puLlaves();
+    if(l.length && typeof p.body==='string' && p.body.charAt(0)==='{' && p.body.length>2) p.body='{"_LLAVES":'+JSON.stringify(l)+','+p.body.slice(1);
+    return red.call(window,u,p);
+  }
+  // Solo el principio de la respuesta: la descarga completa pesa mucho para leerla dos veces.
+  function rechazo(r){
+    try{
+      if(!r.body || !r.body.getReader) return r.clone().text().then(mirar, nada);
+      var l=r.clone().body.getReader();
+      return l.read().then(function(x){ try{ l.cancel().catch(nada); }catch(e){} return x.value ? mirar(new TextDecoder().decode(x.value.subarray(0,200))) : ''; }, nada);
+    }catch(e){ return Promise.resolve(''); }
+  }
+  function nada(){ return ''; }
+  function mirar(t){ var m=/^\s*\{"ok":false,"puerta":1,"motivo":"(\w+)"/.exec(t); return m?m[1]:''; }
+  window.fetch=function(u,o){
+    if(typeof u!=='string' || u.indexOf(API_URL)!==0 || (o && typeof o.body==='string' && o.body.indexOf('"_SHEET":"ACCESO"')>=0)) return red.apply(window,arguments);
+    var antes=_puLlaves().join();
+    return pedir(u,o).then(function(r){ return rechazo(r).then(function(m){
+      if(!m) return r;
+      if(m!=='identificar') throw new Error('servidor ocupado');
+      return Promise.resolve(typeof _accRevisar==='function' ? _accRevisar() : null).catch(nada).then(function(){
+        if(_puLlaves().join()!==antes) return pedir(u,o).then(function(r2){ return rechazo(r2).then(function(m2){ if(m2) return noEs(o); return r2; }); });
+        return noEs(o);
+      });
+    }); });
+  };
+  function noEs(o){
+    if(o && o.method==='POST' && Date.now()-avisado>60000){ avisado=Date.now(); try{ toast('No se ha enviado: sal de TraceQueso y vuelve a entrar con tu PIN',6000); }catch(e){} }
+    throw new Error('hay que volver a entrar en TraceQueso con el PIN');
+  }
+})();
 var SYNC_PENDIENTE = []; // registros pendientes de enviar cuando haya red
 
 var RECETAS_DEMO = [];
