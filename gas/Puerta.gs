@@ -9,7 +9,8 @@
 // Vale con que UNA sea buena: así, lo apuntado sin cobertura por alguien que luego
 // cambia de PIN sale en cuanto entra cualquiera en ese móvil.
 // Las básculas no llevan llave de persona: mandan su propia clave en _BASCULA (la de
-// Bascula.gs) y con ella solo pueden apuntar, corregir y borrar SUS ventas parciales.
+// Bascula.gs) y con ella solo pueden apuntar, corregir y borrar ventas parciales, y mandar el correo de
+// pedido terminado (AVISO_PEDIDO, API 69). Lo que entra con ella se cuenta por báscula.
 //
 // INTERRUPTORES, uno por cada cosa:
 //   'contar'  deja pasar a todos y apunta cuántas peticiones llegan sin identificar
@@ -33,7 +34,11 @@ function puertaEscribir(p) {
   delete p['_LLAVES']; delete p['_BASCULA'];
   if (PUERTA_APARTE.indexOf(p['_SHEET']) >= 0) return null;
   return _puerta(PUERTA_ESCRIBIR, 'E', function() { return _puertaQueEscribe(p); }, function() {
-    if (bascula && _basculaClaveVale(bascula)) return _puertaDeBascula(p);
+    if (bascula && _basculaClaveVale(bascula)) {
+      var si = _puertaDeBascula(p);
+      if (si) _puertaContar('B', _puertaMesa(bascula) + ' ' + _puertaQueEscribe(p), false);
+      return si;
+    }
     return _puertaAlguna(llaves);
   }, bascula || (llaves && llaves.length));
 }
@@ -78,6 +83,7 @@ function _puertaAlguna(llaves) {
 // Con la clave de una báscula: apuntar ventas parciales, y tocar solo las que ya lo son.
 function _puertaDeBascula(p) {
   var parcial = function(r) { return !!r && !r['_SHEET'] && String(r['SECCIÓN'] || '').trim().toUpperCase() === 'VENTA PARCIAL'; };
+  if (p['_SHEET'] === 'AVISO_PEDIDO') return true;
   if (p['_SHEET'] === 'LOTE') return Array.isArray(p.registros) && p.registros.every(parcial);
   if (p['_SHEET']) return false;
   if (!p['_DELETE'] && !p['_UPDATE']) return parcial(p);
@@ -87,6 +93,11 @@ function _puertaDeBascula(p) {
   var fila = _filaPorValor(sh, cab.indexOf('ID'), String(p['ID'] || '').trim());
   if (fila < 2) return true;   // ya no está: no hay nada que tocar
   return String(sh.getRange(fila, cab.indexOf('SECCIÓN') + 1).getValue() || '').trim().toUpperCase() === 'VENTA PARCIAL';
+}
+
+function _puertaMesa(clave) {
+  var props = PropertiesService.getScriptProperties(), h = _basculaHuella(String(clave));
+  return Object.keys(BASCULA_NOMBRES).filter(function(m) { return props.getProperty('BASCULA_HUELLA_' + m) === h; }).map(function(m) { return BASCULA_NOMBRES[m]; })[0] || '';
 }
 
 // ── CUÁNTO LLEGA SIN IDENTIFICAR ──
@@ -120,9 +131,9 @@ function puertaUso() {
   dias.forEach(function(k) {
     var d = JSON.parse(todo[k]);
     t += '\n' + k.slice(7).split('-').reverse().join('/') + '\n';
-    ['E', 'L'].forEach(function(c) {
+    ['E', 'L', 'B'].forEach(function(c) {
       var l = Object.keys(d).filter(function(q) { return q.charAt(0) === c; }).sort(function(a, b) { return d[b][0] - d[a][0]; });
-      t += (c === 'E' ? '  Escribir: ' : '  Leer: ') + l.reduce(function(s, q) { return s + d[q][0]; }, 0) + '\n';
+      t += (c === 'E' ? '  Escribir: ' : c === 'L' ? '  Leer: ' : '  Básculas, ya identificadas: ') + l.reduce(function(s, q) { return s + d[q][0]; }, 0) + '\n';
       l.forEach(function(q) {
         var x = q.split('|');
         t += '    ' + x[1] + ': ' + d[q][0] + (x[2] ? ' (con una llave que ya no vale)' : '') + ', la última a las ' + d[q][1] + '\n';
