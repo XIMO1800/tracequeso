@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v272';
+var VER = 'v273';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -2803,9 +2803,13 @@ function idInventado(id){
   if(!_invC){ _invC={buenos:{}}; ROWS.forEach(function(r){ var s=secDe(r); if(s!=='ENVASADO'&&s!=='SELECCIÓN'&&s!=='PINTURA'){ var d=pidDe(r).split('*')[0].replace(/\s/g,''); if(d) _invC.buenos[d]=1; } }); }
   return !!estructuraIdPale(id) && !_invC.buenos[id.split('*')[0].split('!')[0].replace(/\s/g,'')];
 }
+// (v273) LOS TARJETONES DEL 1 AL 3/1/2027 LLEVAN AÑO 27 Y SEMANA 53 (Joaquín y Calidad, 02/01/2027).
+// Es la misma semana que la 53 de 2026, y 2027 acaba en la 52: no se repite con ningún otro palet.
+// Solo sirve para sacar la fecha; el código y el lote del palet no se tocan.
+function _dig27(dig){ return /^\d2753[567]/.test(dig) ? dig.charAt(0)+'26'+dig.substring(3) : dig; }
 // Fecha de fabricación (aaaa-mm-dd) desde los dígitos: tipo·AA·SEMANA·DÍA(1=lunes)
 function fechaFabKey(id){
-  var d=String(id||'').replace(/\s/g,'').replace(/\D/g,'');
+  var d=_dig27(String(id||'').replace(/\s/g,'').replace(/\D/g,''));
   if(d.length<6) return '';
   var a=2000+parseInt(d.substring(1,3),10), s=parseInt(d.substring(3,5),10), di=parseInt(d.charAt(5),10);
   if(!a||!s||!di||di>7) return '';
@@ -4167,7 +4171,7 @@ function tiDetalle(m, o){
       var cf=claveFechaLote(p.f), cand=[];
       if(pr.lote_queso) cand.push(String(pr.lote_queso).trim());
       [pr.cuba, pr.cuba_fisica].forEach(function(cb){ if(cand.length || cb===undefined || cb==='') return;
-        Object.keys(lotesR).forEach(function(l){ if(l.substring(1,6)===cf && l.charAt(6)===String(cb) && cand.indexOf(l)<0) cand.push(l); }); });
+        Object.keys(lotesR).forEach(function(l){ if((l.substring(1,6)===cf || fechaFabKey(l)===String(p.f).substring(0,10)) && l.charAt(6)===String(cb) && cand.indexOf(l)<0) cand.push(l); }); });
       L.className='';
       L.innerHTML=cand.length?cand.map(function(l){ return '<a href="#" class="lnk mono" data-lq="'+esc(l)+'">'+esc(l)+'</a>'; }).join(' '):'<span class="sinv">sin palets de esa cuba en los registros</span>';
     }).catch(function(){ var c=$('ti-c'+i); if(c) c.textContent='(sin conexión)'; });
@@ -4419,7 +4423,7 @@ function vistaFallos(){
 // marca en su registro «[TARJETÓN IMPRESO …]» para que deje de salir pendiente.
 // ═══════════════════════════════════════════════════════════════════════════
 function tcFab(id){
-  var dig=String(id||'').replace(/\s/g,'').replace(/[^0-9]/g,''); if(dig.length<6) return '';
+  var dig=_dig27(String(id||'').replace(/\s/g,'').replace(/[^0-9]/g,'')); if(dig.length<6) return '';
   var a=parseInt('20'+dig.substring(1,3),10), sem=parseInt(dig.substring(3,5),10), d=parseInt(dig.charAt(5),10);
   if(!a||!sem||!d) return '';
   var e=new Date(a,0,1), dw=e.getDay()||7, l=new Date(e); l.setDate(e.getDate()-(dw-1));
@@ -7786,7 +7790,7 @@ var SEL_CABRA_DIAS_MAX = 20;
 function _anioAntesQR(dig){ var aa=parseInt(String(dig||'').replace(/\D/g,'').substring(1,3),10); return !isNaN(aa) && aa<26; }
 function _capasDos(regsP){ return (regsP||[]).filter(function(r){ return normSeccion(r['SECCIÓN']||'')==='2ª CAPA'; }); }
 function _fechaFabIsoDesdeId(id){
-  var dig=String(id||'').split('*')[0].replace(/\D/g,'');
+  var dig=_dig27(String(id||'').split('*')[0].replace(/\D/g,''));
   if(dig.length<6) return '';
   var a=2000+parseInt(dig.substring(1,3),10), se=parseInt(dig.substring(3,5),10), di=parseInt(dig.charAt(5),10);
   if(!a||!(se>=1&&se<=53)||!(di>=1&&di<=7)) return '';
