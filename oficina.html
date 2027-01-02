@@ -410,7 +410,7 @@ a.lnk{color:var(--brand);font-weight:700;text-decoration:underline}
 // ═══════════════════════════════════════════════════════════════════════════
 // AJUSTES
 // ═══════════════════════════════════════════════════════════════════════════
-var VER = 'v273';
+var VER = 'v274';
 // (v92) UN SOLO ORDEN EN TODO EL ESCRITORIO (Joaquín, 19/11): en unas listas iba
 // primero lo más antiguo y en otras lo más nuevo («esto es un lío»). Ahora todas
 // las listas por fecha van con LO MÁS ANTIGUO PRIMERO. Para darle la vuelta en
@@ -2813,16 +2813,21 @@ function fechaFabKey(id){
   if(d.length<6) return '';
   var a=2000+parseInt(d.substring(1,3),10), s=parseInt(d.substring(3,5),10), di=parseInt(d.charAt(5),10);
   if(!a||!s||!di||di>7) return '';
-  var e1=new Date(a,0,1,12), dow=e1.getDay()||7;
-  return isoDia(new Date(a,0,1-(dow-1)+(s-1)*7+(di-1),12));
+  // (v274) Semana 1 = la de los calendarios (norma ISO): la que contiene el 4 de enero.
+  // Desde 2027 (Joaquín, 02/01/2027). Los códigos de hasta 2026 se cuentan como siempre, por el 1 de enero.
+  var b=a<2027?1:4, e1=new Date(a,0,b,12), dow=e1.getDay()||7;
+  return isoDia(new Date(a,0,b-(dow-1)+(s-1)*7+(di-1),12));
 }
 // Lo contrario: de una fecha a "AA SEMANA DÍA" (5 dígitos), para ir del parte al lote.
 function claveFechaLote(k){
   var m=String(k||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return '';
-  var f=new Date(+m[1],+m[2]-1,+m[3],12), e1=new Date(+m[1],0,1,12), dow=e1.getDay()||7;
-  var lun=new Date(+m[1],0,1-(dow-1),12);
-  var sem=Math.floor(Math.round((f-lun)/864e5)/7)+1, di=f.getDay()||7;
-  return m[1].substring(2)+pad(sem)+di;
+  var f=new Date(+m[1],+m[2]-1,+m[3],12), di=f.getDay()||7;
+  if(+m[1]<2027){ var e1=new Date(+m[1],0,1,12), lun=new Date(+m[1],0,1-((e1.getDay()||7)-1),12);
+    return m[1].substring(2)+pad(Math.floor(Math.round((f-lun)/864e5)/7)+1)+di; }
+  // (v274) El año y la semana son los del jueves de esa semana (ISO): el 1/1/2027 es 26·53·5.
+  var ju=new Date(+m[1],+m[2]-1,+m[3]+4-di,12), a=ju.getFullYear();
+  var sem=Math.floor(Math.round((ju-new Date(a,0,1,12))/864e5)/7)+1;
+  return String(a).substring(2)+pad(sem)+di;
 }
 function clavePalet(id){ var i=parsearId(id); return [i.tipo, i.variedad, i.fmt].filter(function(x){ return x && x!=='—' && x!=='?'; }).join(' · ')||'Sin clasificar'; }
 function pesoFmt(f){ var s=String(f||'').toUpperCase(); if(s.indexOf('GIGANTE')>=0) return 0; if(s.indexOf('BARRA')>=0) return 99.6; if(s.indexOf('1/2')>=0||s.indexOf('SUPERMINI')>=0) return 99.7; var m=s.match(/(\d+)\s*KG/); return m?100-parseFloat(m[1]):900; }
@@ -4426,7 +4431,7 @@ function tcFab(id){
   var dig=_dig27(String(id||'').replace(/\s/g,'').replace(/[^0-9]/g,'')); if(dig.length<6) return '';
   var a=parseInt('20'+dig.substring(1,3),10), sem=parseInt(dig.substring(3,5),10), d=parseInt(dig.charAt(5),10);
   if(!a||!sem||!d) return '';
-  var e=new Date(a,0,1), dw=e.getDay()||7, l=new Date(e); l.setDate(e.getDate()-(dw-1));
+  var e=new Date(a,0,a<2027?1:4), dw=e.getDay()||7, l=new Date(e); l.setDate(e.getDate()-(dw-1));
   var f=new Date(l); f.setDate(l.getDate()+(sem-1)*7+(d-1));
   return pad(f.getDate())+'/'+pad(f.getMonth()+1)+'/'+String(f.getFullYear()).slice(-2);
 }
@@ -7794,7 +7799,7 @@ function _fechaFabIsoDesdeId(id){
   if(dig.length<6) return '';
   var a=2000+parseInt(dig.substring(1,3),10), se=parseInt(dig.substring(3,5),10), di=parseInt(dig.charAt(5),10);
   if(!a||!(se>=1&&se<=53)||!(di>=1&&di<=7)) return '';
-  var e1=new Date(a,0,1,12), dow=e1.getDay()||7, f=new Date(a,0,1-(dow-1)+(se-1)*7+(di-1),12);
+  var b=a<2027?1:4, e1=new Date(a,0,b,12), dow=e1.getDay()||7, f=new Date(a,0,b-(dow-1)+(se-1)*7+(di-1),12);
   return f.getFullYear()+'-'+('0'+(f.getMonth()+1)).slice(-2)+'-'+('0'+f.getDate()).slice(-2);
 }
 function _getRegsPale(p){
